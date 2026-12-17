@@ -113,6 +113,19 @@ test:
 check:
     cargo check --workspace
 
+# formatta tutto il codice Rust
+fmt:
+    cargo fmt --all
+
+# controlli prima del commit (usato dall'hook git, vedi `just hooks`)
+pre-commit:
+    cargo fmt --all --check
+
+# installa l'hook git che lancia `just pre-commit` a ogni commit
+hooks:
+    printf '#!/bin/sh\nexec just pre-commit\n' > .git/hooks/pre-commit
+    chmod +x .git/hooks/pre-commit
+
 # clippy su tutto
 lint:
     cargo clippy --workspace -- -D warnings

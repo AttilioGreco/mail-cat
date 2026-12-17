@@ -221,7 +221,10 @@ async fn sparse_filter_time_at_100k_vectors() {
     for _ in 0..20 {
         found = index.nearest(MODEL, &q, 15, &|k| wanted.contains(&k)).len();
     }
-    println!("1% filter, per query: {:?}, found {found}", start.elapsed() / 20);
+    println!(
+        "1% filter, per query: {:?}, found {found}",
+        start.elapsed() / 20
+    );
 }
 
 fn seed_vec(source: &Source, id: MessageId, v: Vec<f32>) {
