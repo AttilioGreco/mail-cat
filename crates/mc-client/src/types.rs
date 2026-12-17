@@ -409,7 +409,10 @@ pub struct ThreadMessage {
     pub subject: String,
     pub date: DateTime<Utc>,
     pub is_read: bool,
+    pub is_flagged: bool,
     pub mailbox_ids: Vec<String>,
+    /// Keywords the server takes as labels.
+    pub tags: Vec<String>,
     pub html_body: Option<String>,
     pub text_body: Option<String>,
     pub in_reply_to: Option<String>,

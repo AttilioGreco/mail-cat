@@ -250,6 +250,7 @@ pub fn thread_message_from_proto(m: pb::MessageDetail) -> ThreadMessage {
     let from = envelope.from.into_iter().next();
     let date = proto_ts_to_datetime(envelope.date);
     let is_read = m.flags.contains(&(pb::Flag::Seen as i32));
+    let is_flagged = m.flags.contains(&(pb::Flag::Flagged as i32));
     let to: Vec<String> = envelope.to.into_iter().map(|a| a.email).collect();
     let cc: Vec<String> = envelope.cc.into_iter().map(|a| a.email).collect();
 
@@ -263,7 +264,9 @@ pub fn thread_message_from_proto(m: pb::MessageDetail) -> ThreadMessage {
         subject: envelope.subject,
         date,
         is_read,
+        is_flagged,
         mailbox_ids: m.mailbox_ids,
+        tags: m.tags,
         html_body: m.body_html,
         text_body: m.body_text,
         in_reply_to: m.in_reply_to,

@@ -131,24 +131,24 @@ export function ThreadView() {
   useShortcuts({
     deleteMessage: multiSelected ? undefined : () => void deleteMessages(thread),
     deletePermanently: multiSelected ? undefined : () => void deleteMessages(thread, true),
-    // The thread does not carry keywords: a keyword account starts from none.
     labelMessage: multiSelected || !selectedAccountId ? undefined : () =>
-      openLabelPicker(selectedAccountId, thread.map((m) => ({ id: m.id, mailboxIds: m.mailboxIds, tags: [] }))),
+      openLabelPicker(selectedAccountId, thread.map((m) => ({ id: m.id, mailboxIds: m.mailboxIds, tags: m.tags }))),
     archiveMessage: () => void archiveThread(),
     markSpam: () => void moveThreadToSpam(),
     toggleRead: () => void markConversation(hasUnread),
-    toggleFlag: starNewest,
+    toggleFlag: toggleStarNewest,
     reply: () => openOnNewest('reply'),
     replyAll: () => openOnNewest('replyAll'),
     forward: () => openOnNewest('forward'),
   });
 
   // Star the newest message: starring an entire thread is not a thing IMAP
-  // models, and it is what the row indicator reflects. The thread does not
-  // carry flags, so this can only star.
-  function starNewest() {
-    const newest = messages?.[messages.length - 1];
-    if (newest) toggleStar.star(newest.id);
+  // models, and it is what the row indicator reflects.
+  const newest = messages?.[messages.length - 1];
+  function toggleStarNewest() {
+    if (!newest) return;
+    if (newest.isFlagged) toggleStar.unstar(newest.id);
+    else toggleStar.star(newest.id);
   }
 
   const openOn = (messageId: string, mode: ComposeMode) =>
@@ -156,7 +156,6 @@ export function ThreadView() {
 
   /** Shortcuts act on the newest message — the one auto-expanded on open. */
   function openOnNewest(mode: ComposeMode) {
-    const newest = messages?.[messages.length - 1];
     if (newest) openOn(newest.id, mode);
   }
 
@@ -227,12 +226,12 @@ export function ThreadView() {
 
       <ReaderToolbar
         isRead={!hasUnread}
-        isFlagged={false}
+        isFlagged={!!newest?.isFlagged}
         onCompose={openOnNewest}
         onToggleRead={() => void markConversation(hasUnread)}
         onArchive={() => void archiveThread()}
         onDelete={() => void deleteMessages(messages)}
-        onToggleStar={starNewest}
+        onToggleStar={toggleStarNewest}
         onSpam={mailboxes.some((m) => m.kind === 'spam') ? () => void moveThreadToSpam() : undefined}
         onDeletePermanently={() => void deleteMessages(messages, true)}
       />
@@ -294,7 +293,7 @@ export function ThreadView() {
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
           <LabelMenuItems
             accountId={selectedAccountId}
-            messages={[{ id: menu.message.id, mailboxIds: menu.message.mailboxIds, tags: [] }]}
+            messages={[{ id: menu.message.id, mailboxIds: menu.message.mailboxIds, tags: menu.message.tags }]}
             senderEmail={menu.message.fromEmail}
             onDone={() => setMenu(null)}
           />
@@ -420,6 +419,7 @@ function ExpandedMessage({
             accountId={selectedAccountId}
             messageId={message.id}
             mailboxIds={message.mailboxIds}
+            tags={message.tags}
             viewedId={selectedMailboxId}
           />
         </div>

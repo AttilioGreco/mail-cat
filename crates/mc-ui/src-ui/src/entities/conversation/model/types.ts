@@ -20,8 +20,11 @@ export interface ThreadMessage {
   subject: string;
   date: string; // ISO 8601
   isRead: boolean;
+  isFlagged: boolean;
   /** Every mailbox the message is in. */
   mailboxIds: string[];
+  /** Keywords the server takes as labels. */
+  tags: string[];
   htmlBody: string | null;
   textBody: string | null;
   inReplyTo: string | null;
