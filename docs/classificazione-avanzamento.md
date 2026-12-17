@@ -1,13 +1,13 @@
 # Mail Cat — avanzamento della classificazione, 17 dicembre 2026
 
-**3 attività completate nel codice, 2 parziali e 5 aperte.** Il conteggio
+**4 attività completate nel codice, 2 parziali e 4 aperte.** Il conteggio
 assegna lo stesso peso alle dieci voci del piano. Le attività hanno costi
 diversi, quindi il conteggio non stima il tempo di sviluppo restante.
 
 | Priorità | Attività | Stato | Risultato o passo mancante |
 |---|---|---|---|
 | P0 | Valutazione temporale | Completata | Fino a quattro periodi di prova in ordine di ricezione, con il passato come unico addestramento. |
-| P0 | Sincronizzare embedding e classificazione | Aperta | Una decisione può avvenire prima che il vettore sia pronto. Serve una seconda valutazione prima dell'azione automatica. |
+| P0 | Sincronizzare embedding e classificazione | Completata | Con gli embedding attivi l'azione attende il vettore. Ogni azione in coda viene ricalcolata subito prima di eseguirla. |
 | P0 | Confrontare i prefissi E5 | Aperta | Confrontare `query:` e `passage:` sullo stesso campione senza alterare la ricerca semantica. |
 | P1 | Distinguere i negativi espliciti e impliciti | Parziale | Rifiuti e annullamenti sono espliciti. Un'altra etichetta può ancora penalizzare quella mancante durante l'addestramento. |
 | P1 | Calibrare le soglie per etichetta | Completata | Su richiesta, selezione sul passato e verifica sul periodo più recente. Salvataggio dopo conferma. |
