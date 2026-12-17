@@ -1,10 +1,14 @@
 import { Monitor, Moon, Sun, Palette } from 'lucide-react';
 import { useThemeStore } from '@/entities/theme';
+import { Button } from '@/shared/ui/button';
 import { SimpleSelect } from '@/shared/ui/select';
 
 /** Client-local look & feel. Moved here from the old settings modal. */
 export function AppearanceSection() {
-  const { appTheme, setAppTheme, mailContentMode, setMailContentMode } = useThemeStore();
+  const { appTheme, setAppTheme, mailContentMode, setMailContentMode,
+    resolvedTheme, colors, setThemeColor, resetThemeColors } = useThemeStore();
+  const palette = colors[resolvedTheme];
+  const isDark = resolvedTheme === 'dark';
 
   return (
     <section className="space-y-4">
@@ -39,6 +43,34 @@ export function AppearanceSection() {
             onClick={() => setAppTheme('light')}
           />
         </div>
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-border bg-surface p-3" aria-labelledby="theme-colors">
+        <h3 id="theme-colors" className="text-sm font-medium text-foreground">
+          Colori del tema {isDark ? 'scuro' : 'chiaro'}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Scegli le tinte di pulsanti, selezioni e superfici. L’app adatta la luminosità al tema.
+        </p>
+        <ColorField
+          label="Colore di accento"
+          value={palette.accent ?? (isDark ? '#82abed' : '#255db6')}
+          onChange={(color) => setThemeColor(resolvedTheme, 'accent', color)}
+        />
+        <ColorField
+          label="Tinta delle superfici"
+          value={palette.surface ?? (isDark ? '#18181b' : '#fafafa')}
+          onChange={(color) => setThemeColor(resolvedTheme, 'surface', color)}
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={!palette.accent && !palette.surface}
+          onClick={() => resetThemeColors(resolvedTheme)}
+        >
+          Ripristina colori predefiniti
+        </Button>
       </section>
 
       <section className="rounded-lg border border-border bg-surface p-3">
@@ -76,6 +108,7 @@ function ThemeButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={[
         'flex items-center justify-center gap-1.5 rounded border px-3 py-2 text-sm transition-colors',
         active
@@ -86,5 +119,23 @@ function ThemeButton({
       {icon}
       {label}
     </button>
+  );
+}
+
+function ColorField({ label, value, onChange }: {
+  label: string;
+  value: string;
+  onChange: (color: string) => void;
+}) {
+  return (
+    <label className="flex w-fit flex-col gap-1 text-sm text-foreground">
+      {label}
+      <input
+        type="color"
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        className="h-9 w-20 cursor-pointer rounded-md border border-border bg-background p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      />
+    </label>
   );
 }

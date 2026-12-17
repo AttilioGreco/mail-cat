@@ -1,9 +1,11 @@
 import { create } from 'zustand';
+import { applyThemeColors, DEFAULT_THEME_COLORS, isThemeColor, type ResolvedTheme, type ThemeColors } from './colorTheme';
 
 export type AppTheme = 'system' | 'light' | 'dark';
 export type MailContentMode = 'auto' | 'light' | 'invert';
 
 const APP_THEME_KEY = 'mc.appTheme';
+const COLOR_THEME_KEY = 'mc.themeColors';
 const MAIL_MODE_KEY = 'mc.mailContentMode';
 
 function getStoredAppTheme(): AppTheme {
@@ -19,21 +21,38 @@ function getStoredMailMode(): MailContentMode {
   return 'light';
 }
 
-function resolveTheme(theme: AppTheme): 'light' | 'dark' {
+function getStoredColors(): Record<ResolvedTheme, ThemeColors> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(COLOR_THEME_KEY) ?? 'null');
+    const read = (mode: ResolvedTheme): ThemeColors => ({
+      accent: isThemeColor(saved?.[mode]?.accent) ? saved[mode].accent : null,
+      surface: isThemeColor(saved?.[mode]?.surface) ? saved[mode].surface : null,
+    });
+    return { light: read('light'), dark: read('dark') };
+  } catch {
+    return { light: DEFAULT_THEME_COLORS, dark: DEFAULT_THEME_COLORS };
+  }
+}
+
+function resolveTheme(theme: AppTheme): ResolvedTheme {
   if (theme === 'light' || theme === 'dark') return theme;
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-function applyTheme(theme: AppTheme): void {
-  const resolved = resolveTheme(theme);
+function applyTheme(resolved: ResolvedTheme, colors: ThemeColors): void {
   document.documentElement.setAttribute('data-theme', resolved);
   // Native controls (checkboxes, scrollbars, datalist popups) follow this, not our CSS tokens.
   document.documentElement.style.colorScheme = resolved;
+  applyThemeColors(document.documentElement.style, resolved, colors);
 }
 
 interface ThemeState {
   appTheme: AppTheme;
   mailContentMode: MailContentMode;
+  resolvedTheme: ResolvedTheme;
+  colors: Record<ResolvedTheme, ThemeColors>;
+  setThemeColor: (mode: ResolvedTheme, token: keyof ThemeColors, color: string) => void;
+  resetThemeColors: (mode: ResolvedTheme) => void;
   setAppTheme: (theme: AppTheme) => void;
   setMailContentMode: (mode: MailContentMode) => void;
   applyAppTheme: () => void;
@@ -42,11 +61,29 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>((set, get) => ({
   appTheme: getStoredAppTheme(),
   mailContentMode: getStoredMailMode(),
+  resolvedTheme: resolveTheme(getStoredAppTheme()),
+  colors: getStoredColors(),
+
+  setThemeColor: (mode, token, color) => {
+    if (!isThemeColor(color)) return;
+    const current = get().colors;
+    const colors = { ...current, [mode]: { ...current[mode], [token]: color } };
+    localStorage.setItem(COLOR_THEME_KEY, JSON.stringify(colors));
+    set({ colors });
+    get().applyAppTheme();
+  },
+
+  resetThemeColors: (mode) => {
+    const colors = { ...get().colors, [mode]: DEFAULT_THEME_COLORS };
+    localStorage.setItem(COLOR_THEME_KEY, JSON.stringify(colors));
+    set({ colors });
+    get().applyAppTheme();
+  },
 
   setAppTheme: (theme) => {
     localStorage.setItem(APP_THEME_KEY, theme);
     set({ appTheme: theme });
-    applyTheme(theme);
+    get().applyAppTheme();
   },
 
   setMailContentMode: (mode) => {
@@ -54,5 +91,10 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     set({ mailContentMode: mode });
   },
 
-  applyAppTheme: () => applyTheme(get().appTheme),
+  applyAppTheme: () => {
+    const state = get();
+    const resolved = resolveTheme(state.appTheme);
+    applyTheme(resolved, state.colors[resolved]);
+    if (state.resolvedTheme !== resolved) set({ resolvedTheme: resolved });
+  },
 }));

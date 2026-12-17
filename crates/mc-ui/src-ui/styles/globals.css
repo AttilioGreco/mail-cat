@@ -20,11 +20,11 @@
     --muted: 240 4% 42%;
     --muted-foreground: 240 4% 35%;
 
-    --accent: 217 91% 50%;
+    --accent: 217 66% 43%;
     --accent-foreground: 0 0% 100%;
 
-    --unread-dot: 217 91% 50%;
-    --badge: 217 91% 50%;
+    --unread-dot: var(--accent);
+    --badge: var(--accent);
 
     --destructive: 0 72% 51%;
 
@@ -71,11 +71,8 @@
     --muted: 240 4% 42%;
     --muted-foreground: 240 4% 60%;
 
-    --accent: 217 91% 60%;
-    --accent-foreground: 0 0% 100%;
-
-    --unread-dot: 217 91% 60%;
-    --badge: 217 91% 60%;
+    --accent: 217 75% 72%;
+    --accent-foreground: 240 12% 7%;
 
     --destructive: 0 72% 51%;
 
