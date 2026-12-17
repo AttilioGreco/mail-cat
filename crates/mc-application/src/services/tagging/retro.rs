@@ -34,7 +34,7 @@ const PREVIEW_TTL: Duration = Duration::from_secs(300);
 /// The last preview's plan, for the confirmation that follows it.
 pub(super) struct Previewed {
     at: Instant,
-    key: (AccountId, String, LabelMode, f64),
+    key: (AccountId, String, LabelMode, f64, u32),
     plan: Plan,
 }
 
@@ -173,6 +173,7 @@ where
         label: &str,
         mode: LabelMode,
         threshold: f64,
+        knn_percent: u32,
     ) -> Result<Plan, ApplicationError> {
         let scope = self.store.scope_of(account).await?;
         let accounts = self.store.scope_accounts(scope).await?;
@@ -199,7 +200,8 @@ where
             let nearest = self.nearest(scope, &ids).await?;
             let rejections = self.store.rejections(&ids).await?;
             for (source, tokens) in candidates {
-                let Some(score) = bayes::score(&stats, label, &tokens, nearest.get(&source.id))
+                let Some(score) =
+                    bayes::score(&stats, label, &tokens, nearest.get(&source.id), knn_percent)
                 else {
                     return Ok(plan);
                 };
@@ -245,15 +247,38 @@ where
         mode: LabelMode,
         threshold: f64,
     ) -> Result<Preview, ApplicationError> {
+        self.preview_apply_with_weight(account, label, mode, threshold, None)
+            .await
+    }
+
+    pub async fn preview_apply_with_weight(
+        &self,
+        account: AccountId,
+        label: &str,
+        mode: LabelMode,
+        threshold: f64,
+        knn_percent: Option<u32>,
+    ) -> Result<Preview, ApplicationError> {
         let label = label_key(label);
-        let plan = self.plan(account, &label, mode, threshold).await?;
+        let knn_percent = match knn_percent {
+            Some(percent) => super::checked_weight(percent)?,
+            None => {
+                self.label_status(account, &label)
+                    .await?
+                    .settings
+                    .knn_percent
+            }
+        };
+        let plan = self
+            .plan(account, &label, mode, threshold, knn_percent)
+            .await?;
         let preview = plan.preview();
         *self
             .previewed
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Previewed {
             at: Instant::now(),
-            key: (account, label, mode, threshold),
+            key: (account, label, mode, threshold, knn_percent),
             plan,
         });
         Ok(preview)
@@ -266,13 +291,14 @@ where
         label: &str,
         mode: LabelMode,
         threshold: f64,
+        knn_percent: u32,
     ) -> Option<Plan> {
         let previewed = self
             .previewed
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take()?;
-        let same = previewed.key == (account, label.to_owned(), mode, threshold);
+        let same = previewed.key == (account, label.to_owned(), mode, threshold, knn_percent);
         (same && previewed.at.elapsed() < PREVIEW_TTL).then_some(previewed.plan)
     }
 
@@ -285,16 +311,35 @@ where
         mode: LabelMode,
         threshold: f64,
     ) -> Result<Preview, ApplicationError> {
+        self.confirm_apply_with_weight(account, label, mode, threshold, None)
+            .await
+    }
+
+    pub async fn confirm_apply_with_weight(
+        self: &Arc<Self>,
+        account: AccountId,
+        label: &str,
+        mode: LabelMode,
+        threshold: f64,
+        knn_percent: Option<u32>,
+    ) -> Result<Preview, ApplicationError> {
         if !mode.applies() {
             return Err(ApplicationError::PreconditionFailed(
                 "mode does not apply labels".into(),
             ));
         }
         let label = label_key(label);
-        self.set_label(account, &label, mode, threshold).await?;
-        let plan = match self.take_previewed(account, &label, mode, threshold) {
+        let knn_percent = self
+            .set_label_with_weight(account, &label, mode, threshold, knn_percent)
+            .await?
+            .settings
+            .knn_percent;
+        let plan = match self.take_previewed(account, &label, mode, threshold, knn_percent) {
             Some(plan) => plan,
-            None => self.plan(account, &label, mode, threshold).await?,
+            None => {
+                self.plan(account, &label, mode, threshold, knn_percent)
+                    .await?
+            }
         };
         let preview = plan.preview();
         let service = Arc::clone(self);
@@ -417,8 +462,13 @@ where
             let rejections = self.store.rejections(&ids).await?;
             for (source, tokens) in candidates {
                 for ((label, set, _), plan) in labels.iter().zip(&mut plans) {
-                    let Some(score) = bayes::score(&stats, label, &tokens, nearest.get(&source.id))
-                    else {
+                    let Some(score) = bayes::score(
+                        &stats,
+                        label,
+                        &tokens,
+                        nearest.get(&source.id),
+                        set.knn_percent,
+                    ) else {
                         continue;
                     };
                     if score < set.threshold

@@ -364,6 +364,9 @@ pub(crate) const MIGRATIONS: &[&str] = &[
         fired_at         INTEGER NOT NULL,
         PRIMARY KEY (account_id, href, occurrence_start, trigger_key)
     ) WITHOUT ROWID;",
+    // 17: per-label blending of words and semantic neighbours.
+    "ALTER TABLE tag_settings ADD COLUMN knn_percent INTEGER NOT NULL DEFAULT 40
+        CHECK (knn_percent IN (20, 40, 60));",
 ];
 
 /// Idle read connections kept for reuse (spec §1: pool of 4). Each holds its
@@ -504,6 +507,30 @@ mod tests {
             .unwrap();
         assert_eq!(mode, "wal");
         assert_eq!(version, MIGRATIONS.len() as i64);
+    }
+
+    #[test]
+    fn upgrading_to_adaptive_weights_preserves_existing_label_settings() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for migration in &MIGRATIONS[..16] {
+            conn.execute_batch(migration).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 16).unwrap();
+        conn.execute(
+            "INSERT INTO tag_settings(scope,label,mode,threshold,color)
+             VALUES ('group','orders','apply',0.85,'blue')",
+            [],
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let row: (String, f64, String, u32) = conn
+            .query_row(
+                "SELECT mode,threshold,color,knn_percent FROM tag_settings WHERE label='orders'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(row, ("apply".into(), 0.85, "blue".into(), 40));
     }
 
     #[tokio::test]

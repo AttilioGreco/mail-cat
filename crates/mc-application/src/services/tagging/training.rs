@@ -22,6 +22,18 @@ const PAGE: u32 = 200;
 /// by someone; sooner, the change may simply not have arrived yet.
 const AUTO_SETTLE: chrono::Duration = chrono::Duration::minutes(5);
 
+/// Label tokens share the existing reversible counters, but are queried
+/// separately from words and never enter automatic classification.
+pub(super) fn label_token(label: &str) -> String {
+    format!("l:{label}")
+}
+
+pub(super) fn lesson_tokens(source: &TagSource, example: &Example) -> Vec<String> {
+    let mut tokens = features::tokens(source, example.with_body);
+    tokens.extend(example.positives.iter().map(|l| label_token(l)));
+    tokens
+}
+
 /// Counts a retrain as over when dropped, however it ends.
 struct Retraining<'a>(&'a AtomicUsize);
 
@@ -194,6 +206,11 @@ where
         }
         self.teach(scope, source, &next, next.weight).await?;
         self.store.put_example(&next).await?;
+        // A correction must also reach the next neighbour search.
+        self.pools
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&scope);
         Ok(())
     }
 
@@ -204,7 +221,7 @@ where
         example: &Example,
         weight: f64,
     ) -> Result<(), ApplicationError> {
-        let tokens = features::tokens(source, example.with_body);
+        let tokens = lesson_tokens(source, example);
         self.store
             .teach(
                 scope,

@@ -92,6 +92,7 @@ fn status(s: AppLabelStatus) -> pb::LabelStatus {
         label: s.settings.label,
         mode: s.settings.mode.as_str().into(),
         threshold: s.settings.threshold,
+        knn_percent: Some(s.settings.knn_percent),
         positives: s.positives,
         min_positives: LabelSettings::MIN_POSITIVES,
         color: s.settings.color,
@@ -443,11 +444,12 @@ where
         let req = request.into_inner();
         let saved = self
             .service
-            .set_label(
+            .set_label_with_weight(
                 account(&req.account_id)?,
                 &req.label,
                 mode(&req.mode)?,
                 req.threshold,
+                req.knn_percent,
             )
             .await
             .map_err(application_error_to_status)?;
@@ -561,11 +563,12 @@ where
         let req = request.into_inner();
         let plan = self
             .service
-            .preview_apply(
+            .preview_apply_with_weight(
                 account(&req.account_id)?,
                 &req.label,
                 mode(&req.mode)?,
                 req.threshold,
+                req.knn_percent,
             )
             .await
             .map_err(application_error_to_status)?;
@@ -579,11 +582,12 @@ where
         let req = request.into_inner();
         let plan = self
             .service
-            .confirm_apply(
+            .confirm_apply_with_weight(
                 account(&req.account_id)?,
                 &req.label,
                 mode(&req.mode)?,
                 req.threshold,
+                req.knn_percent,
             )
             .await
             .map_err(application_error_to_status)?;
@@ -610,6 +614,14 @@ where
                 })
                 .collect()
         };
+        let advice = |a: mc_application::services::tagging::ThresholdAdvice| pb::ThresholdAdvice {
+            threshold: a.threshold,
+            knn_percent: Some(a.knn_percent),
+            correct: a.correct,
+            flagged: a.flagged,
+            bayes_correct: a.bayes_correct,
+            bayes_flagged: a.bayes_flagged,
+        };
         Ok(Response::new(pb::EvalResponse {
             labels: report
                 .into_iter()
@@ -619,6 +631,9 @@ where
                     embedded: l.embedded,
                     rows: rows(l.rows),
                     bayes_rows: rows(l.bayes_rows),
+                    apply_advice: l.apply_advice.map(advice),
+                    archive_advice: l.archive_advice.map(advice),
+                    suggest_knn_percent: l.suggest_knn_percent,
                 })
                 .collect(),
         }))

@@ -5,6 +5,7 @@ import type {
   ApplyPreview,
   BackgroundStats,
   EmbeddingsStatus,
+  LabelEvaluation,
   LabelMode,
   LabelProposal,
   LabelStatus,
@@ -15,7 +16,7 @@ import type {
 
 /** Labels changed behind the views' backs: everything that shows them is re-read. */
 function requery(qc: QueryClient) {
-  for (const key of ['tags', 'messages', 'conversations', 'thread', 'search', 'mailboxes', 'background-stats'])
+  for (const key of ['tags', 'messages', 'conversations', 'thread', 'search', 'mailboxes', 'background-stats', 'label-status', 'label-modes'])
     qc.invalidateQueries({ queryKey: [key] });
 }
 
@@ -49,6 +50,13 @@ export const useAcceptSuggestion = tagMutation('accept_suggestion');
 export const useRejectSuggestion = tagMutation('reject_suggestion');
 export const useUndoAutoLabel = tagMutation('undo_auto_label');
 
+/** Replay runs only when requested. Switching modes reuses the same validation block. */
+export function useLabelEvaluation() {
+  return useMutation({
+    mutationFn: (accountId: string) => invoke<LabelEvaluation[]>('evaluate_labels', { accountId }),
+  });
+}
+
 export function useLabelStatus(accountId: string, label: string, enabled: boolean) {
   return useQuery({
     queryKey: ['label-status', accountId, label],
@@ -58,6 +66,7 @@ export function useLabelStatus(accountId: string, label: string, enabled: boolea
 }
 
 interface LabelSettingsParams {
+  knnPercent?: number | null;
   accountId: string;
   label: string;
   mode: LabelMode;

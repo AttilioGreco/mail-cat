@@ -9,6 +9,7 @@ export interface TrainingGroup {
 }
 
 export interface LabelStatus {
+  knnPercent?: number | null;
   label: string;
   mode: LabelMode;
   threshold: number;
@@ -163,4 +164,20 @@ export interface ApplyAllReport {
   dryRun: boolean;
   toLabel: number;
   labels: LabelApply[];
+}
+
+export interface ThresholdAdvice {
+  knnPercent?: number | null;
+  threshold: number;
+  flagged: number;
+  correct: number;
+  bayesFlagged: number;
+  bayesCorrect: number;
+}
+
+export interface LabelEvaluation {
+  suggestKnnPercent?: number | null;
+  label: string;
+  applyAdvice: ThresholdAdvice | null;
+  archiveAdvice: ThresholdAdvice | null;
 }

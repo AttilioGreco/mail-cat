@@ -30,9 +30,10 @@ group.
 | `mc labels list [--account A]` | Existing labels with mode, threshold and example count |
 | `mc labels show <label> [--account A] [--samples N]` | One existing label: scope, mode, where each account keeps it, recent mail |
 | `mc labels stats` | Background work, including the labelling jobs (`applying`) |
+| `mc labels eval --account <uuid>` | Compare words alone with words and neighbours on later mail |
 | `mc labels rename <from> <to> [--mail-only] [--account A] [--yes]` | Rename a label (and its children) on every account of its group, or merge it into one that exists; `--mail-only` moves just its own mail |
 | `mc labels delete <label> [--account A] [--yes]` | Take a label off all its mail and delete it (an empty container too); the mail stays |
-| `mc labels mode <label> <off\|suggest\|apply\|apply_archive> [--threshold T] [--account A] [--existing] [--yes]` | Set a label's mode |
+| `mc labels mode <label> <off\|suggest\|apply\|apply_archive> [--threshold T\|--calibrate] [--account A] [--existing] [--yes]` | Set a label's mode |
 | `mc labels assign-matching <label> [--from ADDR\|DOMAIN]... [--list-id ID]... [--account A] [--archive] [--yes]` | Put a label on all the mail from some senders, domains or lists |
 | `mc labels apply-all [--label L]... [--account A] [--yes]` | Label the existing mail the classifier is sure of, for many labels at once |
 
@@ -63,7 +64,99 @@ Notes:
   examples before it can leave `off`; `--threshold` is 0.5 to 1.0. `--account`
   is needed only when several training groups have the label.
 
+## Evaluating the classifier
+
+Run `mc labels eval --account <uuid>` with an ID from `mc accounts list`.
+The command evaluates the account's training group locally and leaves the
+live model, settings and mail unchanged. It measures the word and neighbour
+scores used for incoming mail. Suggestions based on existing label pairs
+are outside this evaluation.
+
+The sample includes labelled messages and up to 2,000 unlabelled messages
+selected by newest local ID. Import order can differ from delivery order.
+The evaluator removes unconfirmed automatic labels and skips messages whose
+only labels were unconfirmed automatic assignments.
+
+The evaluator sorts the sample by receive time. It trains on roughly the
+oldest fifth, tests on the next block, then adds that block to the training
+history before testing the next one. There are up to four test blocks.
+Messages received at the same time stay together. A label enters the report
+once it has five examples in the earlier training history.
+
+Compare `words` and `words+knn` at the same threshold. The latter uses words
+alone when no usable neighbours are available. The report pools counts
+across the blocks in which each label qualified. **Test positives** counts
+messages carrying the label. **Flagged** counts predictions at or above the
+threshold. **Correct** counts matches between the two. Precision divides
+matches by predictions and recall divides matches by test positives.
+The table shows a dash when a denominator is zero. JSON retains a numeric
+zero in those cases for compatibility.
+
+The evaluation uses today's labels, including edits made since delivery.
+A missing label counts against precision even if the prediction was useful.
+Interpret small counts cautiously when choosing automatic labelling settings.
+
+### Calibrating the blend for one label
+
+Run `mc labels mode News suggest --account <uuid> --calibrate` to preview a
+change for suggestions alone. Add `--yes` to save it. The threshold for
+automatic actions stays unchanged. The desktop label dialog offers the same
+choice under *Suggerisci*. This calibration never turns on automatic actions.
+
+The evaluation table keeps the 60% words and 40% neighbours blend as a
+reference. For each label, calibration compares neighbour weights of 20%,
+40% and 60% on the same chronological predictions. Only mail with usable
+neighbours contributes to the comparison. The earlier test blocks need at
+least ten examples with the label and ten without it. A different blend
+must reduce squared prediction error by more than 2% relative to the
+reference and improve again on the final block with at least five examples
+of each kind. Suggestions additionally require at least as many correct
+predictions and no more false positives at the suggestion threshold (0.60).
+No validated improvement means no change to suggestion weights.
+
+The weight is stored with the label in its training group and used for
+suggestions, previews, automatic actions and bulk runs. Without usable
+neighbours, words supply the entire score. Manual threshold edits preserve
+the saved weight. Recalibrate after changing embedding model or group.
+
+### Choosing a threshold from history
+
+`mc labels eval --account <uuid>` also reports recommended thresholds for
+automatic labelling and archiving. To preview a calibrated mode change, run
+`mc labels mode News apply --account <uuid> --calibrate`. Add `--yes` to
+save the threshold and its corresponding blend. Only `--existing` includes existing messages. A later
+evaluation leaves saved thresholds alone. Repeat calibration to update them.
+
+The evaluator reserves the last chronological block for validation. Earlier
+test blocks select a threshold among 0.60, 0.70, 0.80, 0.90, 0.95, 0.97 and
+0.99. It prefers the most correct combined predictions, breaking ties by
+fewer errors and then by higher threshold. The selected threshold must also
+pass on the latest block. A failure ends calibration without trying another
+threshold on that block.
+
+| Mode | Minimum predictions | Minimum observed precision |
+|---|---:|---:|
+| `apply` | 30 | 97% |
+| `apply_archive` | 200 | 99.5% |
+
+Both the selection period and the validation block must meet these limits
+for words alone and for the combined score. Each period must also include
+at least five messages without the label. These are historical checks.
+They cannot guarantee future precision. If no threshold passes, the command
+leaves settings unchanged. Consider `suggest` for that label. A manual
+`--threshold` and `--calibrate` are mutually exclusive.
+
 ## JSON (field names are stable; camelCase)
+
+`labels eval` returns an array of
+`{"label", "heldOut", "embedded", "bayesRows": [...], "rows": [...], "applyAdvice", "archiveAdvice", "suggestKnnPercent"}`.
+`heldOut` counts test positives and `embedded` counts those with a vector.
+`bayesRows` uses words alone and `rows` includes neighbours where available.
+Each row contains `threshold`, `flagged`, `correct`, `precision` and `recall`.
+Each advice field is null when no recommendation is available. Otherwise it
+contains `threshold`, `knnPercent` and the validation block counts `flagged`, `correct`,
+`bayesFlagged` and `bayesCorrect`. `suggestKnnPercent` is the independently
+validated suggestion weight, or null if no change is recommended.
 
 `proposals` -> array of
 
@@ -92,19 +185,19 @@ is not downloaded). The proposal's own samples come first.
 
 `labels list` -> array of
 `{"scope", "group", "accountIds": [], "labels": [{"name", "label", "mode",
-"threshold", "positives", "minPositives"}]}`. `name` is the label as the group
+"threshold", "knnPercent", "positives", "minPositives"}]}`. `name` is the label as the group
 spells it, `label` its lowercase key, `mode` is `off|suggest|apply|apply_archive`.
 
 `labels show` -> array (one per training scope that has the label) of
 `{"scope", "group", "accountIds", "name", "label", "mode", "threshold",
-"positives", "minPositives", "accounts": [{"accountId", "kind", "mailboxId",
+"knnPercent", "positives", "minPositives", "accounts": [{"accountId", "kind", "mailboxId",
 "path", "messages", "keyword", "examples"}], "samples": [<proposals show message>]}`.
 `kind` is `mailbox` (the account has a mailbox of that name; `messages` is its
 size), `keyword` (no mailbox, but its mail carries the keyword: the account
 labels with tags) or `missing`. `examples` is how many of the account's
 messages the model learnt the label from; `samples` are the newest of them.
 
-`labels mode` -> `{"label", "mode", "threshold", "dryRun": bool,
+`labels mode` -> `{"label", "mode", "threshold", "knnPercent", "dryRun": bool,
 "existingMail": null | {"toLabel", "toArchive", "sample": [...]}}`.
 
 `labels stats` -> besides the embedding fields, `"applying": [{"label",

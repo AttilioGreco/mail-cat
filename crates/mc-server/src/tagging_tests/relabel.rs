@@ -164,6 +164,7 @@ async fn renaming_creates_the_new_label_moves_the_mail_and_deletes_the_old_one()
         label: "newsletter".into(),
         mode: LabelMode::Apply,
         threshold: 0.8,
+        knn_percent: 60,
         color: None,
     };
     s.store.put_settings(scope, &settings).await.unwrap();
@@ -246,6 +247,7 @@ async fn renaming_into_an_existing_label_merges_and_keeps_its_settings() {
             label: label.into(),
             mode,
             threshold: 0.8,
+            knn_percent: 60,
             color: None,
         };
         s.store.put_settings(scope, &settings).await.unwrap();

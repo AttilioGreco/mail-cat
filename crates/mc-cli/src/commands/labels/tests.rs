@@ -97,6 +97,7 @@ fn labels_list_json_shape() {
                 label: "newsletter".into(),
                 mode: "suggest".into(),
                 threshold: 0.9,
+                knn_percent: Some(40),
                 positives: 42,
                 min_positives: 5,
                 color: None,
@@ -114,6 +115,7 @@ fn labels_list_json_shape() {
                 "label": "newsletter",
                 "mode": "suggest",
                 "threshold": 0.9,
+                "knnPercent": 40,
                 "positives": 42,
                 "minPositives": 5,
                 "color": null,
@@ -204,6 +206,22 @@ fn proposals_toon_snapshot() {
 
 #[test]
 fn the_new_commands_parse() {
+    assert!(parses(&["mode", "News", "apply", "--calibrate"]));
+    assert!(parses(&[
+        "mode",
+        "News",
+        "apply_archive",
+        "--calibrate",
+        "--yes"
+    ]));
+    assert!(!parses(&[
+        "mode",
+        "News",
+        "apply",
+        "--calibrate",
+        "--threshold",
+        "0.9"
+    ]));
     assert!(parses(&["proposals", "plan", "plan.json"]));
     assert!(parses(&["proposals", "plan", "plan.json", "--dry-run"]));
     assert!(parses(&["proposals", "plan", "plan.json", "--yes"]));

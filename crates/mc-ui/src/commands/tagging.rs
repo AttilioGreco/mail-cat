@@ -74,6 +74,18 @@ pub async fn assign_account_group(
 }
 
 #[tauri::command]
+pub async fn evaluate_labels(
+    account_id: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<mc_client::LabelEval>, String> {
+    get_or_connect(&state)
+        .await?
+        .eval_labels(&account_id)
+        .await
+        .map_err(err)
+}
+
+#[tauri::command]
 pub async fn get_label_settings(
     account_id: String,
     label: String,
@@ -92,11 +104,12 @@ pub async fn set_label_settings(
     label: String,
     mode: String,
     threshold: f64,
+    knn_percent: Option<u32>,
     state: State<'_, AppState>,
 ) -> Result<LabelStatus, String> {
     get_or_connect(&state)
         .await?
-        .set_label_settings(&account_id, &label, &mode, threshold)
+        .set_label_settings(&account_id, &label, &mode, threshold, knn_percent)
         .await
         .map_err(err)
 }
@@ -184,11 +197,12 @@ pub async fn preview_apply(
     label: String,
     mode: String,
     threshold: f64,
+    knn_percent: Option<u32>,
     state: State<'_, AppState>,
 ) -> Result<ApplyPreview, String> {
     get_or_connect(&state)
         .await?
-        .preview_apply(&account_id, &label, &mode, threshold)
+        .preview_apply(&account_id, &label, &mode, threshold, knn_percent)
         .await
         .map_err(err)
 }
@@ -199,11 +213,12 @@ pub async fn confirm_apply(
     label: String,
     mode: String,
     threshold: f64,
+    knn_percent: Option<u32>,
     state: State<'_, AppState>,
 ) -> Result<ApplyPreview, String> {
     get_or_connect(&state)
         .await?
-        .confirm_apply(&account_id, &label, &mode, threshold)
+        .confirm_apply(&account_id, &label, &mode, threshold, knn_percent)
         .await
         .map_err(err)
 }

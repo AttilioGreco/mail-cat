@@ -29,6 +29,9 @@ service TaggingService {
   // Saves the mode and labels existing mail in the background.
   rpc ConfirmApply(ApplyRequest) returns (ApplyPreview);
 
+  // Read-only chronological evaluation of the account's training group.
+  // Each test block uses only earlier mail, ordered by receive time.
+  // Excludes unconfirmed automatic labels and label-pair suggestions.
   rpc EvalLabels(EvalRequest) returns (EvalResponse);
 
   // Local embeddings (nearest-neighbour signal). Off until the user agrees:
@@ -505,6 +508,7 @@ message LabelStatus {
   uint32 positives = 4;
   uint32 min_positives = 5;
   optional string color = 6;
+  optional uint32 knn_percent = 7;
 }
 
 message SetLabelColorRequest {
@@ -521,6 +525,7 @@ message SetLabelSettingsRequest {
   string label = 2;
   string mode = 3;
   double threshold = 4;
+  optional uint32 knn_percent = 5;
 }
 
 message MessageTagsRequest { string message_id = 1; }
@@ -558,6 +563,7 @@ message ApplyRequest {
   string label = 2;
   string mode = 3;       // "apply" | "apply_archive"
   double threshold = 4;
+  optional uint32 knn_percent = 5;
 }
 
 message ApplyPreviewItem {
@@ -575,6 +581,8 @@ message ApplyPreview {
 
 message EvalRequest { string account_id = 1; }
 
+// Pool counts across blocks with at least five earlier examples of the label.
+// Current labels are the reference, so missing labels can lower precision.
 message EvalRow {
   double threshold = 1;
   uint32 flagged = 2;
@@ -583,12 +591,27 @@ message EvalRow {
   double recall = 5;
 }
 
+// Chosen on earlier blocks and verified on the last block, for both
+// available signals and the words-only fallback. Counts are from that block.
+message ThresholdAdvice {
+  double threshold = 1;
+  uint32 flagged = 2;
+  uint32 correct = 3;
+  uint32 bayes_flagged = 4;
+  uint32 bayes_correct = 5;
+  optional uint32 knn_percent = 6;
+}
+
 message LabelEval {
   string label = 1;
-  uint32 held_out = 2;
+  uint32 held_out = 2;           // test messages carrying this label in eligible blocks
   repeated EvalRow rows = 3;     // words and neighbours
-  uint32 embedded = 4;           // held-out messages with a vector
+  uint32 embedded = 4;           // subset of held_out with a vector
   repeated EvalRow bayes_rows = 5;  // words only
+  ThresholdAdvice apply_advice = 6;
+  ThresholdAdvice archive_advice = 7;
+  // Validated improvement for suggestions, independent of automatic actions.
+  optional uint32 suggest_knn_percent = 8;
 }
 
 message EvalResponse { repeated LabelEval labels = 1; }

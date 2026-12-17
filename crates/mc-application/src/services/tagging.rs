@@ -49,7 +49,7 @@ pub use discovery::{
     MatchReport, OpResult, OpStatus, PlanOp, PlanReport, PlanSummary, ProposalMessage,
     ProposalView, StepKind, UndoReport,
 };
-pub use eval::{EvalRow, LabelEval};
+pub use eval::{EvalRow, LabelEval, ThresholdAdvice};
 pub use naming::KeywordNamer;
 use placement::{Placement, display_name};
 pub use retro::{LabelApply, Preview, PreviewItem};
@@ -423,9 +423,7 @@ where
             .into_iter()
             .map(|a| a.label)
             .collect();
-        let scores = self
-            .score(source, scope, applying.iter().map(|s| s.label.as_str()))
-            .await?;
+        let scores = self.score(source, scope, &applying).await?;
         let group = self.group_mailboxes(scope).await?;
         for setting in &applying {
             let Some(score) = scores.iter().find(|s| s.label == setting.label) else {
@@ -452,7 +450,7 @@ where
         &self,
         source: &TagSource,
         scope: Scope,
-        labels: impl IntoIterator<Item = &str>,
+        labels: &[LabelSettings],
     ) -> Result<Vec<mc_domain::Score>, ApplicationError> {
         let tokens = features::tokens(source, true);
         let stats = self.store.stats(scope, &tokens).await?;
@@ -616,6 +614,18 @@ where
         mode: LabelMode,
         threshold: f64,
     ) -> Result<LabelStatus, ApplicationError> {
+        self.set_label_with_weight(account, label, mode, threshold, None)
+            .await
+    }
+
+    pub async fn set_label_with_weight(
+        &self,
+        account: AccountId,
+        label: &str,
+        mode: LabelMode,
+        threshold: f64,
+        knn_percent: Option<u32>,
+    ) -> Result<LabelStatus, ApplicationError> {
         if !(0.5..=1.0).contains(&threshold) {
             return Err(ApplicationError::PreconditionFailed(
                 "threshold must be between 0.5 and 1".into(),
@@ -633,6 +643,7 @@ where
             label: status.settings.label,
             mode,
             threshold,
+            knn_percent: checked_weight(knn_percent.unwrap_or(status.settings.knn_percent))?,
             color: status.settings.color,
         };
         let scope = self.store.scope_of(account).await?;
@@ -690,16 +701,14 @@ where
             None => (None, display_name(&group, label)),
         };
 
-        let auto = self
-            .store
-            .autos(id)
-            .await?
-            .into_iter()
+        let records = self.store.autos(id).await?;
+        let auto = records
+            .iter()
             .filter(|a| source.labels.contains(&a.label))
             .map(|a| {
                 let (mailbox_id, name) = name_of(&a.label);
                 AutoLabel {
-                    label: a.label,
+                    label: a.label.clone(),
                     mailbox_id,
                     name,
                     archived: a.archived,
@@ -714,13 +723,12 @@ where
                 auto,
             });
         }
-        let enabled: Vec<String> = self
+        let enabled: Vec<LabelSettings> = self
             .store
             .settings(scope)
             .await?
             .into_iter()
             .filter(|s| s.mode != LabelMode::Off && !source.labels.contains(&s.label))
-            .map(|s| s.label)
             .collect();
         if enabled.is_empty() {
             return Ok(MessageTags {
@@ -728,17 +736,44 @@ where
                 auto,
             });
         }
-        let rejected = self
-            .store
-            .example(id)
-            .await?
-            .map(|e| e.negatives)
-            .unwrap_or_default();
-        let suggestions = self
-            .score(&source, scope, enabled.iter().map(String::as_str))
-            .await?
+        let example = self.store.example(id).await?;
+        let context: Vec<_> = source
+            .labels
+            .iter()
+            .filter(|l| !records.iter().any(|a| !a.confirmed && a.label == **l))
+            .map(|l| training::label_token(l))
+            .collect();
+        let mut tokens = features::tokens(&source, true);
+        let words = tokens.len();
+        tokens.extend(context);
+        let mut stats = self.store.stats(scope, &tokens).await?;
+        let (words, context) = tokens.split_at(words);
+        // As with nearest neighbours, never let a message vote on itself.
+        // Its current labels otherwise count against every missing label.
+        if let Some(old) = example
+            .as_ref()
+            .filter(|e| e.weight > 0.0 && e.scope == scope.key())
+        {
+            bayes::learn(
+                &mut stats,
+                &mc_domain::Lesson {
+                    tokens: &training::lesson_tokens(&source, old),
+                    positives: &old.positives,
+                    negatives: &old.negatives,
+                    weight: -old.weight,
+                },
+            );
+        }
+        let nearest = self.nearest(scope, &[id]).await?;
+        let mut scores = bayes::scores(&stats, &enabled, words, nearest.get(&id));
+        bayes::include_pairs(&stats, context, &mut scores);
+        let suggestions = scores
             .into_iter()
-            .filter(|s| !rejected.contains(&s.label))
+            .filter(|s| {
+                !example
+                    .as_ref()
+                    .is_some_and(|e| e.negatives.contains(&s.label))
+            })
             .filter_map(|s| {
                 let (mailbox_id, name) = name_of(&s.label);
                 Some(Suggestion {
@@ -779,7 +814,7 @@ where
     /// archived it, and a strong negative for the model.
     pub async fn undo_auto(&self, id: MessageId, label: &str) -> Result<(), ApplicationError> {
         let label = label_key(label);
-        let source = self.source(id).await?;
+        let mut source = self.source(id).await?;
         let record = self
             .store
             .autos(id)
@@ -801,6 +836,8 @@ where
             )
             .await?;
         }
+        // The command can return before the removal event reaches the read model.
+        source.labels.retain(|l| l != &label);
         self.store.take_auto(id, &label).await?;
         let scope = self.store.scope_of(source.account_id).await?;
         self.retrain(&source, scope, Some(&label), false).await
@@ -849,4 +886,13 @@ fn non_empty(name: &str) -> Result<&str, ApplicationError> {
         return Err(ApplicationError::PreconditionFailed("name is empty".into()));
     }
     Ok(name)
+}
+
+fn checked_weight(percent: u32) -> Result<u32, ApplicationError> {
+    match percent {
+        20 | 40 | 60 => Ok(percent),
+        _ => Err(ApplicationError::PreconditionFailed(
+            "invalid neighbour weight".into(),
+        )),
+    }
 }

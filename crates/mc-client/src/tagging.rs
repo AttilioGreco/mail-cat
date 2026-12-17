@@ -20,6 +20,7 @@ pub struct TrainingGroup {
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LabelStatus {
+    pub knn_percent: Option<u32>,
     pub label: String,
     pub mode: String,
     pub threshold: f64,
@@ -103,15 +104,30 @@ pub struct EvalRow {
 
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ThresholdAdvice {
+    pub knn_percent: Option<u32>,
+    pub threshold: f64,
+    pub flagged: u32,
+    pub correct: u32,
+    pub bayes_flagged: u32,
+    pub bayes_correct: u32,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LabelEval {
     pub label: String,
+    /// Messages carrying this label across test blocks with five or more earlier examples.
     pub held_out: u32,
-    /// Held-out messages with an embedding.
+    /// Messages in `held_out` with an embedding.
     pub embedded: u32,
     /// Words only.
     pub bayes_rows: Vec<EvalRow>,
     /// Words and nearest neighbours.
     pub rows: Vec<EvalRow>,
+    pub apply_advice: Option<ThresholdAdvice>,
+    pub archive_advice: Option<ThresholdAdvice>,
+    pub suggest_knn_percent: Option<u32>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -222,6 +238,7 @@ pub(crate) fn status(s: pb::LabelStatus) -> LabelStatus {
         label: s.label,
         mode: s.mode,
         threshold: s.threshold,
+        knn_percent: s.knn_percent,
         positives: s.positives,
         min_positives: s.min_positives,
         color: s.color,
@@ -244,12 +261,19 @@ fn preview(p: pb::ApplyPreview) -> ApplyPreview {
     }
 }
 
-fn apply_request(account_id: &str, label: &str, mode: &str, threshold: f64) -> pb::ApplyRequest {
+fn apply_request(
+    account_id: &str,
+    label: &str,
+    mode: &str,
+    threshold: f64,
+    knn_percent: Option<u32>,
+) -> pb::ApplyRequest {
     pb::ApplyRequest {
         account_id: account_id.into(),
         label: label.into(),
         mode: mode.into(),
         threshold,
+        knn_percent,
     }
 }
 
@@ -327,6 +351,7 @@ impl MailCatClient {
         label: &str,
         mode: &str,
         threshold: f64,
+        knn_percent: Option<u32>,
     ) -> Result<LabelStatus> {
         let resp = self
             .tagging()
@@ -335,6 +360,7 @@ impl MailCatClient {
                 label: label.into(),
                 mode: mode.into(),
                 threshold,
+                knn_percent,
             })
             .await?;
         Ok(status(resp.into_inner()))
@@ -457,10 +483,17 @@ impl MailCatClient {
         label: &str,
         mode: &str,
         threshold: f64,
+        knn_percent: Option<u32>,
     ) -> Result<ApplyPreview> {
         let resp = self
             .tagging()
-            .preview_apply(apply_request(account_id, label, mode, threshold))
+            .preview_apply(apply_request(
+                account_id,
+                label,
+                mode,
+                threshold,
+                knn_percent,
+            ))
             .await?;
         Ok(preview(resp.into_inner()))
     }
@@ -472,10 +505,17 @@ impl MailCatClient {
         label: &str,
         mode: &str,
         threshold: f64,
+        knn_percent: Option<u32>,
     ) -> Result<ApplyPreview> {
         let resp = self
             .tagging()
-            .confirm_apply(apply_request(account_id, label, mode, threshold))
+            .confirm_apply(apply_request(
+                account_id,
+                label,
+                mode,
+                threshold,
+                knn_percent,
+            ))
             .await?;
         Ok(preview(resp.into_inner()))
     }
@@ -488,6 +528,14 @@ impl MailCatClient {
             })
             .await?
             .into_inner();
+        let advice = |a: pb::ThresholdAdvice| ThresholdAdvice {
+            threshold: a.threshold,
+            knn_percent: a.knn_percent,
+            correct: a.correct,
+            flagged: a.flagged,
+            bayes_correct: a.bayes_correct,
+            bayes_flagged: a.bayes_flagged,
+        };
         let rows = |rows: Vec<pb::EvalRow>| {
             rows.into_iter()
                 .map(|r| EvalRow {
@@ -507,6 +555,9 @@ impl MailCatClient {
                 held_out: l.held_out,
                 embedded: l.embedded,
                 bayes_rows: rows(l.bayes_rows),
+                apply_advice: l.apply_advice.map(advice),
+                archive_advice: l.archive_advice.map(advice),
+                suggest_knn_percent: l.suggest_knn_percent,
                 rows: rows(l.rows),
             })
             .collect())

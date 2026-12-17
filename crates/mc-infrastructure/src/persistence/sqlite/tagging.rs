@@ -39,7 +39,7 @@ impl SqliteTaggingStore {
 const MAX_TOKENS: usize = 2000;
 /// Bumped when what tokens or labels mean changes, so scopes trained under
 /// the old meaning (stored as 1) retrain on the next start.
-const TRAINING_VERSION: u32 = 3;
+const TRAINING_VERSION: u32 = 4;
 
 const AUTO_COLUMNS: &str =
     "SELECT message_id, label, score, archived, at, confirmed, proposal_id FROM tag_auto";
@@ -261,7 +261,7 @@ impl TaggingStore for SqliteTaggingStore {
             .read(move |conn| {
                 query_all(
                     conn,
-                    "SELECT label, mode, threshold, color FROM tag_settings WHERE scope = ?1",
+                    "SELECT label, mode, threshold, color, knn_percent FROM tag_settings WHERE scope = ?1",
                     [key],
                     |r| {
                         let mode: String = r.get(1)?;
@@ -272,6 +272,7 @@ impl TaggingStore for SqliteTaggingStore {
                                 .map_err(|e| conversion_err(1, Type::Text, e))?,
                             threshold: r.get(2)?,
                             color: r.get(3)?,
+                            knn_percent: r.get(4)?,
                         })
                     },
                 )
@@ -289,11 +290,18 @@ impl TaggingStore for SqliteTaggingStore {
             .write(move |conn| {
                 exec(
                     conn,
-                    "INSERT INTO tag_settings (scope, label, mode, threshold, color) \
-                     VALUES (?1, ?2, ?3, ?4, ?5) \
+                    "INSERT INTO tag_settings (scope, label, mode, threshold, color, knn_percent) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
                      ON CONFLICT(scope, label) DO UPDATE SET mode = excluded.mode, \
-                         threshold = excluded.threshold",
-                    params![key, s.label, s.mode.as_str(), s.threshold, s.color],
+                         threshold = excluded.threshold, knn_percent = excluded.knn_percent",
+                    params![
+                        key,
+                        s.label,
+                        s.mode.as_str(),
+                        s.threshold,
+                        s.color,
+                        s.knn_percent
+                    ],
                 )
                 .map(drop)
             })
@@ -505,8 +513,8 @@ impl TaggingStore for SqliteTaggingStore {
                 if let Some(into) = &into {
                     exec(
                         &tx,
-                        "INSERT OR IGNORE INTO tag_settings (scope, label, mode, threshold, color) \
-                         SELECT scope, ?3, mode, threshold, color FROM tag_settings \
+                        "INSERT OR IGNORE INTO tag_settings (scope, label, mode, threshold, color, knn_percent) \
+                         SELECT scope, ?3, mode, threshold, color, knn_percent FROM tag_settings \
                          WHERE scope = ?1 AND label = ?2",
                         params![key, label, into],
                     )?;
@@ -715,6 +723,32 @@ impl TaggingStore for SqliteTaggingStore {
                     [message.as_uuid()],
                     auto_of_row,
                 )
+            })
+            .await
+    }
+
+    async fn unconfirmed_labels(
+        &self,
+        ids: &[MessageId],
+    ) -> Result<HashMap<MessageId, Vec<String>>, DomainError> {
+        let ids: Vec<Uuid> = ids.iter().map(|id| *id.as_uuid()).collect();
+        self.db
+            .read(move |conn| {
+                let mut found = HashMap::new();
+                for chunk in ids.chunks(500) {
+                    let sql = format!(
+                        "SELECT message_id, json_group_array(label) FROM tag_auto \
+                         WHERE confirmed = 0 AND message_id IN ({}) GROUP BY message_id",
+                        placeholders(1, chunk.len())
+                    );
+                    found.extend(query_all(conn, &sql, params_from_iter(chunk), |r| {
+                        Ok((
+                            MessageId::from_uuid(r.get(0)?),
+                            json_col::<Vec<String>>(r, 1)?,
+                        ))
+                    })?);
+                }
+                Ok(found)
             })
             .await
     }

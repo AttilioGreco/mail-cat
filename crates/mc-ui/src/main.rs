@@ -182,6 +182,7 @@ async fn main() {
             commands::tagging::rename_training_group,
             commands::tagging::delete_training_group,
             commands::tagging::assign_account_group,
+            commands::tagging::evaluate_labels,
             commands::tagging::get_label_settings,
             commands::tagging::set_label_settings,
             commands::tagging::set_label_color,

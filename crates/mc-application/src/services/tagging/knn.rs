@@ -87,6 +87,15 @@ impl Pool {
 #[derive(Default)]
 pub struct ExactIndex(std::sync::Mutex<Vec<(u64, Vec<f32>)>>);
 
+impl ExactIndex {
+    pub(super) fn push(&mut self, id: MessageId, vector: &[f32]) {
+        self.0
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push((vector_key(&id), vector.to_vec()));
+    }
+}
+
 #[async_trait]
 impl VectorIndex for ExactIndex {
     fn add(&self, _model: &str, vectors: &[(MessageId, Vec<f32>)]) {
@@ -122,8 +131,15 @@ impl VectorIndex for ExactIndex {
             .filter(|(key, v)| v.len() == query.len() && keep(*key))
             .map(|(key, v)| (*key, v.iter().zip(query).map(|(a, b)| a * b).sum()))
             .collect();
-        sims.sort_by(|a, b| b.1.total_cmp(&a.1));
-        sims.truncate(k);
+        // Each replay scores most of the archive. Only order the top k;
+        // use the key as a deterministic tie breaker for identical vectors.
+        let closest =
+            |a: &(u64, f32), b: &(u64, f32)| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0));
+        if sims.len() > k {
+            sims.select_nth_unstable_by(k, closest);
+            sims.truncate(k);
+        }
+        sims.sort_unstable_by(closest);
         sims
     }
 

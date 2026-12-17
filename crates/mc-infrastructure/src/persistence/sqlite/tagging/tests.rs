@@ -408,6 +408,7 @@ async fn settings_and_auto_records_round_trip() {
         label: "newsletter".into(),
         mode: LabelMode::ApplyArchive,
         threshold: 0.8,
+        knn_percent: 60,
         color: None,
     };
     f.store.put_settings(scope, &s).await.unwrap();
@@ -463,6 +464,42 @@ async fn settings_and_auto_records_round_trip() {
     );
     assert!(f.store.take_auto(message, "newsletter").await.unwrap());
     assert!(!f.store.take_auto(message, "newsletter").await.unwrap());
+}
+
+#[tokio::test]
+async fn unconfirmed_labels_only_returns_the_classifiers_own_choices_for_requested_mail() {
+    let f = open();
+    let mixed = MessageId::new();
+    let confirmed = MessageId::new();
+    let other = MessageId::new();
+    for (message_id, label, confirmed) in [
+        (mixed, "manual", true),
+        (mixed, "auto", false),
+        (mixed, "another", false),
+        (confirmed, "accepted", true),
+        (other, "unrelated", false),
+    ] {
+        f.store
+            .record_auto(&AutoApplied {
+                message_id,
+                label: label.into(),
+                score: 0.95,
+                archived: false,
+                confirmed,
+                proposal_id: None,
+                at: Utc::now(),
+            })
+            .await
+            .unwrap();
+    }
+    assert!(f.store.unconfirmed_labels(&[]).await.unwrap().is_empty());
+    let mut ids = vec![confirmed; 500];
+    ids.push(mixed);
+    let mut found = f.store.unconfirmed_labels(&ids).await.unwrap();
+    assert_eq!(found.len(), 1);
+    let mut labels = found.remove(&mixed).unwrap();
+    labels.sort();
+    assert_eq!(labels, ["another", "auto"]);
 }
 
 const MODEL: &str = "test-model@1";

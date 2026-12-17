@@ -15,10 +15,6 @@ const SHRINK: f64 = 2.0;
 const MAX_EVIDENCE: f64 = 3.0;
 const TOP_TOKENS: usize = 15;
 
-/// How much the neighbours' say counts against the words'. Bayes is the more
-/// extreme of the two, so a high score needs both to agree.
-const KNN_WEIGHT: f64 = 0.4;
-
 /// What each signal says about a (message, label). `knn` is `None` while the
 /// message has no embedding, or nothing is close to it.
 pub struct Signals {
@@ -27,10 +23,18 @@ pub struct Signals {
 }
 
 /// The confidence in [0, 1] from the available signals.
-pub fn combine(signals: &Signals) -> f64 {
-    match signals.knn {
-        Some(knn) => (1.0 - KNN_WEIGHT) * signals.bayes + KNN_WEIGHT * knn,
-        None => signals.bayes,
+pub fn combine(signals: &Signals, knn_percent: u32) -> f64 {
+    let Some(knn) = signals.knn else {
+        return signals.bayes;
+    };
+    let weight = f64::from(knn_percent) / 100.0;
+    let score = (1.0 - weight) * signals.bayes + weight * knn;
+    // Unanimous disagreement must not produce a suggestion, even if the
+    // word score rounds to one or the fitted blend favours words.
+    if knn == 0.0 {
+        score.min(mc_domain::Confidence::MEDIUM_FROM.next_down())
+    } else {
+        score
     }
 }
 
@@ -90,6 +94,12 @@ pub fn bayes_score(stats: &ModelStats, label: &str, tokens: &[String]) -> Option
             let negative = (corpus - positive).max(0.0) + explicit_negative;
             let rate = (positive + SHRINK * base) / (positive + negative + SHRINK);
             let e = logit(rate.clamp(1e-4, 1.0 - 1e-4)) - prior;
+            // A single quoted phrase or footer can supply all 15 strongest
+            // words for a rare label. Require recurrence for positive body
+            // evidence, keeping negative evidence and envelope clues intact.
+            if e > 0.0 && positive < 2.0 && token.starts_with("b:") {
+                return None;
+            }
             Some(e.clamp(-MAX_EVIDENCE, MAX_EVIDENCE))
         })
         .collect();
@@ -105,28 +115,56 @@ pub fn score(
     label: &str,
     tokens: &[String],
     nearest: Option<&Nearest>,
+    knn_percent: u32,
 ) -> Option<f64> {
     let bayes = bayes_score(stats, label, tokens)?;
     let knn = nearest.and_then(|n| n.share(label));
-    Some(combine(&Signals { bayes, knn }))
+    Some(combine(&Signals { bayes, knn }, knn_percent))
 }
 
 /// Combined scores of the message for each of `labels`, best first.
 pub fn scores<'a>(
     stats: &ModelStats,
-    labels: impl IntoIterator<Item = &'a str>,
+    labels: impl IntoIterator<Item = &'a mc_domain::LabelSettings>,
     tokens: &[String],
     nearest: Option<&Nearest>,
 ) -> Vec<Score> {
     let mut scored: Vec<Score> = labels
         .into_iter()
-        .filter_map(|label| {
+        .filter_map(|setting| {
             Some(Score {
-                label: label.to_owned(),
-                score: score(stats, label, tokens, nearest)?,
+                label: setting.label.clone(),
+                score: score(stats, &setting.label, tokens, nearest, setting.knn_percent)?,
             })
         })
         .collect();
     scored.sort_by(|a, b| b.score.total_cmp(&a.score));
     scored
+}
+
+/// A recurring pair can independently suggest a missing label. Take only the
+/// strongest association: related labels are not independent votes.
+pub(super) fn include_pairs(stats: &ModelStats, context: &[String], scores: &mut [Score]) {
+    if context.is_empty() || stats.documents <= 0.0 {
+        return;
+    }
+    for score in scores.iter_mut() {
+        let counts = &stats.labels[&score.label];
+        let base = counts.positive_docs / stats.documents;
+        for token in context {
+            let Some(&(together, rejected)) = counts.tokens.get(token) else {
+                continue;
+            };
+            if together < f64::from(mc_domain::LabelSettings::MIN_POSITIVES) {
+                continue;
+            }
+            // Two virtual misses temper small samples. Explicit rejections
+            // carry extra weight, just as in the word model.
+            let paired = together / (stats.corpus[token] + rejected + SHRINK);
+            if paired > base {
+                score.score = score.score.max(paired);
+            }
+        }
+    }
+    scores.sort_by(|a, b| b.score.total_cmp(&a.score));
 }

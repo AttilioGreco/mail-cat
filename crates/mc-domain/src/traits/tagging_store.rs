@@ -109,6 +109,12 @@ pub trait TaggingStore: Send + Sync {
     // ── Auto-applied labels ──
     async fn record_auto(&self, applied: &AutoApplied) -> Result<(), DomainError>;
     async fn autos(&self, message: MessageId) -> Result<Vec<AutoApplied>, DomainError>;
+    /// Classifier assignments without user confirmation, keyed by message.
+    /// Messages with no such assignments are absent.
+    async fn unconfirmed_labels(
+        &self,
+        ids: &[MessageId],
+    ) -> Result<HashMap<MessageId, Vec<String>>, DomainError>;
     /// The records an accepted proposal made, to undo that acceptance.
     async fn proposal_autos(&self, proposal: ProposalId) -> Result<Vec<AutoApplied>, DomainError>;
     /// Forget the record; `true` when there was one.

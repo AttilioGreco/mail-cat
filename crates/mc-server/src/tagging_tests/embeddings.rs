@@ -78,7 +78,7 @@ impl Embedder for Fake {
 }
 
 // Generous: CI runners are slow and run every test in parallel.
-async fn until<F: Future<Output = bool>>(what: &str, mut ready: impl FnMut() -> F) {
+pub(super) async fn until<F: Future<Output = bool>>(what: &str, mut ready: impl FnMut() -> F) {
     for _ in 0..400 {
         if ready().await {
             return;
@@ -324,4 +324,65 @@ async fn a_new_model_embeds_the_mail_again_and_a_refused_target_changes_nothing(
     assert_eq!(service.execution_target(), "cpu");
     assert_eq!(store.execution_target().await.unwrap(), "cpu");
     shutdown.cancel();
+}
+
+#[tokio::test]
+async fn calibrated_weight_is_used_for_suggestions_and_previews_and_survives_manual_edits() {
+    let (world, _, _) = group_with_taught_label().await;
+    let service = Service::new(
+        SqliteTaggingStore::new(world.db.clone()),
+        world.repo.clone(),
+        Arc::new(Recording::default()),
+    )
+    .with_embedder(Arc::new(Fake::new()))
+    .with_vector_index(world.vectors());
+    let store = SqliteTaggingStore::new(world.db.clone());
+    let news = store
+        .source_page(
+            &[world.account],
+            mc_domain::SourceFilter::Labelled,
+            None,
+            false,
+            1,
+        )
+        .await
+        .unwrap()[0]
+        .id;
+    let (id, _) = world
+        .message("new@elsewhere.example", "unseen", false)
+        .await;
+    store
+        .put_vectors("fake@1", &[(news, vec![1.0, 0.0]), (id, vec![1.0, 0.0])])
+        .await
+        .unwrap();
+    service.set_embeddings(true).await.unwrap();
+    let account = world.account;
+    service
+        .set_label_with_weight(account, "newsletter", LabelMode::Suggest, 0.9, Some(60))
+        .await
+        .unwrap();
+    assert_eq!(confidence(&service, id).await, Some(Confidence::High));
+    let preview = service
+        .preview_apply_with_weight(account, "newsletter", LabelMode::Apply, 0.9, Some(20))
+        .await
+        .unwrap();
+    assert_eq!(preview.to_label, 0);
+    let preview = service
+        .preview_apply(account, "newsletter", LabelMode::Apply, 0.9)
+        .await
+        .unwrap();
+    assert_eq!(preview.to_label, 1);
+    let saved = service
+        .set_label(account, "newsletter", LabelMode::Suggest, 0.95)
+        .await
+        .unwrap();
+    assert_eq!(saved.settings.knn_percent, 60);
+    assert!(
+        service
+            .set_label_with_weight(account, "newsletter", LabelMode::Apply, 0.9, Some(99))
+            .await
+            .is_err()
+    );
+    service.set_embeddings(false).await.unwrap();
+    assert_eq!(confidence(&service, id).await, Some(Confidence::Medium));
 }

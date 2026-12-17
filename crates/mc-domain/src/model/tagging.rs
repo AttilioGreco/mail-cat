@@ -188,6 +188,8 @@ impl FromStr for BackgroundSpeed {
 pub struct LabelSettings {
     pub label: String,
     pub mode: LabelMode,
+    /// Relative weight of semantic neighbours when available.
+    pub knn_percent: u32,
     /// Confidence from which `Apply` modes act.
     pub threshold: f64,
     /// A palette key (see [`LabelSettings::is_color`]). Kept here only: mail servers have no label
@@ -209,6 +211,7 @@ impl LabelSettings {
 }
 
 impl LabelSettings {
+    pub const DEFAULT_KNN_PERCENT: u32 = 40;
     pub const DEFAULT_THRESHOLD: f64 = 0.9;
     /// A label cannot leave `Off` with fewer positive examples.
     pub const MIN_POSITIVES: u32 = 5;
@@ -218,6 +221,7 @@ impl LabelSettings {
             label: label.to_owned(),
             mode: LabelMode::Off,
             threshold: Self::DEFAULT_THRESHOLD,
+            knn_percent: Self::DEFAULT_KNN_PERCENT,
             color: None,
         }
     }

@@ -727,3 +727,219 @@ async fn a_folders_account_that_drops_keywords_is_not_labelled() {
     assert!(service.accept(stray, "newsletter").await.is_err());
     assert!(commands.0.lock().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn recurring_pairs_suggest_a_missing_label_but_never_override_a_rejection() {
+    let (world, service, commands) = group_with_taught_label().await;
+    let other = mailbox_of(&world, "Acquisti", MailboxType::Custom).await;
+    let add_other = |id| DomainEvent::MessageMailboxesChanged {
+        message_id: id,
+        added: vec![Membership {
+            mailbox_id: other,
+            remote_id: Some(RemoteId::from(3)),
+        }],
+        removed: vec![],
+    };
+    for _ in 0..4 {
+        let (id, _) = world.message("news@shop.example", "offerte", true).await;
+        world
+            .record(id.to_string(), AggregateType::Message, add_other(id))
+            .await;
+    }
+    let (fifth, _) = world.message("news@shop.example", "offerte", true).await;
+    for _ in 0..32 {
+        world.message("anna@family.example", "cena", false).await;
+    }
+    let (probe, _) = world
+        .message_in(
+            world.account,
+            world.inbox,
+            Some(other),
+            vec![],
+            "anna@family.example",
+            "cena",
+        )
+        .await;
+    service.assign_account(world.account, None).await.unwrap();
+    service
+        .assign_account(world.account, Some(GroupId::DEFAULT))
+        .await
+        .unwrap();
+    assert!(
+        service
+            .tags_for(probe)
+            .await
+            .unwrap()
+            .suggestions
+            .is_empty()
+    );
+    service
+        .set_label(world.account, "newsletter", LabelMode::Suggest, 0.9)
+        .await
+        .unwrap();
+    assert!(
+        service
+            .tags_for(probe)
+            .await
+            .unwrap()
+            .suggestions
+            .is_empty()
+    );
+    // The fifth example comes from a user's label change, without a rebuild.
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    bus.publish(
+        world
+            .record(fifth.to_string(), AggregateType::Message, add_other(fifth))
+            .await,
+    );
+    embeddings::until("the pair is learnt", || async {
+        !service
+            .tags_for(probe)
+            .await
+            .unwrap()
+            .suggestions
+            .is_empty()
+    })
+    .await;
+    shutdown.cancel();
+    let tags = service.tags_for(probe).await.unwrap();
+    assert_eq!(tags.suggestions.len(), 1);
+    assert_eq!(tags.suggestions[0].label, "newsletter");
+    // A label applied on our initiative must not trigger another suggestion.
+    use mc_domain::{AutoApplied, TaggingStore};
+    let store = SqliteTaggingStore::new(world.db.clone());
+    store
+        .record_auto(&AutoApplied {
+            message_id: probe,
+            label: "acquisti".into(),
+            score: 0.99,
+            archived: false,
+            confirmed: false,
+            at: Utc::now(),
+            proposal_id: None,
+        })
+        .await
+        .unwrap();
+    assert!(
+        service
+            .tags_for(probe)
+            .await
+            .unwrap()
+            .suggestions
+            .is_empty()
+    );
+    store.take_auto(probe, "acquisti").await.unwrap();
+    service.reject(probe, "newsletter").await.unwrap();
+    assert!(
+        service
+            .tags_for(probe)
+            .await
+            .unwrap()
+            .suggestions
+            .is_empty()
+    );
+    // A rejection also lowers the association for other mail.
+    let (next, _) = world
+        .message_in(
+            world.account,
+            world.inbox,
+            Some(other),
+            vec![],
+            "anna@family.example",
+            "cena",
+        )
+        .await;
+    assert!(service.tags_for(next).await.unwrap().suggestions.is_empty());
+    assert!(commands.0.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn undo_teaches_a_rejection_even_before_the_removal_is_projected() {
+    use mc_domain::{AutoApplied, TaggingStore};
+    let (world, service, _) = group_with_taught_label().await;
+    let store = SqliteTaggingStore::new(world.db.clone());
+    let (id, _) = world.message("news@shop.example", "offerte", true).await;
+    store
+        .record_auto(&AutoApplied {
+            message_id: id,
+            label: "newsletter".into(),
+            score: 0.98,
+            archived: false,
+            confirmed: false,
+            at: Utc::now(),
+            proposal_id: None,
+        })
+        .await
+        .unwrap();
+    service.undo_auto(id, "newsletter").await.unwrap();
+    let example = store.example(id).await.unwrap().unwrap();
+    assert_eq!(example.negatives, ["newsletter"]);
+    assert!(example.positives.is_empty());
+    assert_eq!(
+        service
+            .label_status(world.account, "newsletter")
+            .await
+            .unwrap()
+            .positives,
+        8
+    );
+}
+
+#[tokio::test]
+async fn chronological_eval_uses_confirmed_labels_without_teaching_the_live_model() {
+    use mc_domain::{AutoApplied, TaggingStore};
+    let world = World::open().await;
+    let store = SqliteTaggingStore::new(world.db.clone());
+    let service = Service::new(
+        SqliteTaggingStore::new(world.db.clone()),
+        world.repo.clone(),
+        Arc::new(Recording::default()),
+    );
+    let mut automatic = Vec::new();
+    for i in (0..10).rev() {
+        let (id, _) = world
+            .message_at(
+                world.account,
+                world.inbox,
+                Some(world.label),
+                vec![],
+                "news@shop.example",
+                "offerte",
+                chrono::DateTime::from_timestamp(i, 0).unwrap(),
+            )
+            .await;
+        if i >= 5 {
+            let record = AutoApplied {
+                message_id: id,
+                label: "newsletter".into(),
+                score: 0.99,
+                archived: false,
+                confirmed: false,
+                at: Utc::now(),
+                proposal_id: None,
+            };
+            store.record_auto(&record).await.unwrap();
+            automatic.push(record);
+        }
+    }
+    // Five real positives leave no later mail to test.
+    assert!(service.eval(world.account).await.unwrap().is_empty());
+    let mut accepted = automatic.pop().unwrap();
+    accepted.confirmed = true;
+    store.record_auto(&accepted).await.unwrap();
+    let report = service.eval(world.account).await.unwrap();
+    assert_eq!(report.len(), 1);
+    assert_eq!(report[0].held_out, 1);
+    assert_eq!(report[0].rows[3].correct, 1);
+    assert_eq!(
+        service
+            .label_status(world.account, "newsletter")
+            .await
+            .unwrap()
+            .positives,
+        0
+    );
+    assert!(store.example(accepted.message_id).await.unwrap().is_none());
+}

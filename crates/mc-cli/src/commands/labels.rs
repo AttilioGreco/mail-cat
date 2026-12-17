@@ -16,8 +16,15 @@ use super::{Format, print_json};
 
 #[derive(Subcommand)]
 pub enum LabelsCmd {
-    /// Hold out part of the labelled mail and print the classifier's
-    /// precision and recall per label and threshold
+    /// Test predictions on later mail and report precision and recall by label and threshold
+    ///
+    /// Train on roughly the oldest fifth of the sample, then test up to four
+    /// successive blocks in order of receipt. Each block uses only earlier
+    /// mail. A label needs five earlier examples to enter the results.
+    /// Counts are pooled across blocks. Current labels serve as the reference,
+    /// so missing labels can lower measured precision. The evaluation skips
+    /// unconfirmed automatic labels and excludes label-pair suggestions.
+    /// It leaves mail and settings unchanged.
     Eval {
         /// Account ID (from `mc accounts list`); its training group is evaluated
         #[arg(long)]
@@ -99,7 +106,7 @@ pub async fn run(cmd: LabelsCmd, client: MailCatClient, fmt: Format) -> Result<(
 struct Row {
     #[tabled(rename = "Label")]
     label: String,
-    #[tabled(rename = "Held out")]
+    #[tabled(rename = "Test positives")]
     held_out: u32,
     #[tabled(rename = "Signal")]
     signal: &'static str,
@@ -115,15 +122,50 @@ struct Row {
     recall: String,
 }
 
+fn percentage(rate: f64, denominator: u32) -> String {
+    if denominator == 0 {
+        "—".into()
+    } else {
+        format!("{:.1}%", rate * 100.0)
+    }
+}
+
 async fn eval(account: &str, client: MailCatClient, json: bool) -> Result<()> {
     let report = client.eval_labels(account).await?;
     if json {
         return super::print_json(&report);
     }
     if report.is_empty() {
-        println!("{}", "No label has enough examples to evaluate.".yellow());
+        println!(
+            "{}",
+            "No test block has a label with five earlier examples.".yellow()
+        );
         return Ok(());
     }
+    let advice: Vec<_> = report
+        .iter()
+        .filter_map(|l| {
+            let threshold = |a: &Option<mc_client::ThresholdAdvice>| {
+                a.as_ref().map_or_else(
+                    || "—".to_owned(),
+                    |a| format!("{:.2} (kNN {}%)", a.threshold, a.knn_percent.unwrap_or(40)),
+                )
+            };
+            (l.suggest_knn_percent.is_some()
+                || l.apply_advice.is_some()
+                || l.archive_advice.is_some())
+            .then(|| {
+                format!(
+                    "{}  suggest {}  apply {}  apply_archive {}",
+                    l.label,
+                    l.suggest_knn_percent
+                        .map_or_else(|| "—".into(), |w| format!("kNN {w}%")),
+                    threshold(&l.apply_advice),
+                    threshold(&l.archive_advice)
+                )
+            })
+        })
+        .collect();
     let rows: Vec<Row> = report
         .into_iter()
         .flat_map(|l| {
@@ -139,17 +181,29 @@ async fn eval(account: &str, client: MailCatClient, json: bool) -> Result<()> {
                     threshold: format!("{:.2}", r.threshold),
                     flagged: r.flagged,
                     correct: r.correct,
-                    precision: format!("{:.0}%", r.precision * 100.0),
-                    recall: format!("{:.0}%", r.recall * 100.0),
+                    precision: percentage(r.precision, r.flagged),
+                    recall: percentage(r.recall, held_out),
                 })
             })
         })
         .collect();
+    println!(
+        "Chronological evaluation across up to four test blocks. Each label needs five earlier examples."
+    );
     println!("{}", Table::new(rows));
+    if advice.is_empty() {
+        println!("No calibration passed validation on the latest block.");
+    } else {
+        println!("Calibration validated on the latest block (— means no recommendation)");
+        for line in advice {
+            println!("{line}");
+        }
+    }
     println!(
         "{}",
-        "Mail under a label you never applied counts against precision. words+knn equals \
-         words where the held-out mail has no embedding (embeddings off, or not yet done)."
+        "Test positives count messages carrying the label across eligible blocks. \
+         Missing labels can lower measured precision.\n\
+         words+knn falls back to words when no usable neighbours are available."
             .dimmed()
     );
     Ok(())

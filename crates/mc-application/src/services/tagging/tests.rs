@@ -8,7 +8,7 @@ use super::placement::{GroupMailboxes, Home, Placement};
 use super::retro::Plan;
 use super::{bayes, eval, features, label_key, label_mailbox};
 
-fn source(from: &str, subject: &str, labels: &[&str]) -> TagSource {
+pub(super) fn source(from: &str, subject: &str, labels: &[&str]) -> TagSource {
     TagSource {
         id: MessageId::new(),
         account_id: AccountId::new(),
@@ -143,6 +143,31 @@ fn unseen_tokens_and_unknown_labels_say_nothing() {
     )
     .unwrap();
     assert!(blank < 0.5, "a stranger is not a newsletter: {blank}");
+}
+
+#[test]
+fn one_shared_phrase_does_not_establish_a_rare_label() {
+    let mut stats = ModelStats::default();
+    let mut example = source("billing@shop.example", "fattura", &["fatture"]);
+    example.body = Some("grazie per aver scritto".into());
+    teach(&mut stats, &example, &[], 1.0);
+    example.body = None;
+    for _ in 0..4 {
+        teach(&mut stats, &example, &[], 1.0);
+    }
+    let background = source("news@other.example", "novità", &["news"]);
+    for _ in 0..995 {
+        teach(&mut stats, &background, &[], 1.0);
+    }
+    let mut probe = source("support@new.example", "assistenza", &[]);
+    probe.body = Some("grazie per aver scritto".into());
+    let unrelated = score(&stats, "fatture", &probe).unwrap();
+    assert!(unrelated < 0.6, "{unrelated}");
+    assert!(score(&stats, "fatture", &example).unwrap() > 0.9);
+
+    example.body = probe.body.clone();
+    teach(&mut stats, &example, &[], 1.0);
+    assert!(score(&stats, "fatture", &probe).unwrap() > 0.9);
 }
 
 #[test]
@@ -325,24 +350,102 @@ fn eval_reports_precision_and_recall_on_held_out_mail() {
         ));
         sources.push(source("anna@family.example", &format!("cena {i}"), &[]));
     }
-    let (test, train): (Vec<_>, Vec<_>) = sources
-        .into_iter()
-        .enumerate()
-        .partition(|(i, _)| i % 5 == 0);
-    let (test, train): (Vec<_>, Vec<_>) = (
-        test.into_iter().map(|x| x.1).collect(),
-        train.into_iter().map(|x| x.1).collect(),
-    );
-    let report = eval::evaluate(
-        &train,
-        &test,
-        &["newsletter".to_string()],
-        &Default::default(),
-    );
+    for (i, s) in sources.iter_mut().enumerate() {
+        s.received_at = chrono::DateTime::from_timestamp(i as i64, 0).unwrap();
+    }
+    sources.reverse();
+    let report = eval::evaluate(&mut sources, &Default::default());
     let at_90 = report[0].rows.iter().find(|r| r.threshold == 0.9).unwrap();
-    assert!(report[0].held_out > 0);
+    assert_eq!(report[0].held_out, 48);
     assert_eq!(at_90.precision, 1.0);
     assert_eq!(at_90.recall, 1.0);
+}
+
+#[test]
+fn eval_counts_only_blocks_after_five_positives_and_pools_predictions() {
+    // Blocks of three. At the start of block three there are six positives.
+    let mut mail: Vec<_> = (0..15)
+        .map(|i| {
+            let mut s = source("hello@shop.example", "offerte", &["news"]);
+            s.received_at = chrono::DateTime::from_timestamp(i, 0).unwrap();
+            if (6..9).contains(&i) {
+                s.labels.clear();
+            }
+            if i >= 10 {
+                s.labels.push("late".into());
+            }
+            s
+        })
+        .collect();
+    let report = eval::evaluate(&mut mail, &Default::default());
+    assert_eq!(report.len(), 1, "late only qualifies after the final block");
+    let r = &report[0];
+    assert_eq!(r.label, "news");
+    assert_eq!((r.held_out, r.embedded), (6, 0));
+    for row in [&r.rows[0], &r.bayes_rows[0]] {
+        assert_eq!((row.correct, row.flagged), (6, 9));
+        assert_eq!(row.precision, 6.0 / 9.0);
+        assert_eq!(row.recall, 1.0);
+    }
+}
+
+#[test]
+fn eval_keeps_simultaneous_mail_and_its_vectors_out_of_training() {
+    let mut mail: Vec<_> = (0..10)
+        .map(|i| {
+            let mut s = source("news@shop.example", "offerte", &["news"]);
+            s.received_at = chrono::DateTime::from_timestamp(i64::from(i >= 5), 0).unwrap();
+            if i > 5 {
+                s.labels.clear();
+            }
+            s
+        })
+        .collect();
+    // Only the second timestamp has embeddings. Its four unlabelled
+    // neighbours would drag the positive below 0.9 if they leaked in.
+    let vectors = mail[5..].iter().map(|s| (s.id, vec![1.0])).collect();
+    mail.reverse();
+    let report = eval::evaluate(&mut mail, &vectors);
+    let r = &report[0];
+    assert_eq!((r.held_out, r.embedded), (1, 1));
+    assert_eq!((r.rows[3].correct, r.rows[3].flagged), (1, 5));
+    assert_eq!(r.bayes_rows[3].precision, 0.2);
+    for s in &mut mail {
+        s.received_at = chrono::DateTime::UNIX_EPOCH;
+    }
+    assert!(eval::evaluate(&mut mail, &vectors).is_empty());
+    assert!(eval::evaluate(&mut [], &vectors).is_empty());
+}
+
+#[test]
+fn eval_uses_only_the_closest_fifteen_earlier_vectors() {
+    // All five positive examples are close, but fifteen unlabelled examples
+    // are closer. Words alone predict news, the combined score falls below 0.9.
+    let mut vectors = std::collections::HashMap::new();
+    let mut mail: Vec<_> = (0..21)
+        .map(|i| {
+            let (mut s, vector) = if (5..20).contains(&i) {
+                (source("a@b.example", "cena", &[]), vec![1.0, 0.0])
+            } else {
+                (
+                    source("news@shop.example", "offerte", &["news"]),
+                    if i == 20 {
+                        vec![1.0, 0.0]
+                    } else {
+                        vec![0.96, 0.28]
+                    },
+                )
+            };
+            vectors.insert(s.id, vector);
+            s.received_at = chrono::DateTime::from_timestamp(i64::from(i == 20), 0).unwrap();
+            s
+        })
+        .collect();
+    let report = eval::evaluate(&mut mail, &vectors);
+    let r = &report[0];
+    assert_eq!((r.held_out, r.embedded), (1, 1));
+    assert_eq!(r.bayes_rows[3].correct, 1);
+    assert_eq!(r.rows[0].flagged, 0);
 }
 
 mod neighbours {
@@ -452,19 +555,25 @@ mod neighbours {
             bayes: 0.95,
             knn: None,
         };
-        assert_eq!(bayes::combine(&alone), 0.95);
-        let agree = bayes::combine(&bayes::Signals {
-            bayes: 0.95,
-            knn: Some(1.0),
-        });
-        let disagree = bayes::combine(&bayes::Signals {
-            bayes: 0.95,
-            knn: Some(0.0),
-        });
+        assert_eq!(bayes::combine(&alone, 40), 0.95);
+        let agree = bayes::combine(
+            &bayes::Signals {
+                bayes: 0.95,
+                knn: Some(1.0),
+            },
+            40,
+        );
+        let disagree = bayes::combine(
+            &bayes::Signals {
+                bayes: 1.0,
+                knn: Some(0.0),
+            },
+            40,
+        );
         assert!(agree > 0.95 && agree <= 1.0);
         assert!(
             disagree < 0.6,
-            "words alone cannot auto-apply what neighbours deny: {disagree}"
+            "words alone cannot suggest what neighbours deny: {disagree}"
         );
     }
 
@@ -474,12 +583,22 @@ mod neighbours {
         let s = source("news@shop.example", "offerte speciali", &[]);
         let tokens = features::tokens(&s, true);
         let words = bayes::bayes_score(&stats, "newsletter", &tokens).unwrap();
-        let scored = bayes::scores(&stats, ["newsletter"], &tokens, None);
+        let scored = bayes::scores(
+            &stats,
+            &[mc_domain::LabelSettings::off("newsletter")],
+            &tokens,
+            None,
+        );
         assert_eq!(scored[0].score, words);
 
         let (pool, index) = pool_of([item(&[1.0, 0.0], &["lavoro"], &[])]);
         let near = pool.nearest(&index, "m", &unit(&[1.0, 0.0]), s.id);
-        let with = bayes::scores(&stats, ["newsletter"], &tokens, Some(&near));
+        let with = bayes::scores(
+            &stats,
+            &[mc_domain::LabelSettings::off("newsletter")],
+            &tokens,
+            Some(&near),
+        );
         assert!(
             with[0].score < words,
             "neighbours that say otherwise pull it down"

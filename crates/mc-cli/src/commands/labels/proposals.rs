@@ -146,6 +146,9 @@ pub struct ModeArgs {
     /// Confidence from which apply modes act, 0.5 to 1.0 (default: the label's)
     #[arg(long)]
     threshold: Option<f64>,
+    /// Choose a threshold from chronological evaluation, or stop if validation fails.
+    #[arg(long, conflicts_with = "threshold")]
+    calibrate: bool,
     /// Account ID, name or email; selects the training group (needed only when
     /// several groups have the label)
     #[arg(long)]
@@ -467,19 +470,52 @@ pub async fn mode(args: ModeArgs, client: MailCatClient, json: bool) -> Result<(
     if args.existing && !args.mode.applies() {
         bail!("--existing only goes with apply or apply_archive");
     }
+    if args.calibrate && matches!(args.mode, ModeArg::Off) {
+        bail!("--calibrate needs suggest, apply or apply_archive");
+    }
     let label = &args.label;
     let account = label_account(&client, label, args.account.as_deref()).await?;
-    let threshold = match args.threshold {
-        Some(t) => t,
-        None => client.get_label_settings(&account, label).await?.threshold,
+    let (threshold, knn_percent) = if args.calibrate {
+        let key = label.trim().to_lowercase();
+        let evaluation = client
+            .eval_labels(&account)
+            .await?
+            .into_iter()
+            .find(|l| l.label == key)
+            .with_context(|| format!("Not enough history for {label:?}"))?;
+        if matches!(args.mode, ModeArg::Suggest) {
+            let percent = evaluation
+                .suggest_knn_percent
+                .context("No improvement validated for suggestions")?;
+            (
+                client.get_label_settings(&account, label).await?.threshold,
+                Some(percent),
+            )
+        } else {
+            let advice = match args.mode {
+                ModeArg::ApplyArchive => evaluation.archive_advice,
+                _ => evaluation.apply_advice,
+            }
+            .with_context(|| {
+                format!("No validated threshold for {label:?}. Review the evaluation.")
+            })?;
+            (advice.threshold, advice.knn_percent)
+        }
+    } else if let Some(t) = args.threshold {
+        (t, None)
+    } else {
+        (
+            client.get_label_settings(&account, label).await?.threshold,
+            None,
+        )
     };
     let mode = args.mode.as_str();
 
-    let dry_run = is_dry_run(args.mode, args.yes);
+    let dry_run = is_dry_run(args.mode, args.yes) || (args.calibrate && !args.yes);
     let preview: Option<ApplyPreview> = if args.existing {
         Some(
             client
-                .preview_apply(&account, label, mode, threshold)
+                .preview_apply(&account, label, mode, threshold, knn_percent)
                 .await?,
         )
     } else {
@@ -488,11 +524,11 @@ pub async fn mode(args: ModeArgs, client: MailCatClient, json: bool) -> Result<(
     if !dry_run {
         if args.existing {
             client
-                .confirm_apply(&account, label, mode, threshold)
+                .confirm_apply(&account, label, mode, threshold, knn_percent)
                 .await?;
         } else {
             client
-                .set_label_settings(&account, label, mode, threshold)
+                .set_label_settings(&account, label, mode, threshold, knn_percent)
                 .await
                 .with_context(|| format!("setting {label:?} to {mode}"))?;
         }
@@ -502,6 +538,7 @@ pub async fn mode(args: ModeArgs, client: MailCatClient, json: bool) -> Result<(
             "label": args.label,
             "mode": mode,
             "threshold": threshold,
+            "knnPercent": knn_percent,
             "dryRun": dry_run,
             "existingMail": preview,
         }));
@@ -512,13 +549,15 @@ pub async fn mode(args: ModeArgs, client: MailCatClient, json: bool) -> Result<(
             p.to_label, p.to_archive
         );
     }
+    println!("{label}: {mode} at {threshold:.2}");
+    if let Some(weight) = knn_percent {
+        println!("Neighbours {weight}%, words {}%", 100 - weight);
+    }
     if dry_run {
         println!(
             "{}",
             "Dry run: nothing changed. Add --yes to do it.".yellow()
         );
-    } else {
-        println!("{label}: {mode} at {threshold:.2}");
     }
     Ok(())
 }

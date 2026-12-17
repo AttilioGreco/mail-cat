@@ -5,7 +5,7 @@ import type { MessageEnvelope } from '@/entities/message';
 /** Every cached view that shows labels or tags. Label changes arrive on the
  *  bus but WatchMailbox doesn't carry them, so the views are re-queried. */
 function requery(qc: QueryClient) {
-  for (const key of ['messages', 'conversations', 'thread', 'search', 'mailboxes', 'background-stats'])
+  for (const key of ['tags', 'messages', 'conversations', 'thread', 'search', 'mailboxes', 'background-stats', 'label-status', 'label-modes'])
     qc.invalidateQueries({ queryKey: [key] });
 }
 
