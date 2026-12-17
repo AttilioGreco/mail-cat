@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::Utc;
+use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 
 use mc_application::{
@@ -15,7 +16,7 @@ use mc_application::{
 use mc_domain::{
     AccountId, Address, AggregateType, DomainEvent, EmailAddress, Envelope, EventStore, Flag,
     GroupId, LabelMode, ListHeaders, MailboxId, MailboxModel, MailboxPath, MailboxType, Membership,
-    MessageId, ProviderType, ReadModelProjector, RemoteId,
+    MessageId, ProviderType, ReadModelProjector, RemoteId, TaggingStore,
 };
 mod curation;
 mod discovery;
@@ -27,13 +28,21 @@ use mc_infrastructure::{SqliteDb, SqliteEventStore, SqliteRepository, SqliteTagg
 
 #[derive(Default)]
 /// The commands seen, and the mailbox to answer label creations with.
-struct Recording(Mutex<Vec<Command>>, Mutex<Option<MailboxId>>);
+struct Recording(
+    Mutex<Vec<Command>>,
+    Mutex<Option<MailboxId>>,
+    Mutex<Option<Arc<Semaphore>>>,
+);
 
 #[async_trait]
 impl CommandBus for Recording {
     async fn dispatch(&self, command: Command) -> Result<CommandResult, ApplicationError> {
         let created = matches!(command, Command::CreateLabel { .. });
         self.0.lock().unwrap().push(command);
+        let gate = self.2.lock().unwrap().take();
+        if let Some(gate) = gate {
+            gate.acquire().await.unwrap().forget();
+        }
         if created {
             return Ok(CommandResult::LabelCreated {
                 mailbox_id: self.1.lock().unwrap().unwrap_or_default(),
@@ -457,6 +466,56 @@ async fn commands_after_apply(commands: &Recording, count: usize) -> Vec<Command
         }
     }
     panic!("expected {count} commands");
+}
+
+async fn wait_for_arrivals(world: &World, bus: &InProcessEventBus) {
+    // The event worker learns this example after processing earlier arrivals.
+    let (id, arrival) = world.message("news@shop.example", "offerte", true).await;
+    let store = SqliteTaggingStore::new(world.db.clone());
+    bus.publish(arrival);
+    embeddings::until("earlier arrivals processed", || async {
+        store.example(id).await.unwrap().is_some()
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn queued_auto_apply_uses_the_current_archive_mode() {
+    let (world, service, commands) = group_with_taught_label().await;
+    service
+        .set_label(world.account, "newsletter", LabelMode::ApplyArchive, 0.9)
+        .await
+        .unwrap();
+    let gate = Arc::new(Semaphore::new(0));
+    *commands.2.lock().unwrap() = Some(gate.clone());
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+
+    let (_, first) = world
+        .message("news@shop.example", "offerte della settimana nove", false)
+        .await;
+    bus.publish(first);
+    commands_after_apply(&commands, 1).await;
+
+    let (id, arrival) = world
+        .message("news@shop.example", "offerte della settimana dieci", false)
+        .await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    service
+        .set_label(world.account, "newsletter", LabelMode::Apply, 0.9)
+        .await
+        .unwrap();
+    gate.add_permits(1);
+
+    let seen = commands_after_apply(&commands, 2).await;
+    shutdown.cancel();
+    assert!(matches!(
+        &seen[1],
+        Command::ChangeLabels { message_ids, add, remove }
+            if *message_ids == [id] && *add == [world.label] && remove.is_empty()
+    ));
 }
 
 #[tokio::test]

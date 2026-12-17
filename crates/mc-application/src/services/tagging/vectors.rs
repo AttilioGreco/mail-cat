@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use chrono::Utc;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
@@ -15,8 +16,8 @@ use mc_domain::{
     ModelId, ModelOption, ModelProfile, Scope, TagSource, TaggingStore, TargetOption,
 };
 
-use super::TaggingService;
 use super::knn::{Nearest, Pool};
+use super::{AUTO_MAX_AGE, TaggingService};
 use crate::bus::CommandBus;
 use crate::error::ApplicationError;
 
@@ -283,9 +284,9 @@ where
             return Ok(false);
         };
         *before = Some(last);
-        let (ids, texts): (Vec<_>, Vec<_>) = page
+        let (sources, texts): (Vec<_>, Vec<_>) = page
             .iter()
-            .filter_map(|s| Some((s.id, embedding_text(s)?)))
+            .filter_map(|s| Some((s, embedding_text(s)?)))
             .unzip();
         if texts.is_empty() {
             return Ok(true);
@@ -298,7 +299,18 @@ where
             // Switched while embedding: these vectors are not this model's.
             return Ok(true);
         }
-        let batch: Vec<_> = ids.into_iter().zip(vectors).collect();
+        let cutoff = Utc::now() - AUTO_MAX_AGE;
+        let mut recent = Vec::new();
+        let batch: Vec<_> = sources
+            .into_iter()
+            .zip(vectors)
+            .map(|(source, vector)| {
+                if source.received_at >= cutoff {
+                    recent.push(source.id);
+                }
+                (source.id, vector)
+            })
+            .collect();
         self.store.put_vectors(&model.to_string(), &batch).await?;
         if let Some(index) = &self.vectors {
             index.add(&model.to_string(), &batch);
@@ -306,6 +318,23 @@ where
         self.lock_activity()
             .record(Instant::now(), batch.len() as u32);
         debug!(count = batch.len(), "embeddings: batch stored");
+        if !recent.is_empty() {
+            match self.store.sources(&recent).await {
+                Ok(sources) => {
+                    for source in sources {
+                        let queued = async {
+                            let scope = self.store.scope_of(source.account_id).await?;
+                            self.queue_auto(&source, scope).await
+                        }
+                        .await;
+                        if let Err(e) = queued {
+                            warn!(message_id = %source.id, error = %e, "embeddings: auto-apply planning failed");
+                        }
+                    }
+                }
+                Err(e) => warn!(error = %e, "embeddings: could not reload messages for auto-apply"),
+            }
+        }
         Ok(true)
     }
 

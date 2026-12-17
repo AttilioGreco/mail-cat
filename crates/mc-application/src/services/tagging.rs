@@ -393,12 +393,23 @@ where
     }
 
     async fn queue_auto(&self, source: &TagSource, scope: Scope) -> Result<(), ApplicationError> {
+        for job in self.plans(source, scope).await? {
+            let _ = self.jobs.send(job);
+        }
+        Ok(())
+    }
+
+    async fn plans(
+        &self,
+        source: &TagSource,
+        scope: Scope,
+    ) -> Result<Vec<AutoJob>, ApplicationError> {
         // A scope being rebuilt has no counts to judge by.
         if Utc::now() - source.received_at > AUTO_MAX_AGE
             || !source.can_label()
             || !self.store.is_trained(scope).await?
         {
-            return Ok(());
+            return Ok(Vec::new());
         }
         let applying: Vec<LabelSettings> = self
             .store
@@ -408,7 +419,18 @@ where
             .filter(|s| s.mode.applies() && !source.labels.contains(&s.label))
             .collect();
         if applying.is_empty() {
-            return Ok(());
+            return Ok(Vec::new());
+        }
+        if let Some(embedder) = &self.embedder
+            && self.vectors.is_some()
+            && self.embeddings_enabled()
+            && self
+                .store
+                .vectors(&embedder.model().to_string(), &[source.id])
+                .await?
+                .is_empty()
+        {
+            return Ok(Vec::new());
         }
         let rejected = self
             .store
@@ -425,6 +447,7 @@ where
             .collect();
         let scores = self.score(source, scope, &applying).await?;
         let group = self.group_mailboxes(scope).await?;
+        let mut plans = Vec::new();
         for setting in &applying {
             let Some(score) = scores.iter().find(|s| s.label == setting.label) else {
                 continue;
@@ -435,7 +458,7 @@ where
             {
                 continue;
             }
-            let _ = self.jobs.send(AutoJob {
+            plans.push(AutoJob {
                 message_id: source.id,
                 account_id: source.account_id,
                 label: setting.label.clone(),
@@ -443,7 +466,7 @@ where
                 place: Placement::of(source, &group, &setting.label, setting.mode),
             });
         }
-        Ok(())
+        Ok(plans)
     }
 
     async fn score(
@@ -466,14 +489,27 @@ where
     /// The record goes in before the change so that the event the change
     /// raises already finds the label marked as ours.
     async fn apply_auto(&self, job: AutoJob) {
-        match self.still_wanted(&job).await {
-            Ok(true) => {}
-            Ok(false) => return,
+        // The message and settings may have changed while the job waited.
+        let fresh = async {
+            let Some(source) = self.store.sources(&[job.message_id]).await?.pop() else {
+                return Ok::<_, ApplicationError>(None);
+            };
+            let scope = self.store.scope_of(source.account_id).await?;
+            Ok(self
+                .plans(&source, scope)
+                .await?
+                .into_iter()
+                .find(|plan| plan.label == job.label))
+        }
+        .await;
+        let job = match fresh {
+            Ok(Some(plan)) => plan,
+            Ok(None) => return,
             Err(e) => {
                 warn!(message_id = %job.message_id, error = %e, "label classifier: not applying, could not check");
                 return;
             }
-        }
+        };
         let record = AutoApplied {
             message_id: job.message_id,
             label: job.label,
@@ -499,27 +535,6 @@ where
                 let _ = self.store.take_auto(job.message_id, &record.label).await;
             }
         }
-    }
-
-    /// Jobs wait in a queue paced by `PACE`; the message or the settings may
-    /// have changed by the time one runs.
-    async fn still_wanted(&self, job: &AutoJob) -> Result<bool, ApplicationError> {
-        let Some(source) = self.store.sources(&[job.message_id]).await?.pop() else {
-            return Ok(false);
-        };
-        if !source.can_label()
-            || source.labels.contains(&job.label)
-            || (job.place.archives() && !source.in_inbox)
-        {
-            return Ok(false);
-        }
-        let scope = self.store.scope_of(source.account_id).await?;
-        Ok(self
-            .store
-            .settings(scope)
-            .await?
-            .iter()
-            .any(|s| s.label == job.label && s.mode.applies()))
     }
 
     // ── Groups ──

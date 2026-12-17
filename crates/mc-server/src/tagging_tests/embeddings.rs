@@ -13,7 +13,12 @@ use mc_domain::{
 use super::*;
 
 /// Two directions: mail about discounts ("scont...") and everything else.
-pub(super) struct Fake(AtomicUsize, std::sync::Mutex<ModelProfile>, Option<ModelId>);
+pub(super) struct Fake(
+    AtomicUsize,
+    std::sync::Mutex<ModelProfile>,
+    Option<ModelId>,
+    Option<Semaphore>,
+);
 
 impl Fake {
     /// Reports a model of the given id, whatever the profile.
@@ -22,11 +27,12 @@ impl Fake {
             AtomicUsize::new(0),
             std::sync::Mutex::default(),
             Some(model),
+            None,
         )
     }
 
     fn new() -> Self {
-        Self(AtomicUsize::new(0), std::sync::Mutex::default(), None)
+        Self(AtomicUsize::new(0), std::sync::Mutex::default(), None, None)
     }
 }
 
@@ -64,6 +70,9 @@ impl Embedder for Fake {
     ) -> Result<Vec<Vec<f32>>, DomainError> {
         assert_eq!(purpose, EmbedPurpose::Document, "messages are documents");
         self.0.fetch_add(texts.len(), Ordering::SeqCst);
+        if let Some(gate) = &self.3 {
+            gate.acquire().await.unwrap().forget();
+        }
         Ok(texts
             .iter()
             .map(|t| {
@@ -94,6 +103,147 @@ async fn give_body(world: &World, id: MessageId, text: &str) {
         .put_body(&id, Some(text.into()), None, false)
         .await
         .unwrap();
+}
+
+async fn auto_apply_after_embedding(reject: bool) {
+    let (world, _, commands) = group_with_taught_label().await;
+    let store = SqliteTaggingStore::new(world.db.clone());
+    let fake = Arc::new(Fake(
+        AtomicUsize::new(0),
+        Mutex::default(),
+        None,
+        Some(Semaphore::new(0)),
+    ));
+    let service = Arc::new(
+        Service::new(
+            SqliteTaggingStore::new(world.db.clone()),
+            world.repo.clone(),
+            commands.clone(),
+        )
+        .with_embedder(fake.clone())
+        .with_vector_index(world.vectors()),
+    );
+    let vectors: Vec<_> = store
+        .source_page(
+            &[world.account],
+            mc_domain::SourceFilter::Any,
+            None,
+            false,
+            100,
+        )
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|s| {
+            let vector = if s.labels.is_empty() {
+                vec![0.0, 1.0]
+            } else {
+                vec![1.0, 0.0]
+            };
+            (s.id, vector)
+        })
+        .collect();
+    store.put_vectors("fake@1", &vectors).await.unwrap();
+    service.set_embeddings(true).await.unwrap();
+    service
+        .set_label(world.account, "newsletter", LabelMode::Apply, 0.9)
+        .await
+        .unwrap();
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+
+    let (id, arrival) = world
+        .message("news@shop.example", "offerte della settimana nove", false)
+        .await;
+    give_body(&world, id, "sconti").await;
+    let body = world
+        .record(
+            id.to_string(),
+            AggregateType::Message,
+            DomainEvent::MessageBodyFetched {
+                message_id: id,
+                attachments: vec![],
+            },
+        )
+        .await;
+    for event in [&arrival, &body, &arrival, &body] {
+        bus.publish(event.clone());
+    }
+    wait_for_arrivals(&world, &bus).await;
+    until("embedder waiting on the gate", || async {
+        fake.0.load(Ordering::SeqCst) == 1
+    })
+    .await;
+    assert!(store.vectors("fake@1", &[id]).await.unwrap().is_empty());
+    assert!(commands.0.lock().unwrap().is_empty());
+    if reject {
+        service.reject(id, "newsletter").await.unwrap();
+    }
+    fake.3.as_ref().unwrap().add_permits(1);
+
+    until("the message vector stored", || async {
+        !store.vectors("fake@1", &[id]).await.unwrap().is_empty()
+    })
+    .await;
+    if reject {
+        assert!(commands.0.lock().unwrap().is_empty());
+    } else {
+        commands_after_apply(&commands, 1).await;
+        bus.publish(arrival);
+        bus.publish(body);
+        wait_for_arrivals(&world, &bus).await;
+    }
+
+    // A later embedding and apply drains any jobs queued for the first message.
+    let (next, arrival) = world.message("news@shop.example", "offerte", false).await;
+    give_body(&world, next, "scontistica").await;
+    bus.publish(arrival);
+    fake.3.as_ref().unwrap().add_permits(1);
+    until("later message vector stored", || async {
+        !store.vectors("fake@1", &[next]).await.unwrap().is_empty()
+    })
+    .await;
+    until("later message applied", || async {
+        commands.0.lock().unwrap().iter().any(|command| {
+            matches!(command, Command::ChangeLabels { message_ids, .. } if *message_ids == [next])
+        })
+    })
+    .await;
+    shutdown.cancel();
+    let expected = if reject { vec![next] } else { vec![id, next] };
+    let seen = commands.0.lock().unwrap().clone();
+    assert_eq!(seen.len(), expected.len());
+    for (command, id) in seen.iter().zip(expected) {
+        assert!(matches!(
+            command,
+            Command::ChangeLabels { message_ids, add, remove }
+                if *message_ids == [id] && *add == [world.label] && remove.is_empty()
+        ));
+    }
+    if reject {
+        assert!(
+            store
+                .example(id)
+                .await
+                .unwrap()
+                .unwrap()
+                .negatives
+                .iter()
+                .any(|label| label == "newsletter")
+        );
+        assert!(store.autos(id).await.unwrap().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn rejection_while_waiting_for_a_vector_prevents_auto_apply() {
+    auto_apply_after_embedding(true).await;
+}
+
+#[tokio::test]
+async fn duplicate_events_apply_only_once_after_the_vector_lands() {
+    auto_apply_after_embedding(false).await;
 }
 
 async fn confidence(service: &Service, id: MessageId) -> Option<Confidence> {
