@@ -129,7 +129,7 @@ where
                         continue;
                     };
                     let snippet = self.search_index.snippet(&query, &message);
-                    hits.push(search_hit(&message, score, snippet));
+                    hits.push(search_hit(message, score, snippet));
                 }
                 Ok(QueryResult::SearchResults(SearchResults {
                     hits,
@@ -262,7 +262,7 @@ where
     }
 }
 
-fn search_hit(message: &Message, score: f32, snippet: Option<String>) -> SearchHit {
+fn search_hit(message: Message, score: f32, snippet: Option<String>) -> SearchHit {
     let from = &message.envelope.from;
     let names: Vec<&str> = from.iter().filter_map(|a| a.name.as_deref()).collect();
     SearchHit {
@@ -278,6 +278,7 @@ fn search_hit(message: &Message, score: f32, snippet: Option<String>) -> SearchH
             .collect::<Vec<_>>()
             .join(" "),
         date: message.envelope.date.timestamp(),
+        message: message.into(),
     }
 }
 

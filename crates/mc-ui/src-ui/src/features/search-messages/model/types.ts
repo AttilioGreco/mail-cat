@@ -1,3 +1,5 @@
+import type { MessageEnvelope } from '@/entities/message';
+
 export interface SearchHit {
   messageId: string;
   /** Every mailbox the message is in. */
@@ -8,6 +10,7 @@ export interface SearchHit {
   fromName: string | null;
   fromEmail: string;
   date: number;
+  message: MessageEnvelope | null;
 }
 
 export interface Suggestion {

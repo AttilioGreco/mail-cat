@@ -3,8 +3,9 @@ import { invoke } from '@tauri-apps/api/core';
 import type { MessageEnvelope, MessageBody } from './types';
 
 // Raw DTO shape returned by the Rust command
-interface MessageSummaryDto {
+export interface MessageSummaryDto {
   id: string;
+  account_id: string;
   mailbox_ids: string[];
   subject: string;
   from_name: string | null;
@@ -27,10 +28,10 @@ interface MessageBodyDto {
   references: string[];
 }
 
-async function fetchEnvelopes(accountId: string, mailboxId: string): Promise<MessageEnvelope[]> {
-  const dtos = await invoke<MessageSummaryDto[]>('list_messages', { accountId, mailboxId });
-  return dtos.map((d) => ({
+export function messageSummaryToEnvelope(d: MessageSummaryDto): MessageEnvelope {
+  return {
     uid: d.id,
+    accountId: d.account_id,
     mailboxIds: d.mailbox_ids,
     tags: d.tags,
     subject: d.subject,
@@ -42,7 +43,12 @@ async function fetchEnvelopes(accountId: string, mailboxId: string): Promise<Mes
     isFlagged: d.is_flagged,
     hasAttachment: d.has_attachments,
     preview: '',
-  }));
+  };
+}
+
+async function fetchEnvelopes(accountId: string, mailboxId: string): Promise<MessageEnvelope[]> {
+  const dtos = await invoke<MessageSummaryDto[]>('list_messages', { accountId, mailboxId });
+  return dtos.map(messageSummaryToEnvelope);
 }
 
 async function fetchBody(messageId: string, mailboxId: string): Promise<MessageBody> {

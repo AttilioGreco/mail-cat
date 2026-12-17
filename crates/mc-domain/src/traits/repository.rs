@@ -7,7 +7,7 @@ use crate::events::DomainEvent;
 use crate::model::account::{AccountId, AccountStatus, MailboxModel, ProviderType};
 use crate::model::contact::{Contact, ContactEmail, ContactSource};
 use crate::model::mailbox::{Mailbox, MailboxId};
-use crate::model::message::{Membership, Message};
+use crate::model::message::{Envelope, Membership, Message};
 use crate::traits::search_index::{SuggestScope, Suggestion};
 use crate::value_objects::contact_id::ContactId;
 use crate::value_objects::email_address::EmailAddress;
@@ -113,6 +113,36 @@ impl MessageSummary {
     /// The membership in `mailbox_id`, if the message is there.
     pub fn membership(&self, mailbox_id: MailboxId) -> Option<&Membership> {
         self.memberships.iter().find(|m| m.mailbox_id == mailbox_id)
+    }
+}
+
+impl From<Message> for MessageSummary {
+    fn from(m: Message) -> Self {
+        let Envelope {
+            from,
+            to,
+            cc,
+            subject,
+            ..
+        } = m.envelope;
+        let sender = from.into_iter().next();
+        Self {
+            id: m.id,
+            account_id: m.account_id,
+            memberships: m.memberships,
+            from_email: sender
+                .as_ref()
+                .map(|a| a.email.to_string())
+                .unwrap_or_default(),
+            from_name: sender.and_then(|a| a.name),
+            to: to.into_iter().map(|a| a.email.to_string()).collect(),
+            cc: cc.into_iter().map(|a| a.email.to_string()).collect(),
+            subject,
+            flags: m.flags,
+            size_bytes: m.size_bytes,
+            has_attachments: m.has_attachments,
+            received_at: m.received_at,
+        }
     }
 }
 

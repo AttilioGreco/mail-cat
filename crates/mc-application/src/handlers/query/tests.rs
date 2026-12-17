@@ -369,7 +369,7 @@ async fn search_hydrates_hits_from_the_read_model_and_skips_stale_ones() {
             subject: "Quarterly report".into(),
             date,
         },
-        flags: vec![],
+        flags: vec![mc_domain::Flag::Flagged],
         size_bytes: 1,
         has_attachments: false,
         attachments: vec![],
@@ -409,6 +409,8 @@ async fn search_hydrates_hits_from_the_read_model_and_skips_stale_ones() {
     assert_eq!(hit.from_email, "ada@example.com");
     assert_eq!(hit.date, 1_760_000_000);
     assert_eq!(hit.snippet.as_deref(), Some("<b>quarterly</b>"));
+    assert_eq!(hit.message.id, id);
+    assert_eq!(hit.message.flags, [mc_domain::Flag::Flagged]);
 }
 
 fn contact(raw: &str, scope: Option<AccountId>) -> ContactSummary {

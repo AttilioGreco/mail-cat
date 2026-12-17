@@ -2,7 +2,7 @@ use std::sync::Arc;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status};
 
-use crate::grpc::mappers::application_error_to_status;
+use crate::grpc::mappers::{application_error_to_status, domain_summary_to_proto};
 use crate::grpc::proto::{
     RebuildIndexProgress, RebuildIndexRequest, SearchRequest, SearchResponse, SuggestRequest,
     SuggestResponse, search_service_server::SearchService,
@@ -76,6 +76,7 @@ impl<Q: QueryBus + 'static> SearchService for SearchServiceImpl<Q> {
                 from_name: hit.from_name.clone(),
                 from_email: hit.from_email.clone(),
                 date: hit.date,
+                message: Some(domain_summary_to_proto(&hit.message)),
             })
             .collect();
 

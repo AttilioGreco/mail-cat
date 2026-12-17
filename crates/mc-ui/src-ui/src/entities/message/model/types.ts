@@ -1,5 +1,6 @@
 export interface MessageEnvelope {
   uid: string; // server UUID
+  accountId: string;
   /** Every mailbox (label) the message is in. */
   mailboxIds: string[];
   tags: string[];

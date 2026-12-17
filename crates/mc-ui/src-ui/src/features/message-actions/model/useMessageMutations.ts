@@ -143,6 +143,7 @@ export function useSetFlags() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['messages'] });
+      qc.invalidateQueries({ queryKey: ['search'] });
       qc.invalidateQueries({ queryKey: ['mailboxes'] });
       // Thread and conversation caches must also refresh so read indicators update
       qc.invalidateQueries({ queryKey: ['thread'] });
@@ -201,6 +202,7 @@ export function useMarkMailboxRead() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['messages'] });
+      qc.invalidateQueries({ queryKey: ['search'] });
       qc.invalidateQueries({ queryKey: ['mailboxes'] });
       qc.invalidateQueries({ queryKey: ['thread'] });
       qc.invalidateQueries({ queryKey: ['conversations'] });

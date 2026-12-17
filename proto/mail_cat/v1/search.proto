@@ -3,6 +3,7 @@ syntax = "proto3";
 package mail_cat.v1;
 
 import "mail_cat/v1/common.proto";
+import "mail_cat/v1/messages.proto";
 
 // Search service for full-text message search.
 service SearchService {
@@ -26,6 +27,7 @@ message SearchHit {
   string from_email = 6;
   int64 date = 7;               // Unix timestamp
   repeated string mailbox_ids = 8;  // Every mailbox the message is in
+  MessageSummary message = 9;
 }
 
 // === Requests/Responses ===

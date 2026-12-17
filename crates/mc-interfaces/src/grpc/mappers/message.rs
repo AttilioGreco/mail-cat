@@ -7,7 +7,7 @@ use mc_application::compose::{BodyKind, ComposeInput, ComposeMode, ComposeView};
 use mc_domain::model::attachment::Attachment as DomainAttachment;
 use mc_domain::model::message::{Envelope as DomainEnvelope, Message};
 use mc_domain::value_objects::flag::Flag as DomainFlag;
-use mc_domain::{AccountId, MessageId, OutgoingAttachment};
+use mc_domain::{AccountId, MessageId, MessageSummary as DomainMessageSummary, OutgoingAttachment};
 
 /// Convert domain Envelope to proto MessageEnvelope.
 pub fn domain_envelope_to_proto(envelope: &DomainEnvelope) -> MessageEnvelope {
@@ -81,6 +81,50 @@ pub fn domain_message_to_summary(message: &Message) -> MessageSummary {
         has_attachments: message.has_attachments,
         received_at: Some(datetime_to_timestamp(&message.received_at)),
         tags: domain_tags(&message.flags),
+    }
+}
+
+pub fn domain_summary_to_proto(summary: &DomainMessageSummary) -> MessageSummary {
+    let date = datetime_to_timestamp(&summary.received_at);
+    let envelope = MessageEnvelope {
+        from: vec![proto::EmailAddress {
+            email: summary.from_email.clone(),
+            name: summary.from_name.clone(),
+        }],
+        to: summary
+            .to
+            .iter()
+            .map(|email| proto::EmailAddress {
+                email: email.clone(),
+                name: None,
+            })
+            .collect(),
+        cc: summary
+            .cc
+            .iter()
+            .map(|email| proto::EmailAddress {
+                email: email.clone(),
+                name: None,
+            })
+            .collect(),
+        subject: summary.subject.clone(),
+        date: Some(date),
+        ..Default::default()
+    };
+    MessageSummary {
+        id: summary.id.to_string(),
+        account_id: summary.account_id.to_string(),
+        mailbox_ids: summary
+            .memberships
+            .iter()
+            .map(|m| m.mailbox_id.to_string())
+            .collect(),
+        envelope: Some(envelope),
+        flags: domain_flags_to_proto(&summary.flags),
+        size_bytes: summary.size_bytes,
+        has_attachments: summary.has_attachments,
+        received_at: Some(date),
+        tags: domain_tags(&summary.flags),
     }
 }
 

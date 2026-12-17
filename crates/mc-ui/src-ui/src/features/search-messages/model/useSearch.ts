@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
+import { messageSummaryToEnvelope, type MessageSummaryDto } from '@/entities/message';
 import type { SearchHit, Suggestion } from './types';
 
 interface SearchHitDto {
@@ -11,6 +12,7 @@ interface SearchHitDto {
   from_name: string | null;
   from_email: string;
   date: number;
+  message: MessageSummaryDto | null;
 }
 
 async function fetchSearchResults(
@@ -32,6 +34,7 @@ async function fetchSearchResults(
     fromName: d.from_name,
     fromEmail: d.from_email,
     date: d.date,
+    message: d.message ? messageSummaryToEnvelope(d.message) : null,
   }));
 }
 

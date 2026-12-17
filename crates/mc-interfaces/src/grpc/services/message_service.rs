@@ -5,8 +5,9 @@ use tonic::{Request, Response, Status};
 
 use crate::grpc::mappers::{
     application_error_to_status, compose_view_to_proto, domain_message_to_detail,
-    domain_message_to_summary, domain_tags, paged_result_to_page_info, proto_compose_input_to_app,
-    proto_compose_mode, proto_flags_to_domain, proto_to_domain_pagination,
+    domain_message_to_summary, domain_summary_to_proto, paged_result_to_page_info,
+    proto_compose_input_to_app, proto_compose_mode, proto_flags_to_domain,
+    proto_to_domain_pagination,
 };
 use crate::grpc::proto::{
     ArchiveMessagesRequest, BulkChangeResponse, ChangeLabelsRequest, ComposeInput, ComposeView,
@@ -189,56 +190,7 @@ where
             .into_messages()
             .map_err(|e| Status::internal(e.to_string()))?;
 
-        let messages = paged
-            .items
-            .iter()
-            .map(|summary| {
-                let envelope = crate::grpc::proto::MessageEnvelope {
-                    from: vec![crate::grpc::proto::EmailAddress {
-                        email: summary.from_email.clone(),
-                        name: summary.from_name.clone(),
-                    }],
-                    to: summary
-                        .to
-                        .iter()
-                        .map(|email| crate::grpc::proto::EmailAddress {
-                            email: email.clone(),
-                            name: None,
-                        })
-                        .collect(),
-                    cc: summary
-                        .cc
-                        .iter()
-                        .map(|email| crate::grpc::proto::EmailAddress {
-                            email: email.clone(),
-                            name: None,
-                        })
-                        .collect(),
-                    subject: summary.subject.clone(),
-                    date: Some(crate::grpc::mappers::datetime_to_timestamp(
-                        &summary.received_at,
-                    )),
-                    ..Default::default()
-                };
-                crate::grpc::proto::MessageSummary {
-                    id: summary.id.to_string(),
-                    account_id: summary.account_id.to_string(),
-                    mailbox_ids: summary
-                        .memberships
-                        .iter()
-                        .map(|m| m.mailbox_id.to_string())
-                        .collect(),
-                    envelope: Some(envelope),
-                    flags: crate::grpc::mappers::domain_flags_to_proto(&summary.flags),
-                    size_bytes: summary.size_bytes,
-                    has_attachments: summary.has_attachments,
-                    received_at: Some(crate::grpc::mappers::datetime_to_timestamp(
-                        &summary.received_at,
-                    )),
-                    tags: domain_tags(&summary.flags),
-                }
-            })
-            .collect();
+        let messages = paged.items.iter().map(domain_summary_to_proto).collect();
 
         Ok(Response::new(ListMessagesResponse {
             messages,

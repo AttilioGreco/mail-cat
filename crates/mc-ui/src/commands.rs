@@ -261,6 +261,7 @@ pub struct MailboxDto {
 #[derive(Serialize)]
 pub struct MessageSummaryDto {
     pub id: String,
+    pub account_id: String,
     pub mailbox_ids: Vec<String>,
     pub subject: String,
     pub from_name: Option<String>,
@@ -378,6 +379,7 @@ fn mailbox_to_dto(m: Mailbox) -> MailboxDto {
 fn message_to_dto(m: MessageSummary) -> MessageSummaryDto {
     MessageSummaryDto {
         id: m.id,
+        account_id: m.account_id,
         mailbox_ids: m.mailbox_ids,
         subject: m.subject,
         from_name: m.from_name,
@@ -1054,6 +1056,7 @@ pub struct SearchHitDto {
     pub from_name: Option<String>,
     pub from_email: String,
     pub date: i64,
+    pub message: Option<MessageSummaryDto>,
 }
 
 fn search_hit_to_dto(h: SearchHit) -> SearchHitDto {
@@ -1066,6 +1069,7 @@ fn search_hit_to_dto(h: SearchHit) -> SearchHitDto {
         from_name: h.from_name,
         from_email: h.from_email,
         date: h.date,
+        message: h.message.map(message_to_dto),
     }
 }
 

@@ -373,36 +373,8 @@ fn message_with_body(row: &Row) -> rusqlite::Result<Message> {
     Ok(message)
 }
 
-fn summary_of(m: Message) -> MessageSummary {
-    let Envelope {
-        from,
-        to,
-        cc,
-        subject,
-        ..
-    } = m.envelope;
-    let sender = from.into_iter().next();
-    MessageSummary {
-        id: m.id,
-        account_id: m.account_id,
-        memberships: m.memberships,
-        from_email: sender
-            .as_ref()
-            .map(|a| a.email.to_string())
-            .unwrap_or_default(),
-        from_name: sender.and_then(|a| a.name),
-        to: to.into_iter().map(|a| a.email.to_string()).collect(),
-        cc: cc.into_iter().map(|a| a.email.to_string()).collect(),
-        subject,
-        flags: m.flags,
-        size_bytes: m.size_bytes,
-        has_attachments: m.has_attachments,
-        received_at: m.received_at,
-    }
-}
-
 fn summary_from_row(row: &Row) -> rusqlite::Result<MessageSummary> {
-    message_from_row(row).map(summary_of)
+    message_from_row(row).map(MessageSummary::from)
 }
 
 const SELECT_ACCOUNT: &str = "SELECT id, name, email, provider_type, status, total_unread, status_error, status_since, mailbox_model, supports_tags FROM accounts";

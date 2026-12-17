@@ -35,10 +35,11 @@ export function MessageViewer({ envelope, mailboxId }: MessageViewerProps) {
   const toggleStar = useToggleStar();
   const selectNeighbour = useSelectNeighbour();
   const [menuOpen, setMenuOpen] = useState(false);
-  const { selectedAccountId, selectedMailboxId } = useSessionStore();
+  const selectedMailboxId = useSessionStore((s) => s.selectedMailboxId);
+  const { accountId } = envelope;
   const openCompose = useComposeStore((s) => s.openCompose);
-  const { data: mailboxes = [] } = useMailboxes(selectedAccountId);
-  const mbKey = mailboxKey(selectedAccountId, selectedMailboxId);
+  const { data: mailboxes = [] } = useMailboxes(accountId);
+  const mbKey = mailboxKey(accountId, mailboxId);
   const keymap = useKeymap();
 
   // Auto-mark as read when opening an unread message.
@@ -58,9 +59,9 @@ export function MessageViewer({ envelope, mailboxId }: MessageViewerProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [envelope.uid]); // only fire when the selected message changes, not on isRead flip
 
-  const isDraft = mailboxes.find((m) => m.id === selectedMailboxId)?.kind === 'drafts';
+  const isDraft = mailboxes.find((m) => m.id === mailboxId)?.kind === 'drafts';
   const open = (mode: ComposeMode) =>
-    openCompose({ mode, messageId: envelope.uid, accountId: selectedAccountId });
+    openCompose({ mode, messageId: envelope.uid, accountId });
 
   const spamMailbox = mailboxes.find((m) => m.kind === 'spam');
 
@@ -202,7 +203,7 @@ export function MessageViewer({ envelope, mailboxId }: MessageViewerProps) {
           <SenderAvatar name={envelope.fromName || envelope.fromEmail} />
           <div className="flex-1 min-w-0">
             <div className="flex items-baseline gap-2">
-              <ContactHover name={envelope.fromName} email={envelope.fromEmail} accountId={selectedAccountId}>
+              <ContactHover name={envelope.fromName} email={envelope.fromEmail} accountId={accountId}>
                 <span className="font-medium text-foreground">
                   {envelope.fromName || envelope.fromEmail}
                 </span>
@@ -217,7 +218,7 @@ export function MessageViewer({ envelope, mailboxId }: MessageViewerProps) {
                   return (
                     <span key={raw}>
                       {i > 0 && ', '}
-                      <ContactHover name={a.name} email={a.email} accountId={selectedAccountId}>
+                      <ContactHover name={a.name} email={a.email} accountId={accountId}>
                         {a.name || a.email}
                       </ContactHover>
                     </span>
@@ -236,9 +237,9 @@ export function MessageViewer({ envelope, mailboxId }: MessageViewerProps) {
             </div>
           </div>
         </div>
-        {selectedAccountId && (
+        {accountId && (
           <MessageLabels
-            accountId={selectedAccountId}
+            accountId={accountId}
             messageId={envelope.uid}
             mailboxIds={envelope.mailboxIds}
             tags={envelope.tags}

@@ -129,6 +129,7 @@ pub fn message_summary_from_proto(m: pb::MessageSummary) -> MessageSummary {
 
     MessageSummary {
         id: m.id,
+        account_id: m.account_id,
         mailbox_ids: m.mailbox_ids,
         subject: envelope.subject,
         from_name: from.as_ref().and_then(|f| f.name.clone()),
@@ -240,6 +241,7 @@ pub fn search_hit_from_proto(h: pb::SearchHit) -> SearchHit {
         from_name: h.from_name,
         from_email: h.from_email,
         date: h.date,
+        message: h.message.map(message_summary_from_proto),
     }
 }
 

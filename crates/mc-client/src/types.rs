@@ -234,6 +234,7 @@ impl MailboxKind {
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct MessageSummary {
     pub id: String,
+    pub account_id: String,
     /// Every mailbox the message is in.
     pub mailbox_ids: Vec<String>,
     pub subject: String,
@@ -379,6 +380,7 @@ pub struct SearchHit {
     pub from_name: Option<String>,
     pub from_email: String,
     pub date: i64,
+    pub message: Option<MessageSummary>,
 }
 
 /// A contact autocomplete result.
