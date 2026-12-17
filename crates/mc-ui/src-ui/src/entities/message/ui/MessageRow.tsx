@@ -6,18 +6,28 @@ import type { MessageEnvelope } from '../model/types';
 interface MessageRowProps {
   message: MessageEnvelope;
   isSelected: boolean;
-  onSelect: (e: React.MouseEvent) => void;
+  onSelect: (e: React.MouseEvent | React.KeyboardEvent) => void;
   onOpen?: () => void;
   onContextMenu?: (x: number, y: number) => void;
   /** Labels with their color; shown only on Labels accounts. */
   labels?: { name: string; color?: string }[];
+  preview?: React.ReactNode;
+  tabIndex?: number;
   style?: React.CSSProperties;
 }
 
-export function MessageRow({ message, isSelected, onSelect, onOpen, onContextMenu, labels, style }: MessageRowProps) {
+export function MessageRow({ message, isSelected, onSelect, onOpen, onContextMenu, labels, preview, tabIndex, style }: MessageRowProps) {
   return (
     <div
       style={style}
+      tabIndex={tabIndex}
+      role={tabIndex === undefined ? undefined : 'button'}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(e);
+        }
+      }}
       // mousedown, not click: WebKitGTK swallows the click of a Ctrl-click,
       // which is how the list adds a row to a multi-selection.
       onMouseDown={(e) => {
@@ -66,6 +76,8 @@ export function MessageRow({ message, isSelected, onSelect, onOpen, onContextMen
           <Paperclip size={11} className="shrink-0 text-muted" />
         )}
       </div>
+
+      {preview}
 
       {(labels?.length || message.tags.length) ? (
         <div className="flex gap-1 overflow-hidden pt-0.5">
