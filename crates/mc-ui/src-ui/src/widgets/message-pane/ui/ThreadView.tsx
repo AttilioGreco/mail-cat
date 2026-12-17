@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Archive, ChevronDown, Forward, MailOpen, Reply, ReplyAll, Trash2 } from 'lucide-react';
+import { ChevronDown, Forward, Reply, ReplyAll, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useThread, type ThreadMessage } from '@/entities/conversation';
 import { useSessionStore, mailboxKey } from '@/entities/session';
@@ -12,6 +12,8 @@ import { LabelMenuItems, MessageLabels, useLabelDialogs } from '@/features/manag
 import { ContextMenu } from '@/shared/ui/ContextMenu';
 import { EmailContent } from './EmailContent';
 import { ContactHover } from './ContactHover';
+import { ReaderToolbar, SenderAvatar } from './ReaderToolbar';
+import { MessageTags } from '@/features/auto-label';
 import { parseAddress } from '../lib/address';
 
 // ── Main component ─────────────────────────────────────────────────────────
@@ -135,16 +137,19 @@ export function ThreadView() {
     archiveMessage: () => void archiveThread(),
     markSpam: () => void moveThreadToSpam(),
     toggleRead: () => void markConversation(hasUnread),
-    toggleFlag: () => {
-      // Star the newest message: starring an entire thread is not a thing IMAP
-      // models, and it is what the row indicator reflects.
-      const newest = messages?.[messages.length - 1];
-      if (newest) toggleStar.star(newest.id);
-    },
+    toggleFlag: starNewest,
     reply: () => openOnNewest('reply'),
     replyAll: () => openOnNewest('replyAll'),
     forward: () => openOnNewest('forward'),
   });
+
+  // Star the newest message: starring an entire thread is not a thing IMAP
+  // models, and it is what the row indicator reflects. The thread does not
+  // carry flags, so this can only star.
+  function starNewest() {
+    const newest = messages?.[messages.length - 1];
+    if (newest) toggleStar.star(newest.id);
+  }
 
   const openOn = (messageId: string, mode: ComposeMode) =>
     openCompose({ mode, messageId, accountId: selectedAccountId });
@@ -173,7 +178,7 @@ export function ThreadView() {
     );
   }
 
-  const subject = messages[0].subject ?? '(senza oggetto)';
+  const subject = messages[0].subject || '(senza oggetto)';
 
   function toggleExpanded(id: string) {
     const isExpanded = expandedIds.has(id);
@@ -220,44 +225,23 @@ export function ThreadView() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
 
-      {/* ── Sticky subject header ──────────────────────────────────── */}
-      <div className="shrink-0 border-b border-border bg-background px-6 py-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold text-foreground">{subject}</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {messages.length} messagg{messages.length === 1 ? 'io' : 'i'}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              title={hasUnread ? 'Segna tutto come letto' : 'Segna tutto come non letto'}
-              onClick={() => void markConversation(hasUnread)}
-              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-            >
-              <MailOpen size={15} />
-            </button>
-            <button
-              type="button"
-              title="Archivia la conversazione"
-              disabled={archive.isPending}
-              onClick={() => void archiveThread()}
-              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground disabled:opacity-50"
-            >
-              <Archive size={15} />
-            </button>
-            <button
-              type="button"
-              title="Sposta la conversazione nel cestino"
-              disabled={deleteMsg.isPending}
-              onClick={() => void deleteMessages(messages)}
-              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-destructive disabled:opacity-50"
-            >
-              <Trash2 size={15} />
-            </button>
-          </div>
-        </div>
+      <ReaderToolbar
+        isRead={!hasUnread}
+        isFlagged={false}
+        onCompose={openOnNewest}
+        onToggleRead={() => void markConversation(hasUnread)}
+        onArchive={() => void archiveThread()}
+        onDelete={() => void deleteMessages(messages)}
+        onToggleStar={starNewest}
+        onSpam={mailboxes.some((m) => m.kind === 'spam') ? () => void moveThreadToSpam() : undefined}
+        onDeletePermanently={() => void deleteMessages(messages, true)}
+      />
+
+      <div className="shrink-0 border-b border-border px-6 py-4">
+        <h1 className="text-lg font-semibold leading-snug text-foreground">{subject}</h1>
+        <p className="mt-0.5 text-xs text-muted">
+          {messages.length} messagg{messages.length === 1 ? 'io' : 'i'}
+        </p>
       </div>
 
       {/* ── Scrollable feed ───────────────────────────────────────── */}
@@ -341,7 +325,7 @@ function CollapsedMessage({
       onClick={onExpand}
       className="flex w-full items-center gap-3 px-6 py-3 text-left transition-colors hover:bg-surface-hover"
     >
-      <SenderAvatar name={message.fromName || message.fromEmail} size="sm" />
+      <SenderAvatar name={message.fromName || message.fromEmail} />
 
       <span className={[
         'w-36 shrink-0 truncate text-sm',
@@ -393,7 +377,7 @@ function ExpandedMessage({
         onClick={onCollapse}
         className="flex w-full items-start gap-3 text-left"
       >
-        <SenderAvatar name={message.fromName || message.fromEmail} size="md" />
+        <SenderAvatar name={message.fromName || message.fromEmail} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <ContactHover name={message.fromName ?? ''} email={message.fromEmail} accountId={selectedAccountId}>
@@ -440,6 +424,9 @@ function ExpandedMessage({
           />
         </div>
       )}
+      <div className="ml-11">
+        <MessageTags messageId={message.id} />
+      </div>
 
       {/* Email body */}
       <div className="ml-11 mt-4">
@@ -458,18 +445,6 @@ function ExpandedMessage({
 }
 
 // ── Shared sub-components ──────────────────────────────────────────────────
-
-function SenderAvatar({ name, size }: { name: string; size: 'sm' | 'md' }) {
-  const letter = name.trim()[0]?.toUpperCase() ?? '?';
-  const cls = size === 'md'
-    ? 'h-9 w-9 text-sm'
-    : 'h-7 w-7 text-xs';
-  return (
-    <div className={`${cls} flex shrink-0 items-center justify-center rounded-full bg-primary/15 font-semibold text-primary`}>
-      {letter}
-    </div>
-  );
-}
 
 function ActionBtn({
   icon,
