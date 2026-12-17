@@ -35,15 +35,10 @@ tokio = { version = "1", features = ["full"] }
 
 # gRPC
 tonic = "0.14"
-tonic-build = "0.14"
 tonic-prost = "0.14"
 tonic-prost-build = "0.14"
 prost = "0.14"
-prost-types = "0.14"
 
-# GraphQL
-async-graphql = "7"
-async-graphql-axum = "7"
 axum = "0.8"
 
 # vCard / iCalendar parsing and recurrence expansion (pure, no JMAP conversions)
@@ -56,8 +51,6 @@ lettre = { version = "0.11", features = ["tokio1-native-tls"] }
 mailparse = "0.18"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 base64 = "0.23"
-native-tls = "0.2"
-tokio-native-tls = "0.3"
 
 # OAuth2 (Google/Microsoft login for XOAUTH2 IMAP/SMTP)
 oauth2 = { version = "5", features = ["reqwest"] }
@@ -120,8 +113,6 @@ tokio-stream = "0.1"
 hyper-util = { version = "0.1", features = ["tokio"] }
 tower = { version = "0.5", features = ["util"] }
 tokio-util = { version = "0.7", features = ["compat", "rt"] }
-bytes = "1"
-async-compat = "0.2"
 parking_lot = "0.13"
 
 # Testing

@@ -9,7 +9,6 @@ description = "gRPC client SDK for mail-cat — usable from any frontend (Tauri,
 tonic = { workspace = true }
 tonic-prost = { workspace = true }
 prost = { workspace = true }
-prost-types = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
 tokio-stream = { workspace = true }
 mc-shared = { workspace = true }

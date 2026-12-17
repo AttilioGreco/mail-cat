@@ -28,7 +28,6 @@ mc-shared = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
 tokio-stream = { workspace = true }
 tokio-util = { workspace = true }
-futures = { workspace = true }
 
 # Error handling
 anyhow = { workspace = true }

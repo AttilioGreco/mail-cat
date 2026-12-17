@@ -34,7 +34,6 @@ async-trait = { workspace = true }
 tokio-util = { workspace = true }
 parking_lot = { workspace = true }
 tracing = { workspace = true }
-anyhow = { workspace = true }
 usearch = { workspace = true }
 
 [dev-dependencies]
