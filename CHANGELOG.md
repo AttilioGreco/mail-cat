@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 - A Nix package, with modules for NixOS (`programs.mail-cat`) and home-manager (`services.mail-cat`), and a `nix develop` shell. The deb, rpm and AppImage do not start on NixOS.
 
