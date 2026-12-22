@@ -137,6 +137,34 @@ just package    # deb, rpm and AppImage in target/release/bundle/
 `just install` needs no root: it installs `mail-cat-server`, `mail-cat-ui` and `mc`, enables
 the `mail-cat-server` user service, and drops a config template if you don't have one.
 
+**NixOS**, or Nix on any Linux: the repository is a flake. The deb, rpm and AppImage do not
+start on NixOS.
+
+```sh
+nix run github:AttilioGreco/mail-cat            # try it (the server must be running)
+nix profile install github:AttilioGreco/mail-cat
+```
+
+Or add the flake as an input of your configuration and use one of its modules. With
+home-manager, which also runs the server as a user service:
+
+```nix
+imports = [ mail-cat.homeModules.default ];
+services.mail-cat.enable = true;
+```
+
+With NixOS, for every user (accounts stay in each user's own `config.toml`):
+
+```nix
+imports = [ mail-cat.nixosModules.default ];
+programs.mail-cat.enable = true;
+```
+
+The window then uses the service from your configuration instead of writing its own, and
+does not offer in-app updates: a new version comes with `nix flake update`. Passwords and
+tokens go to the Secret Service, so you need a keyring such as gnome-keyring (the NixOS
+module turns it on). `nix develop` gives a shell with everything `just` needs.
+
 ## Development
 
 | Command | What it does |

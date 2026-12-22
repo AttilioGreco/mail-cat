@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A Nix package, with modules for NixOS (`programs.mail-cat`) and home-manager (`services.mail-cat`), and a `nix develop` shell. The deb, rpm and AppImage do not start on NixOS.
+
+### Changed
+- `MAILCAT_MANAGE_SERVICE=0` stops the window from installing or starting the server's user service, for packages whose service is set up by someone else.
+- `mail-cat-server --version` and `mc --version` take the commit from `MAILCAT_COMMIT` and `MAILCAT_COMMIT_DATE` when built outside a git checkout.
+
+### Fixed
+- The build again: fastembed 7.8 needs its `onig` feature, or tokenizers does not compile.
+
 ## [0.2.0-rc.2] - 2026-11-08
 
 ### Added

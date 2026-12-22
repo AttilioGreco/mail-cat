@@ -53,6 +53,8 @@ function fail(e: unknown) {
  */
 export function useAppUpdate() {
   useEffect(() => {
+    // Packages whose files are read-only (Nix) update through their package manager.
+    if (import.meta.env.VITE_MAILCAT_NO_UPDATER === '1') return;
     let announced: string | null = null;
 
     const run = async () => {

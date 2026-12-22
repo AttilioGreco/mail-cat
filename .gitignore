@@ -7,3 +7,5 @@ config.toml
 graphify-out/
 
 /design/
+.direnv/
+/result

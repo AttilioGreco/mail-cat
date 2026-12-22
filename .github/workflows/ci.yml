@@ -43,6 +43,14 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
+  # Builds the package (frontend hash included) and evaluates the NixOS module.
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v31
+      - run: nix flake check -L
+
   frontend:
     runs-on: ubuntu-24.04
     defaults:

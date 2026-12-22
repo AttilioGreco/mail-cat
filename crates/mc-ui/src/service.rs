@@ -205,10 +205,11 @@ fn plan(code: Option<i32>, stdout: &str, exe: &Path) -> Result<Action, String> {
 }
 
 /// Dev builds are run from the justfile, and a custom socket means the user
-/// manages that server themselves.
+/// manages that server themselves. `MAILCAT_MANAGE_SERVICE=0` is for packages
+/// whose unit is installed by someone else (Nix): rewriting it would fight them.
 fn enabled() -> bool {
-    if std::env::var_os("MAILCAT_MANAGE_SERVICE").is_some() {
-        return true;
+    if let Some(v) = std::env::var_os("MAILCAT_MANAGE_SERVICE") {
+        return v != "0";
     }
     !cfg!(debug_assertions) && std::env::var_os("MAILCAT_SOCKET").is_none()
 }

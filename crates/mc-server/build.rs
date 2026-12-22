@@ -11,9 +11,15 @@ use std::process::Command;
 fn main() {
     emit_git_rerun_triggers();
 
-    let sha = git(&["rev-parse", "--short", "HEAD"]).unwrap_or_else(|| "unknown".into());
-    let date =
-        git(&["log", "-1", "--format=%cd", "--date=short"]).unwrap_or_else(|| "unknown".into());
+    // Builds without a checkout (Nix) pass the commit and its date instead.
+    println!("cargo:rerun-if-env-changed=MAILCAT_COMMIT");
+    println!("cargo:rerun-if-env-changed=MAILCAT_COMMIT_DATE");
+    let sha = env_nonempty("MAILCAT_COMMIT")
+        .or_else(|| git(&["rev-parse", "--short", "HEAD"]))
+        .unwrap_or_else(|| "unknown".into());
+    let date = env_nonempty("MAILCAT_COMMIT_DATE")
+        .or_else(|| git(&["log", "-1", "--format=%cd", "--date=short"]))
+        .unwrap_or_else(|| "unknown".into());
     let rustc = rustc_version().unwrap_or_else(|| "unknown".into());
 
     println!("cargo:rustc-env=BUILD_GIT_SHA={sha}");
@@ -68,6 +74,10 @@ fn find_git_dir() -> Option<PathBuf> {
         }
         dir = dir.parent()?;
     }
+}
+
+fn env_nonempty(key: &str) -> Option<String> {
+    std::env::var(key).ok().filter(|v| !v.is_empty())
 }
 
 fn git(args: &[&str]) -> Option<String> {
