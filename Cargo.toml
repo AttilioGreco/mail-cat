@@ -74,7 +74,9 @@ usearch = "2.26.6"
 # the model files in `mc-infrastructure/src/embedding` are verified by hash and
 # a bump must re-run the ignored real-model test. Our own downloader feeds it
 # the bytes, so hf-hub (and a second HTTP stack) stays out.
-fastembed = { version = "7.6.1", default-features = false, features = ["ort-download-binaries-native-tls"] }
+# Since 7.8 the tokenizer regex engine is a feature of its own: without `onig`
+# tokenizers refuses to compile.
+fastembed = { version = "7.8.2", default-features = false, features = ["ort-download-binaries-native-tls", "onig"] }
 sha2 = "0.11"
 
 # Serialization
