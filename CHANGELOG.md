@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
 ### Fixed
 - Release builds: `@tauri-apps/api` and `@tauri-apps/cli` follow the `tauri` crate to 2.13, since `tauri build` refuses mismatched minor versions. v0.2.0 was tagged but never published for this reason.
 
