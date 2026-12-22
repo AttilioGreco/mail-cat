@@ -10,7 +10,7 @@ path = "src/main.rs"
 
 [dependencies]
 # Tauri
-tauri = { version = "2.12", features = ["devtools"] }
+tauri = { version = "2.13", features = ["devtools"] }
 # Forwards argv to the already-running window instead of opening a second one,
 # which is what makes the notification deep link focus the existing client.
 tauri-plugin-single-instance = "2"
