@@ -26,6 +26,9 @@
           inherit commitDate;
         };
         default = mail-cat;
+      } // nixpkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
+        # The release .deb: the only build with the OAuth client IDs baked in.
+        mail-cat-bin = pkgs.callPackage ./nix/package-bin.nix { };
       });
 
       overlays.default = final: _: {
