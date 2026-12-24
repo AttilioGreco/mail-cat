@@ -69,8 +69,23 @@ Notes:
 Run `mc labels eval --account <uuid>` with an ID from `mc accounts list`.
 The command evaluates the account's training group locally and leaves the
 live model, settings and mail unchanged. It measures the word and neighbour
-scores used for incoming mail. Suggestions based on existing label pairs
-are outside this evaluation.
+scores used for incoming mail. The message view also uses label pairs and consistent
+sender or List-ID histories. Those extra suggestions are outside this evaluation.
+
+A List-ID takes precedence over an exact sender address for this extra suggestion.
+At least five positive examples in the training group must agree. A conflicting
+example, including sampled unlabelled mail, or an explicit rejection disables
+that shortcut. It can raise a suggestion to medium confidence only. It never
+triggers automatic filing or archiving. The normal classifier still scores
+the message independently.
+
+At prediction time the word model skips quoted lines and standard plain-text
+signatures. When training has no counterexamples for a label,
+the word score stays below 0.5 without a matching sender, list, subject word
+or recurring body word. With mixed history, broad headers alone cannot raise
+the score above its prior or into high confidence. Lower custom thresholds
+can still trigger actions. Neighbours can contribute across languages. Stored training tokens and embedding
+inputs are unchanged, so upgrading does not require reindexing.
 
 The sample includes labelled messages and up to 2,000 unlabelled messages
 selected by newest local ID. Import order can differ from delivery order.

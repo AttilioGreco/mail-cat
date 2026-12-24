@@ -85,6 +85,9 @@ pub fn bayes_score(stats: &ModelStats, label: &str, tokens: &[String]) -> Option
         (counts.positive_docs / (counts.positive_docs + negative_docs)).clamp(1e-4, 1.0 - 1e-4);
     let prior = logit(base);
 
+    // A dominant label can have a prior near 1 during cold start. A shared
+    // domain or bulk flag alone cannot justify filing an unfamiliar message.
+    let mut matched = false;
     let mut evidence: Vec<f64> = tokens
         .iter()
         .filter_map(|token| {
@@ -100,13 +103,30 @@ pub fn bayes_score(stats: &ModelStats, label: &str, tokens: &[String]) -> Option
             if e > 0.0 && positive < 2.0 && token.starts_with("b:") {
                 return None;
             }
+            if positive >= 1.0
+                && (exact_route(token)
+                    || token.starts_with("s:")
+                    || (token.starts_with("b:") && positive >= 2.0))
+            {
+                matched = true;
+            }
             Some(e.clamp(-MAX_EVIDENCE, MAX_EVIDENCE))
         })
         .collect();
     evidence.sort_by(|a, b| b.abs().total_cmp(&a.abs()));
-    Some(sigmoid(
-        prior + evidence.iter().take(TOP_TOKENS).sum::<f64>(),
-    ))
+    let score = sigmoid(prior + evidence.iter().take(TOP_TOKENS).sum::<f64>());
+    // With no counterexamples the prior is artificially near one. In a
+    // mixed history retain the learned prior for the calibrated vector blend,
+    // but broad headers alone should never promote it to high confidence.
+    Some(if matched {
+        score
+    } else if negative_docs < 1e-8 {
+        score.min(0.5_f64.next_down())
+    } else {
+        score
+            .min(base)
+            .min(mc_domain::Confidence::HIGH_FROM.next_down())
+    })
 }
 
 /// The confidence that the message belongs under `label`.
@@ -140,6 +160,52 @@ pub fn scores<'a>(
         .collect();
     scored.sort_by(|a, b| b.score.total_cmp(&a.score));
     scored
+}
+
+fn exact_route(token: &str) -> bool {
+    token
+        .strip_prefix("h:list:")
+        .is_some_and(|id| !id.trim().is_empty())
+        || token
+            .strip_prefix("f:")
+            .and_then(|s| s.rsplit_once('@'))
+            .is_some_and(|(local, domain)| !local.is_empty() && !domain.is_empty())
+}
+
+/// Suggest only. A more specific List-ID takes precedence over the sender.
+/// A conflicting observation (including unlabelled mail in the training
+/// sample) or a rejection invalidates the association. Never stack votes.
+pub(super) fn include_consistent_routes(
+    stats: &ModelStats,
+    tokens: &[String],
+    scores: &mut [Score],
+) {
+    let Some(route) = tokens
+        .iter()
+        .filter(|t| exact_route(t))
+        .max_by_key(|t| t.starts_with("h:list:"))
+    else {
+        return;
+    };
+    let Some(&seen) = stats.corpus.get(route) else {
+        return;
+    };
+    for score in scores.iter_mut() {
+        let Some(&(positive, rejected)) = stats
+            .labels
+            .get(&score.label)
+            .and_then(|c| c.tokens.get(route))
+        else {
+            continue;
+        };
+        if positive >= f64::from(mc_domain::LabelSettings::MIN_POSITIVES)
+            && rejected == 0.0
+            && (seen - positive).abs() < 1e-8
+        {
+            score.score = score.score.max(mc_domain::Confidence::MEDIUM_FROM);
+        }
+    }
+    scores.sort_by(|a, b| b.score.total_cmp(&a.score));
 }
 
 /// A recurring pair can independently suggest a missing label. Take only the

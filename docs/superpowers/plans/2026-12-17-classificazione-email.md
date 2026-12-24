@@ -2,7 +2,9 @@
 
 17 dicembre 2026 · Piano tecnico per la prossima sessione
 
-**Partire da un test con embedding ritardato e rifiuto dell’utente.** Il rischio principale è che un messaggio lasci la posta in arrivo sulla base di informazioni già superate. I tre interventi seguenti sono proposte da implementare. Lo [stato delle dieci attività](../../classificazione-avanzamento.md) e la [guida alla calibrazione](../../mc-labels-cli.md) descrivono il lavoro già svolto.
+**Aggiornamento del 23 dicembre.** Il test del rifiuto durante l’attesa è già presente.
+Ripartire dalla [revisione](../../classificazione-revisione-2026-12-23.md) e dal punto P1 sulle azioni errate.
+Il piano sotto descrive il punto di partenza del 17 dicembre.
 
 ## Punto di partenza
 

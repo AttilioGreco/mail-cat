@@ -7,7 +7,6 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use chrono::Utc;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
@@ -16,8 +15,8 @@ use mc_domain::{
     ModelId, ModelOption, ModelProfile, Scope, TagSource, TaggingStore, TargetOption,
 };
 
+use super::TaggingService;
 use super::knn::{Nearest, Pool};
-use super::{AUTO_MAX_AGE, TaggingService};
 use crate::bus::CommandBus;
 use crate::error::ApplicationError;
 
@@ -107,7 +106,11 @@ where
     async fn choose(&self, profile: ModelProfile, target: &str) -> Result<(), ApplicationError> {
         let _settings = self.settings.lock().await;
         if let Some(embedder) = &self.embedder {
+            let before = embedder.model();
             embedder.select(profile, target)?;
+            if embedder.model() != before {
+                self.arrivals.clear();
+            }
         }
         self.store.set_model_profile(profile).await?;
         self.store.set_execution_target(target).await?;
@@ -124,6 +127,9 @@ where
         let _settings = self.settings.lock().await;
         self.store.set_embeddings_enabled(enabled).await?;
         self.embedding_on.store(enabled, Ordering::Relaxed);
+        if !enabled {
+            self.arrivals.clear();
+        }
         self.forget_pools();
         self.wake.notify_one();
         Ok(())
@@ -218,6 +224,10 @@ where
             let mut worked = false;
             if self.embeddings_enabled() {
                 embedder.set_parallelism(profile.workers, profile.threads);
+                // New mail does not queue behind the rest of a long backlog.
+                if self.arrivals.take_needs_vector() {
+                    before = None;
+                }
                 match self
                     .embed_step(embedder.as_ref(), &mut before, profile.batch)
                     .await
@@ -299,18 +309,7 @@ where
             // Switched while embedding: these vectors are not this model's.
             return Ok(true);
         }
-        let cutoff = Utc::now() - AUTO_MAX_AGE;
-        let mut recent = Vec::new();
-        let batch: Vec<_> = sources
-            .into_iter()
-            .zip(vectors)
-            .map(|(source, vector)| {
-                if source.received_at >= cutoff {
-                    recent.push(source.id);
-                }
-                (source.id, vector)
-            })
-            .collect();
+        let batch: Vec<_> = sources.into_iter().map(|s| s.id).zip(vectors).collect();
         self.store.put_vectors(&model.to_string(), &batch).await?;
         if let Some(index) = &self.vectors {
             index.add(&model.to_string(), &batch);
@@ -318,23 +317,8 @@ where
         self.lock_activity()
             .record(Instant::now(), batch.len() as u32);
         debug!(count = batch.len(), "embeddings: batch stored");
-        if !recent.is_empty() {
-            match self.store.sources(&recent).await {
-                Ok(sources) => {
-                    for source in sources {
-                        let queued = async {
-                            let scope = self.store.scope_of(source.account_id).await?;
-                            self.queue_auto(&source, scope).await
-                        }
-                        .await;
-                        if let Err(e) = queued {
-                            warn!(message_id = %source.id, error = %e, "embeddings: auto-apply planning failed");
-                        }
-                    }
-                }
-                Err(e) => warn!(error = %e, "embeddings: could not reload messages for auto-apply"),
-            }
-        }
+        self.resume_arrivals(batch.iter().map(|(id, _)| *id).collect())
+            .await;
         Ok(true)
     }
 

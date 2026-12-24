@@ -74,6 +74,9 @@ where
         let _done = Retraining(&self.retraining);
         let result = self.learn_scope(scope).await;
         self.lock_activity().retrains.remove(&scope);
+        if result.is_ok() {
+            self.resume_scope(scope).await;
+        }
         result
     }
 

@@ -22,6 +22,7 @@ mod curation;
 mod discovery;
 mod embeddings;
 mod matching;
+mod prefixes;
 mod relabel;
 
 use mc_infrastructure::{SqliteDb, SqliteEventStore, SqliteRepository, SqliteTaggingStore};

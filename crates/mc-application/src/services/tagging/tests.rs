@@ -618,3 +618,109 @@ mod neighbours {
         assert_eq!(embedding_text(&s), None);
     }
 }
+
+#[test]
+fn dominant_label_requires_more_than_a_domain_or_bulk_flag() {
+    let mut stats = ModelStats::default();
+    let mut known = source("one@shared.example", "会議資料", &["資料"]);
+    known.list_headers.bulk = true;
+    for _ in 0..10 {
+        teach(&mut stats, &known, &[], 1.0);
+    }
+    let mut unknown = source("two@shared.example", "Vacaciones", &[]);
+    unknown.list_headers.bulk = true;
+    let words = score(&stats, "資料", &unknown).unwrap();
+    assert!(words < 0.5);
+    let translated = bayes::combine(
+        &bayes::Signals {
+            bayes: words,
+            knn: Some(1.0),
+        },
+        40,
+    );
+    assert_eq!(
+        mc_domain::Confidence::of(translated),
+        Some(mc_domain::Confidence::Medium)
+    );
+    assert!(score(&stats, "資料", &known).unwrap() > 0.9);
+}
+
+#[test]
+fn prediction_ignores_quotes_and_signatures_but_lessons_are_reversible() {
+    let mut s = source("test@example.org", "", &[]);
+    s.body = Some("Réponse\r\n > quoted text\r\n追加の回答\r\n-- \r\nSignature".into());
+    let probe = features::prediction_tokens(&s);
+    assert!(probe.contains(&"b:réponse".into()));
+    assert!(probe.contains(&"b:追加の回答".into()));
+    for token in ["b:quoted", "b:signature"] {
+        assert!(!probe.contains(&token.to_string()));
+        assert!(features::tokens(&s, true).contains(&token.to_string()));
+    }
+}
+
+#[test]
+fn route_suggestions_are_local_and_stop_on_conflict() {
+    let mut stats = ModelStats::default();
+    let mut s = source("person@example.org", "", &["α"]);
+    let suggest = |stats: &ModelStats, probe: &TagSource| {
+        let mut scores = [mc_domain::Score {
+            label: "α".into(),
+            score: 0.1,
+        }];
+        bayes::include_consistent_routes(stats, &features::prediction_tokens(probe), &mut scores);
+        mc_domain::Confidence::of(scores[0].score)
+    };
+    for _ in 0..4 {
+        teach(&mut stats, &s, &[], 1.0);
+    }
+    assert_eq!(suggest(&stats, &s), None);
+    teach(&mut stats, &s, &[], 1.0);
+    assert_eq!(suggest(&stats, &s), Some(mc_domain::Confidence::Medium));
+    assert_eq!(suggest(&ModelStats::default(), &s), None);
+    s.list_headers.list_id = Some("project.example.org".into());
+    assert_eq!(suggest(&stats, &s), None);
+    for _ in 0..5 {
+        teach(&mut stats, &s, &[], 1.0);
+    }
+    s.from_email = "different@example.org".into();
+    assert_eq!(suggest(&stats, &s), Some(mc_domain::Confidence::Medium));
+    s.labels.clear();
+    teach(&mut stats, &s, &["α".into()], 0.3);
+    assert_eq!(suggest(&stats, &s), None);
+}
+
+#[test]
+fn evaluation_abstains_on_unrelated_mail_after_single_label_bootstrap() {
+    let mut mail = Vec::new();
+    for _ in 0..5 {
+        let mut s = source("club@example.org", "Vereinstreffen", &["Verein"]);
+        s.received_at = chrono::DateTime::UNIX_EPOCH;
+        mail.push(s);
+    }
+    let mut probe = source("another@example.org", "Привет", &[]);
+    probe.received_at = chrono::DateTime::from_timestamp(1, 0).unwrap();
+    mail.push(probe);
+    let report = eval::evaluate(&mut mail, &Default::default());
+    assert_eq!(report.len(), 1);
+    assert!(report[0].rows.iter().all(|row| row.flagged == 0));
+}
+
+#[test]
+fn inconsistent_sender_never_creates_a_shortcut_for_the_domain() {
+    let mut stats = ModelStats::default();
+    let mut s = source("team@example.org", "", &["group"]);
+    for _ in 0..5 {
+        teach(&mut stats, &s, &[], 1.0);
+    }
+    let mut scores = [mc_domain::Score {
+        label: "group".into(),
+        score: 0.1,
+    }];
+    let other = source("other@example.org", "", &[]);
+    bayes::include_consistent_routes(&stats, &features::prediction_tokens(&other), &mut scores);
+    assert_eq!(scores[0].score, 0.1);
+    s.labels.clear();
+    teach(&mut stats, &s, &[], 0.3);
+    bayes::include_consistent_routes(&stats, &features::prediction_tokens(&s), &mut scores);
+    assert_eq!(scores[0].score, 0.1);
+}

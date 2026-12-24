@@ -332,7 +332,7 @@ pub(super) fn evaluate(
         ));
         let validation = trained + test.len() == sources.len();
         for source in test {
-            let tokens = features::tokens(source, true);
+            let tokens = features::prediction_tokens(source);
             let near = vectors
                 .get(&source.id)
                 .map(|v| pool.nearest(&index, "", v, source.id));

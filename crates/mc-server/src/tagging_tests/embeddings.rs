@@ -71,7 +71,11 @@ impl Embedder for Fake {
         assert_eq!(purpose, EmbedPurpose::Document, "messages are documents");
         self.0.fetch_add(texts.len(), Ordering::SeqCst);
         if let Some(gate) = &self.3 {
-            gate.acquire().await.unwrap().forget();
+            // A closed gate is a model that fails.
+            gate.acquire()
+                .await
+                .map_err(|e| DomainError::Provider(e.to_string()))?
+                .forget();
         }
         Ok(texts
             .iter()
@@ -105,24 +109,28 @@ async fn give_body(world: &World, id: MessageId, text: &str) {
         .unwrap();
 }
 
-async fn auto_apply_after_embedding(reject: bool) {
+/// The taught group with every example embedded, the user's consent, and the
+/// label acting by itself in `mode`. `gate` holds the model back when given.
+async fn acting_on_vectors(
+    mode: LabelMode,
+    gate: Option<Semaphore>,
+) -> (World, Arc<Recording>, Arc<Fake>, Arc<Service>) {
     let (world, _, commands) = group_with_taught_label().await;
+    let fake = Arc::new(Fake(AtomicUsize::new(0), Mutex::default(), None, gate));
+    let service = embedding_service(&world, &commands, &fake);
+    embed_examples(&world, "fake@1").await;
+    service.set_embeddings(true).await.unwrap();
+    service
+        .set_label(world.account, "newsletter", mode, 0.9)
+        .await
+        .unwrap();
+    (world, commands, fake, service)
+}
+
+/// Gives the examples `model`'s vectors, in place of any other model's: a
+/// message keeps one. They have no body, so the worker leaves them alone.
+async fn embed_examples(world: &World, model: &str) {
     let store = SqliteTaggingStore::new(world.db.clone());
-    let fake = Arc::new(Fake(
-        AtomicUsize::new(0),
-        Mutex::default(),
-        None,
-        Some(Semaphore::new(0)),
-    ));
-    let service = Arc::new(
-        Service::new(
-            SqliteTaggingStore::new(world.db.clone()),
-            world.repo.clone(),
-            commands.clone(),
-        )
-        .with_embedder(fake.clone())
-        .with_vector_index(world.vectors()),
-    );
     let vectors: Vec<_> = store
         .source_page(
             &[world.account],
@@ -134,6 +142,7 @@ async fn auto_apply_after_embedding(reject: bool) {
         .await
         .unwrap()
         .into_iter()
+        .filter(|s| s.body.is_none())
         .map(|s| {
             let vector = if s.labels.is_empty() {
                 vec![0.0, 1.0]
@@ -143,21 +152,24 @@ async fn auto_apply_after_embedding(reject: bool) {
             (s.id, vector)
         })
         .collect();
-    store.put_vectors("fake@1", &vectors).await.unwrap();
-    service.set_embeddings(true).await.unwrap();
-    service
-        .set_label(world.account, "newsletter", LabelMode::Apply, 0.9)
-        .await
-        .unwrap();
-    let bus = InProcessEventBus::new(16);
-    let shutdown = CancellationToken::new();
-    service.spawn(bus.subscribe(), shutdown.clone());
+    store.put_vectors(model, &vectors).await.unwrap();
+}
 
-    let (id, arrival) = world
-        .message("news@shop.example", "offerte della settimana nove", false)
-        .await;
-    give_body(&world, id, "sconti").await;
-    let body = world
+/// A server start over the world's database.
+fn embedding_service(world: &World, commands: &Arc<Recording>, fake: &Arc<Fake>) -> Arc<Service> {
+    Arc::new(
+        Service::new(
+            SqliteTaggingStore::new(world.db.clone()),
+            world.repo.clone(),
+            commands.clone(),
+        )
+        .with_embedder(fake.clone())
+        .with_vector_index(world.vectors()),
+    )
+}
+
+async fn body_fetched(world: &World, id: MessageId) -> mc_domain::EventEnvelope {
+    world
         .record(
             id.to_string(),
             AggregateType::Message,
@@ -166,7 +178,22 @@ async fn auto_apply_after_embedding(reject: bool) {
                 attachments: vec![],
             },
         )
+        .await
+}
+
+async fn auto_apply_after_embedding(reject: bool) {
+    let (world, commands, fake, service) =
+        acting_on_vectors(LabelMode::Apply, Some(Semaphore::new(0))).await;
+    let store = SqliteTaggingStore::new(world.db.clone());
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+
+    let (id, arrival) = world
+        .message("news@shop.example", "offerte della settimana nove", false)
         .await;
+    give_body(&world, id, "sconti").await;
+    let body = body_fetched(&world, id).await;
     for event in [&arrival, &body, &arrival, &body] {
         bus.publish(event.clone());
     }
@@ -244,6 +271,323 @@ async fn rejection_while_waiting_for_a_vector_prevents_auto_apply() {
 #[tokio::test]
 async fn duplicate_events_apply_only_once_after_the_vector_lands() {
     auto_apply_after_embedding(false).await;
+}
+
+/// Inbox mail that would be filed if it were arriving, received `age` ago.
+async fn fitting_mail(
+    world: &World,
+    age: chrono::Duration,
+) -> (MessageId, mc_domain::EventEnvelope) {
+    let (id, arrival) = world
+        .message_at(
+            world.account,
+            world.inbox,
+            None,
+            vec![],
+            "news@shop.example",
+            "offerte della settimana nove",
+            Utc::now() - age,
+        )
+        .await;
+    give_body(world, id, "sconti").await;
+    (id, arrival)
+}
+
+async fn embedded(world: &World, model: &str, id: MessageId) {
+    let store = SqliteTaggingStore::new(world.db.clone());
+    until("the message vector stored", || async {
+        !store.vectors(model, &[id]).await.unwrap().is_empty()
+    })
+    .await;
+}
+
+/// Files one real arrival, whose job is queued after any earlier one, and
+/// checks that it is the only message ever acted on.
+async fn only_a_new_arrival_is_filed(
+    world: &World,
+    commands: &Recording,
+    bus: &InProcessEventBus,
+    model: &str,
+) {
+    let (id, arrival) = fitting_mail(world, chrono::Duration::zero()).await;
+    bus.publish(arrival);
+    embedded(world, model, id).await;
+    commands_after_apply(commands, 1).await;
+    // Longer than the pause between two jobs.
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    let seen = commands.0.lock().unwrap().clone();
+    assert_eq!(seen.len(), 1, "{seen:?}");
+    assert!(matches!(
+        &seen[0],
+        Command::ChangeLabels { message_ids, .. } if *message_ids == [id]
+    ));
+}
+
+#[tokio::test]
+async fn rebuilding_the_index_never_files_recent_mail() {
+    let (world, commands, _, service) = acting_on_vectors(LabelMode::ApplyArchive, None).await;
+    // Yesterday's, still in the Inbox, never announced as an arrival.
+    let (old, _) = fitting_mail(&world, chrono::Duration::days(1)).await;
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    embedded(&world, "fake@1", old).await;
+    only_a_new_arrival_is_filed(&world, &commands, &bus, "fake@1").await;
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn an_arrival_already_embedded_is_filed() {
+    let (world, commands, _, service) = acting_on_vectors(LabelMode::Apply, None).await;
+    let (id, arrival) = fitting_mail(&world, chrono::Duration::zero()).await;
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    embedded(&world, "fake@1", id).await;
+    bus.publish(arrival);
+    commands_after_apply(&commands, 1).await;
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn another_model_gives_up_the_arrivals_waiting_for_the_old_one() {
+    let (world, commands, fake, service) =
+        acting_on_vectors(LabelMode::Apply, Some(Semaphore::new(0))).await;
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let (id, arrival) = fitting_mail(&world, chrono::Duration::zero()).await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    embed_examples(&world, "fake@2").await;
+    service
+        .set_model_profile(ModelProfile::Balanced)
+        .await
+        .unwrap();
+    fake.3.as_ref().unwrap().add_permits(100);
+    embedded(&world, "fake@2", id).await;
+    only_a_new_arrival_is_filed(&world, &commands, &bus, "fake@2").await;
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn a_restart_gives_up_the_arrivals_waiting_for_a_vector() {
+    let (world, commands, fake, service) =
+        acting_on_vectors(LabelMode::Apply, Some(Semaphore::new(0))).await;
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let (id, arrival) = fitting_mail(&world, chrono::Duration::zero()).await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    // The first service is held at its gate: it never gets a vector.
+    until("the model asked", || async {
+        fake.0.load(Ordering::SeqCst) > 0
+    })
+    .await;
+    shutdown.cancel();
+
+    let service = embedding_service(&world, &commands, &Arc::new(Fake::new()));
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    embedded(&world, "fake@1", id).await;
+    only_a_new_arrival_is_filed(&world, &commands, &bus, "fake@1").await;
+    shutdown.cancel();
+}
+
+/// Opening a message, or the backfill reaching it, fetches a body too.
+async fn a_body_for_mail_already_there(embeddings: bool) {
+    let (world, commands, _, service) = acting_on_vectors(LabelMode::ApplyArchive, None).await;
+    service.set_embeddings(embeddings).await.unwrap();
+    let (old, _) = fitting_mail(&world, chrono::Duration::days(1)).await;
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    bus.publish(body_fetched(&world, old).await);
+    if embeddings {
+        embedded(&world, "fake@1", old).await;
+        only_a_new_arrival_is_filed(&world, &commands, &bus, "fake@1").await;
+    } else {
+        wait_for_arrivals(&world, &bus).await;
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        assert!(commands.0.lock().unwrap().is_empty());
+        // The same mail is filed when it does arrive.
+        let (_, arrival) = fitting_mail(&world, chrono::Duration::zero()).await;
+        bus.publish(arrival);
+        commands_after_apply(&commands, 1).await;
+    }
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn a_body_for_mail_already_there_files_nothing() {
+    a_body_for_mail_already_there(true).await;
+}
+
+#[tokio::test]
+async fn a_body_for_mail_already_there_files_nothing_by_words_either() {
+    a_body_for_mail_already_there(false).await;
+}
+
+#[tokio::test]
+async fn an_arrival_is_filed_once_its_body_lands() {
+    let (world, commands, _, service) = acting_on_vectors(LabelMode::Apply, None).await;
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let (id, arrival) = world
+        .message("news@shop.example", "offerte della settimana nove", false)
+        .await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    assert!(commands.0.lock().unwrap().is_empty());
+    give_body(&world, id, "sconti").await;
+    bus.publish(body_fetched(&world, id).await);
+    commands_after_apply(&commands, 1).await;
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn without_embeddings_the_body_of_an_arrival_can_still_decide() {
+    let (world, service, commands) = group_with_taught_label().await;
+    for i in 0..8 {
+        let from = format!("s{i}@h{i}.example");
+        let (id, _) = world.message(&from, &format!("x{i}"), true).await;
+        give_body(&world, id, "listino coupon ribassi promozione").await;
+    }
+    service.assign_account(world.account, None).await.unwrap();
+    service
+        .assign_account(world.account, Some(GroupId::DEFAULT))
+        .await
+        .unwrap();
+    service
+        .set_label(world.account, "newsletter", LabelMode::Apply, 0.9)
+        .await
+        .unwrap();
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let (id, arrival) = world.message("who@new.example", "ciao", false).await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert!(commands.0.lock().unwrap().is_empty(), "not by its envelope");
+    give_body(&world, id, "listino coupon ribassi promozione").await;
+    bus.publish(body_fetched(&world, id).await);
+    commands_after_apply(&commands, 1).await;
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn a_failing_model_leaves_the_arrival_where_it_is() {
+    let gate = Semaphore::new(0);
+    gate.close();
+    let (world, commands, fake, service) =
+        acting_on_vectors(LabelMode::ApplyArchive, Some(gate)).await;
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let (id, arrival) = fitting_mail(&world, chrono::Duration::zero()).await;
+    bus.publish(arrival);
+    until("the model asked", || async {
+        fake.0.load(Ordering::SeqCst) > 0
+    })
+    .await;
+    wait_for_arrivals(&world, &bus).await;
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert!(commands.0.lock().unwrap().is_empty());
+    assert!(
+        confidence(&service, id).await.is_some(),
+        "still suggested by its words"
+    );
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn going_back_to_a_model_does_not_bring_its_arrivals_back() {
+    let (world, commands, fake, service) =
+        acting_on_vectors(LabelMode::Apply, Some(Semaphore::new(0))).await;
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let (id, arrival) = fitting_mail(&world, chrono::Duration::zero()).await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    for profile in [ModelProfile::Balanced, ModelProfile::Light] {
+        service.set_model_profile(profile).await.unwrap();
+    }
+    fake.3.as_ref().unwrap().add_permits(100);
+    embedded(&world, "fake@1", id).await;
+    only_a_new_arrival_is_filed(&world, &commands, &bus, "fake@1").await;
+    shutdown.cancel();
+}
+
+/// Mail that comes in while its group is being trained again.
+async fn arrival_during_training(embeddings: bool) {
+    let (world, commands, _, service) = acting_on_vectors(LabelMode::Apply, None).await;
+    service.set_embeddings(embeddings).await.unwrap();
+    let store = SqliteTaggingStore::new(world.db.clone());
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    wait_for_arrivals(&world, &bus).await;
+    store
+        .mark_untrained(mc_domain::Scope::Group(GroupId::DEFAULT))
+        .await
+        .unwrap();
+    let (id, arrival) = fitting_mail(&world, chrono::Duration::zero()).await;
+    bus.publish(arrival);
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert!(commands.0.lock().unwrap().is_empty(), "nothing to judge by");
+    service.retrain_pending().await.unwrap();
+    let seen = commands_after_apply(&commands, 1).await;
+    assert!(matches!(
+        &seen[0],
+        Command::ChangeLabels { message_ids, .. } if *message_ids == [id]
+    ));
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn an_arrival_during_training_is_filed_after_it() {
+    arrival_during_training(true).await;
+}
+
+#[tokio::test]
+async fn an_arrival_during_training_is_filed_after_it_by_words_too() {
+    arrival_during_training(false).await;
+}
+
+#[tokio::test]
+async fn new_mail_does_not_wait_for_the_whole_backlog() {
+    let (world, _, fake, service) =
+        acting_on_vectors(LabelMode::Apply, Some(Semaphore::new(0))).await;
+    let store = SqliteTaggingStore::new(world.db.clone());
+    let mut backlog = Vec::new();
+    for i in 0..150 {
+        let (id, _) = world
+            .message("anna@family.example", &format!("cena {i}"), false)
+            .await;
+        give_body(&world, id, "cena").await;
+        backlog.push(id);
+    }
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    until("the first batch", || async {
+        fake.0.load(Ordering::SeqCst) > 0
+    })
+    .await;
+    let (id, arrival) = fitting_mail(&world, chrono::Duration::zero()).await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    // The batch under way, then the one with the new mail.
+    fake.3.as_ref().unwrap().add_permits(2);
+    embedded(&world, "fake@1", id).await;
+    let done = store.vectors("fake@1", &backlog).await.unwrap().len();
+    assert!(done < backlog.len(), "some of the backlog is still to do");
+    shutdown.cancel();
 }
 
 async fn confidence(service: &Service, id: MessageId) -> Option<Confidence> {

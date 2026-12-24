@@ -192,7 +192,7 @@ where
             let candidates: Vec<(&TagSource, Vec<String>)> = page
                 .iter()
                 .filter(|s| !s.labels.iter().any(|l| l == label))
-                .map(|s| (s, features::tokens(s, true)))
+                .map(|s| (s, features::prediction_tokens(s)))
                 .collect();
             let wanted = candidates.iter().flat_map(|(_, t)| t.iter().cloned());
             let stats = self.stats_for(scope, wanted.collect()).await?;
@@ -453,7 +453,7 @@ where
             let candidates: Vec<(&TagSource, Vec<String>)> = page
                 .iter()
                 .filter(|s| s.can_label())
-                .map(|s| (s, features::tokens(s, true)))
+                .map(|s| (s, features::prediction_tokens(s)))
                 .collect();
             let wanted = candidates.iter().flat_map(|(_, t)| t.iter().cloned());
             let stats = self.stats_for(scope, wanted.collect()).await?;

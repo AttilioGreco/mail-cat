@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `mc watch-unread --json` streams Inbox unread counts across accounts.
 
+### Changed
+
+- Label suggestions can use consistent sender and List-ID histories within each training group. Word scoring discounts quoted replies and signatures and limits predictions based only on label prevalence or broad headers.
+
+### Fixed
+
+- Rebuilding the message index, as after a change of model, no longer applies labels to or archives recent mail that was already there. Neither does fetching the body of such mail, by opening it or in the background. Only newly arrived mail waits for its body or vector, for up to 24 hours. Restarting, changing the model or turning embeddings on or off ends the wait and leaves the message where it is.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

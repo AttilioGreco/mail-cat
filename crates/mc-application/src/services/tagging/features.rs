@@ -30,6 +30,16 @@ fn words(text: &str) -> impl Iterator<Item = String> + '_ {
 /// `with_body` false reads the envelope only, as a lesson taught before the
 /// body arrived must be withdrawn with exactly the tokens it added.
 pub fn tokens(source: &TagSource, with_body: bool) -> Vec<String> {
+    extract(source, with_body, false)
+}
+
+/// Keep persisted lessons reversible across upgrades. Only the probe is
+/// cleaned: old lessons must still be subtracted with their original tokens.
+pub(super) fn prediction_tokens(source: &TagSource) -> Vec<String> {
+    extract(source, true, true)
+}
+
+fn extract(source: &TagSource, with_body: bool, prediction: bool) -> Vec<String> {
     let mut set = BTreeSet::new();
     let from = source.from_email.to_lowercase();
     if let Some((_, domain)) = from.rsplit_once('@') {
@@ -62,7 +72,18 @@ pub fn tokens(source: &TagSource, with_body: bool) -> Vec<String> {
             .map_or(body.as_str(), |(i, _)| &body[..i]);
         let mut seen = HashSet::new();
         set.extend(
-            words(head)
+            head.lines()
+                // Standard plain-text signature separator and quoted lines.
+                // Keep inline answers, and comparisons such as "> 10".
+                .take_while(|line| !prediction || *line != "-- ")
+                .filter(|line| {
+                    !prediction
+                        || !line.trim_start().starts_with('>')
+                        || line
+                            .trim_start_matches([' ', '\t', '>'])
+                            .starts_with(char::is_numeric)
+                })
+                .flat_map(words)
                 .filter(|w| seen.insert(w.clone()))
                 .take(BODY_WORDS)
                 .map(|w| format!("b:{w}")),

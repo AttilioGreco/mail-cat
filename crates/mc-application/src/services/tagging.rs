@@ -6,6 +6,7 @@
 //! every change that reaches the read model, whether the user made it here or
 //! elsewhere. Feedback (rejects, undone auto-applies) is a stronger negative.
 
+mod arrivals;
 mod bayes;
 mod discovery;
 mod eval;
@@ -96,6 +97,14 @@ pub struct MessageTags {
 /// Per scope, when its labelled vectors were read and the vectors.
 type Pools = HashMap<Scope, (std::time::Instant, Arc<knn::Pool>)>;
 
+/// What an event says about a message that may call for automatic labels.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum News {
+    Received,
+    /// Also raised for mail that was already there.
+    Body,
+}
+
 /// A label to put on a message by itself.
 struct AutoJob {
     message_id: MessageId,
@@ -139,6 +148,8 @@ pub struct TaggingService<S, R, C> {
     /// not hammer the providers with all of them at once.
     apply_turn: tokio::sync::Mutex<()>,
     pools: Mutex<Pools>,
+    /// New mail whose automatic labels wait for its vector.
+    arrivals: arrivals::Arrivals,
     previewed: Mutex<Option<retro::Previewed>>,
 }
 
@@ -219,6 +230,7 @@ where
             activity: Mutex::default(),
             apply_turn: tokio::sync::Mutex::new(()),
             pools: Mutex::new(HashMap::new()),
+            arrivals: arrivals::Arrivals::default(),
             previewed: Mutex::new(None),
         }
     }
@@ -308,14 +320,14 @@ where
     }
 
     async fn on_event(self: &Arc<Self>, envelope: &EventEnvelope) {
-        let (message_id, auto) = match &envelope.payload {
+        let (message_id, news) = match &envelope.payload {
             DomainEvent::MessageReceived {
                 message_id,
                 restored: false,
                 ..
-            }
-            | DomainEvent::MessageBodyFetched { message_id, .. } => (*message_id, true),
-            DomainEvent::MessageMailboxesChanged { message_id, .. } => (*message_id, false),
+            } => (*message_id, Some(News::Received)),
+            DomainEvent::MessageBodyFetched { message_id, .. } => (*message_id, Some(News::Body)),
+            DomainEvent::MessageMailboxesChanged { message_id, .. } => (*message_id, None),
             // The labels of a labels account are its Custom mailboxes: a
             // mailbox gaining or losing that type changes what was taught.
             // A renamed label keeps its mail but its examples still carry the
@@ -352,14 +364,14 @@ where
                 .chain(flags_removed)
                 .any(|f| matches!(f, Flag::Custom(_))) =>
             {
-                (*message_id, false)
+                (*message_id, None)
             }
             _ => return,
         };
-        if auto {
+        if news.is_some() {
             self.wake.notify_one();
         }
-        if let Err(e) = self.consider(message_id, auto).await {
+        if let Err(e) = self.consider(message_id, news).await {
             warn!(%message_id, error = %e, "label classifier: message skipped");
         }
     }
@@ -378,7 +390,7 @@ where
     }
 
     /// Learn from the message as it is now, then decide on labelling it.
-    async fn consider(&self, id: MessageId, auto: bool) -> Result<(), ApplicationError> {
+    async fn consider(&self, id: MessageId, news: Option<News>) -> Result<(), ApplicationError> {
         let Some(source) = self.store.sources(&[id]).await?.pop() else {
             return Ok(());
         };
@@ -386,8 +398,8 @@ where
         if !source.labels.is_empty() || self.store.example(id).await?.is_some() {
             self.retrain(&source, scope, None, false).await?;
         }
-        if auto {
-            self.queue_auto(&source, scope).await?;
+        if let Some(news) = news {
+            self.decide_arrival(&source, scope, news).await?;
         }
         Ok(())
     }
@@ -399,36 +411,35 @@ where
         Ok(())
     }
 
-    async fn plans(
+    /// The labels that may be put on this message by themselves, before
+    /// asking how well they fit.
+    async fn applying(
         &self,
         source: &TagSource,
         scope: Scope,
-    ) -> Result<Vec<AutoJob>, ApplicationError> {
-        // A scope being rebuilt has no counts to judge by.
-        if Utc::now() - source.received_at > AUTO_MAX_AGE
-            || !source.can_label()
-            || !self.store.is_trained(scope).await?
-        {
+    ) -> Result<Vec<LabelSettings>, ApplicationError> {
+        if Utc::now() - source.received_at > AUTO_MAX_AGE || !source.can_label() {
             return Ok(Vec::new());
         }
-        let applying: Vec<LabelSettings> = self
+        Ok(self
             .store
             .settings(scope)
             .await?
             .into_iter()
             .filter(|s| s.mode.applies() && !source.labels.contains(&s.label))
-            .collect();
-        if applying.is_empty() {
-            return Ok(Vec::new());
-        }
-        if let Some(embedder) = &self.embedder
-            && self.vectors.is_some()
-            && self.embeddings_enabled()
-            && self
-                .store
-                .vectors(&embedder.model().to_string(), &[source.id])
-                .await?
-                .is_empty()
+            .collect())
+    }
+
+    async fn plans(
+        &self,
+        source: &TagSource,
+        scope: Scope,
+    ) -> Result<Vec<AutoJob>, ApplicationError> {
+        let applying = self.applying(source, scope).await?;
+        // A scope being rebuilt has no counts to judge by.
+        if applying.is_empty()
+            || !self.store.is_trained(scope).await?
+            || self.lacks_vector(source.id).await?
         {
             return Ok(Vec::new());
         }
@@ -475,7 +486,7 @@ where
         scope: Scope,
         labels: &[LabelSettings],
     ) -> Result<Vec<mc_domain::Score>, ApplicationError> {
-        let tokens = features::tokens(source, true);
+        let tokens = features::prediction_tokens(source);
         let stats = self.store.stats(scope, &tokens).await?;
         let nearest = self.nearest(scope, &[source.id]).await?;
         Ok(bayes::scores(
@@ -758,7 +769,7 @@ where
             .filter(|l| !records.iter().any(|a| !a.confirmed && a.label == **l))
             .map(|l| training::label_token(l))
             .collect();
-        let mut tokens = features::tokens(&source, true);
+        let mut tokens = features::prediction_tokens(&source);
         let words = tokens.len();
         tokens.extend(context);
         let mut stats = self.store.stats(scope, &tokens).await?;
@@ -781,6 +792,7 @@ where
         }
         let nearest = self.nearest(scope, &[id]).await?;
         let mut scores = bayes::scores(&stats, &enabled, words, nearest.get(&id));
+        bayes::include_consistent_routes(&stats, words, &mut scores);
         bayes::include_pairs(&stats, context, &mut scores);
         let suggestions = scores
             .into_iter()
