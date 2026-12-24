@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `mc watch-unread --json` streams Inbox unread counts across accounts.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

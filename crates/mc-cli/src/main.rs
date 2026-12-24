@@ -81,6 +81,9 @@ enum Command {
         mailbox: Option<String>,
     },
 
+    /// Stream Inbox unread counts across accounts (one snapshot per line with --json)
+    WatchUnread,
+
     /// Watch a mailbox for real-time IMAP IDLE events
     Watch {
         /// Mailbox ID to watch
@@ -123,6 +126,7 @@ async fn main() -> Result<()> {
             full,
             mailbox,
         } => commands::sync::run(account_id, full, mailbox, client).await,
+        Command::WatchUnread => commands::watch_unread::run(client, format).await,
         Command::Watch { mailbox_id } => commands::watch::run(mailbox_id, client).await,
     }
 }

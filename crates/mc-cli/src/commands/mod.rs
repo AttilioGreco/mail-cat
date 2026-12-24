@@ -7,6 +7,7 @@ pub mod mailboxes;
 pub mod messages;
 pub mod sync;
 pub mod watch;
+pub mod watch_unread;
 
 /// Machine-readable output for scripts and the itest harness.
 pub fn print_json(value: &impl serde::Serialize) -> anyhow::Result<()> {
