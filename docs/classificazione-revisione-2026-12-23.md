@@ -70,8 +70,8 @@ ultimi 14 giorni di posta, compresi quelli recuperati dallo storico.
   aspetta il prossimo evento utile. Attivare gli embedding annulla la seconda
   decisione di chi aspettava solo il corpo. Una mail senza testo non ha un
   vettore, quindi con gli embedding attivi non genera azioni.
-- Da decidere: alla prima sincronizzazione di un account la posta degli ultimi
-  14 giorni vale come arrivo e può essere etichettata o archiviata.
+- [x] La posta ricevuta prima dell'aggiunta di un account riceve solo
+  suggerimenti. La data è quella contenuta nell'ID dell'account (UUID v7).
 - Limite accettato: se il server si riavvia fra l'arrivo e il corpo, la mail
   resta in Inbox con il solo suggerimento.
 

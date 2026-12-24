@@ -22,6 +22,12 @@ impl AccountId {
     pub fn as_uuid(&self) -> &Uuid {
         &self.0
     }
+
+    /// When the account was added here, which its (v7) id carries.
+    pub fn added_at(&self) -> Option<DateTime<Utc>> {
+        let (secs, nanos) = self.0.get_timestamp()?.to_unix();
+        DateTime::from_timestamp(i64::try_from(secs).ok()?, nanos)
+    }
 }
 
 impl Default for AccountId {

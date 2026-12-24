@@ -418,7 +418,12 @@ where
         source: &TagSource,
         scope: Scope,
     ) -> Result<Vec<LabelSettings>, ApplicationError> {
-        if Utc::now() - source.received_at > AUTO_MAX_AGE || !source.can_label() {
+        // The first sync of an account announces all its mail as new.
+        let before_us = source
+            .account_id
+            .added_at()
+            .is_some_and(|added| source.received_at < added);
+        if before_us || Utc::now() - source.received_at > AUTO_MAX_AGE || !source.can_label() {
             return Ok(Vec::new());
         }
         Ok(self

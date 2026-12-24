@@ -68,6 +68,14 @@ struct World {
     list_id: Mutex<Option<String>>,
 }
 
+/// The id of an account added `ago`: it carries the time.
+fn account_added(ago: chrono::Duration) -> AccountId {
+    let at = (Utc::now() - ago).timestamp_millis();
+    let rest = &AccountId::new().to_string()[14..];
+    let id = format!("{:08x}-{:04x}-{rest}", at >> 16, at & 0xffff);
+    AccountId::from_uuid(id.parse().unwrap())
+}
+
 impl World {
     async fn record(
         &self,
@@ -106,7 +114,7 @@ impl World {
             repo: SqliteRepository::new(db.clone(), events.clone()),
             db,
             events,
-            account: AccountId::new(),
+            account: account_added(chrono::Duration::days(60)),
             inbox: MailboxId::new(),
             label: MailboxId::new(),
             list_id: Mutex::default(),
@@ -696,6 +704,46 @@ async fn live_auto_apply_waits_for_the_apply_mode_and_fresh_readable_mail() {
     for kind in [MailboxType::Trash, MailboxType::Spam, MailboxType::Drafts] {
         assert!(!acts_on_arrival(apply, fresh, kind).await, "{kind:?}");
     }
+}
+
+#[tokio::test]
+async fn mail_from_before_the_account_was_added_is_only_suggested() {
+    let (world, service, commands) = group_with_taught_label().await;
+    let (account, inbox) = world
+        .other_account("b@x.example", MailboxModel::Labels, false)
+        .await;
+    service
+        .set_label(world.account, "newsletter", LabelMode::ApplyArchive, 0.9)
+        .await
+        .unwrap();
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let mail = |age| {
+        let (from, subject) = ("news@shop.example", "offerte della settimana nove");
+        world.message_at(
+            account,
+            inbox,
+            None,
+            vec![],
+            from,
+            subject,
+            Utc::now() - age,
+        )
+    };
+    // The first sync announces what the server already had.
+    let (old, arrival) = mail(chrono::Duration::hours(1)).await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert!(commands.0.lock().unwrap().is_empty());
+    let tags = service.tags_for(old).await.unwrap();
+    assert_eq!(tags.suggestions[0].label, "newsletter");
+
+    let (_, arrival) = mail(chrono::Duration::zero()).await;
+    bus.publish(arrival);
+    commands_after_apply(&commands, 1).await;
+    shutdown.cancel();
 }
 
 #[tokio::test]
