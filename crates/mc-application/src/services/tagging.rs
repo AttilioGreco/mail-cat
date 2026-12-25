@@ -50,7 +50,7 @@ pub use discovery::{
     MatchReport, OpResult, OpStatus, PlanOp, PlanReport, PlanSummary, ProposalMessage,
     ProposalView, StepKind, UndoReport,
 };
-pub use eval::{EvalRow, LabelEval, ThresholdAdvice};
+pub use eval::{EvalRow, LabelEval, Observation, ThresholdAdvice};
 pub use naming::KeywordNamer;
 use placement::{Placement, display_name};
 pub use retro::{LabelApply, Preview, PreviewItem};

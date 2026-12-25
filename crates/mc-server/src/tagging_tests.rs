@@ -21,6 +21,7 @@ use mc_domain::{
 mod curation;
 mod discovery;
 mod embeddings;
+mod errors;
 mod matching;
 mod prefixes;
 mod relabel;

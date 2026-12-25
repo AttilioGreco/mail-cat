@@ -276,9 +276,30 @@ fn blocks(sources: &[TagSource]) -> impl Iterator<Item = &[TagSource]> {
     })
 }
 
+/// One held-out (message, label) pair of the replay.
+pub struct Observation<'a> {
+    pub source: &'a TagSource,
+    pub label: &'a str,
+    pub positive: bool,
+    pub words: f64,
+    pub knn: Option<f64>,
+    /// With the default weight, as `LabelEval::rows`.
+    pub score: f64,
+    /// Held-out block, from 0 to 3.
+    pub block: usize,
+}
+
 pub(super) fn evaluate(
     sources: &mut [TagSource],
     vectors: &HashMap<MessageId, Vec<f32>>,
+) -> Vec<LabelEval> {
+    replay(sources, vectors, &mut |_| {})
+}
+
+fn replay(
+    sources: &mut [TagSource],
+    vectors: &HashMap<MessageId, Vec<f32>>,
+    observe: &mut dyn FnMut(Observation<'_>),
 ) -> Vec<LabelEval> {
     sources.sort_unstable_by_key(|s| (s.received_at, *s.id.as_uuid()));
     let mut stats = ModelStats::default();
@@ -286,8 +307,11 @@ pub(super) fn evaluate(
     let mut index = ExactIndex::default();
     let mut history = blocks(sources).peekable();
     let mut trained = 0;
+    let mut next_block = 0;
     while let Some(past) = history.next() {
         let Some(&test) = history.peek() else { break };
+        let block = next_block;
+        next_block += 1;
         for source in past {
             let tokens = features::tokens(source, true);
             bayes::learn(
@@ -341,12 +365,18 @@ pub(super) fn evaluate(
                     continue;
                 };
                 let knn = near.as_ref().and_then(|n| n.share(label));
-                replay.observe(
-                    validation,
-                    source.labels.contains(label),
-                    near.is_some(),
-                    bayes::Signals { bayes: words, knn },
-                );
+                let positive = source.labels.contains(label);
+                let signals = bayes::Signals { bayes: words, knn };
+                observe(Observation {
+                    source,
+                    label,
+                    positive,
+                    words,
+                    knn,
+                    score: bayes::combine(&signals, LabelSettings::DEFAULT_KNN_PERCENT),
+                    block,
+                });
+                replay.observe(validation, positive, near.is_some(), signals);
             }
         }
     }
@@ -370,6 +400,32 @@ where
     /// Evaluate the account's group (or the account alone). Mail under a
     /// label the user never applied counts against precision.
     pub async fn eval(&self, account: AccountId) -> Result<Vec<LabelEval>, ApplicationError> {
+        let (mut sources, vectors) = self.eval_data(account).await?;
+        tokio::task::spawn_blocking(move || evaluate(&mut sources, &vectors))
+            .await
+            .map_err(|e| ApplicationError::Internal(format!("label evaluation: {e}")))
+    }
+
+    /// The same replay as `eval`, handing every held-out pair to `observe`.
+    /// It exists for measurements run by hand.
+    pub async fn eval_each(
+        &self,
+        account: AccountId,
+        mut observe: impl FnMut(Observation<'_>) + Send + 'static,
+    ) -> Result<(), ApplicationError> {
+        let (mut sources, vectors) = self.eval_data(account).await?;
+        tokio::task::spawn_blocking(move || {
+            replay(&mut sources, &vectors, &mut observe);
+        })
+        .await
+        .map_err(|e| ApplicationError::Internal(format!("label evaluation: {e}")))
+    }
+
+    /// The mail `eval` replays and its vectors.
+    async fn eval_data(
+        &self,
+        account: AccountId,
+    ) -> Result<(Vec<TagSource>, HashMap<MessageId, Vec<f32>>), ApplicationError> {
         let scope = self.store.scope_of(account).await?;
         let accounts = self.store.scope_accounts(scope).await?;
         let mut sources = Vec::new();
@@ -422,9 +478,7 @@ where
             }
             None => HashMap::new(),
         };
-        tokio::task::spawn_blocking(move || evaluate(&mut sources, &vectors))
-            .await
-            .map_err(|e| ApplicationError::Internal(format!("label evaluation: {e}")))
+        Ok((sources, vectors))
     }
 }
 
@@ -578,5 +632,36 @@ mod tests {
         assert_eq!(r.held_out, 160);
         assert_eq!(r.rows[3].correct, 160);
         assert!(r.archive_advice.is_none());
+    }
+
+    #[test]
+    fn replay_observes_the_pairs_behind_the_report() {
+        let mut sources: Vec<_> = (0..250)
+            .map(|i| {
+                let mut s = match i % 5 {
+                    0 => super::super::tests::source("family@home.example", "cena", &[]),
+                    // Looks like the label without carrying it.
+                    1 => super::super::tests::source("news@shop.example", "offerte", &[]),
+                    _ => super::super::tests::source("news@shop.example", "offerte", &["news"]),
+                };
+                s.received_at = chrono::DateTime::from_timestamp(i, 0).unwrap();
+                s
+            })
+            .collect();
+        let (mut flagged, mut correct, mut blocks) = (0, 0, [0; 4]);
+        let report = replay(&mut sources, &HashMap::new(), &mut |o| {
+            assert_eq!(o.label, "news");
+            assert_eq!(o.positive, o.source.labels.iter().any(|l| l == o.label));
+            assert_eq!((o.knn, o.score), (None, o.words));
+            blocks[o.block] += 1;
+            if o.score >= THRESHOLDS[3] {
+                flagged += 1;
+                correct += u32::from(o.positive);
+            }
+        });
+        let row = &report[0].rows[3];
+        assert!(row.flagged > 0);
+        assert_eq!((flagged, correct), (row.flagged, row.correct));
+        assert_eq!(blocks, [50; 4]);
     }
 }
