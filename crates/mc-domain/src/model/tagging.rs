@@ -227,6 +227,70 @@ impl LabelSettings {
     }
 }
 
+/// What a rule recognises a message by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RuleKind {
+    Sender,
+    List,
+    /// Another label the message has.
+    GoesWith,
+}
+
+impl RuleKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Sender => "sender",
+            Self::List => "list",
+            Self::GoesWith => "goes_with",
+        }
+    }
+}
+
+impl std::str::FromStr for RuleKind {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "sender" => Ok(Self::Sender),
+            "list" => Ok(Self::List),
+            "goes_with" => Ok(Self::GoesWith),
+            other => Err(format!("unknown rule kind {other:?}")),
+        }
+    }
+}
+
+/// "Mail like this goes under `label`". The user can switch one off: the
+/// classifier then neither suggests nor applies the label to mail it matches.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct LabelRule {
+    pub label: String,
+    pub kind: RuleKind,
+    pub value: String,
+}
+
+impl LabelRule {
+    /// Label and value are compared lowercased, as the classifier reads them.
+    pub fn new(label: &str, kind: RuleKind, value: &str) -> Self {
+        Self {
+            label: label.trim().to_lowercase(),
+            kind,
+            value: value.trim().to_lowercase(),
+        }
+    }
+
+    pub fn matches(&self, source: &TagSource) -> bool {
+        match self.kind {
+            RuleKind::Sender => source.from_email.trim().to_lowercase() == self.value,
+            RuleKind::List => source
+                .list_headers
+                .list_id
+                .as_ref()
+                .is_some_and(|id| id.trim().to_lowercase() == self.value),
+            RuleKind::GoesWith => source.labels.contains(&self.value),
+        }
+    }
+}
+
 /// How sure the classifier is, as shown to people. The score behind it is a
 /// heuristic blend, not a probability, so it is never shown as a number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

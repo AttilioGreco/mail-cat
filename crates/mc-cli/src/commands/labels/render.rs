@@ -2,8 +2,9 @@
 //! Field names are those of the JSON.
 
 use mc_client::{
-    AccountCount, ApplyAllReport, BackgroundStats, LabelChange, LabelDetail, LabelProposal,
-    LabelScope, MatchReport, PlanReport, ProposalDetail, ProposalMessage, UndoReport,
+    AccountCount, ApplyAllReport, BackgroundStats, BlockedRule, LabelChange, LabelDetail,
+    LabelProposal, LabelScope, MatchReport, PlanReport, ProposalDetail, ProposalMessage,
+    UndoReport,
 };
 
 use crate::toon::{Toon, l, n, s};
@@ -40,6 +41,16 @@ pub fn proposals(found: &[LabelProposal]) -> Toon {
         ],
         &rows,
     );
+    t
+}
+
+pub fn rules(found: &[BlockedRule]) -> Toon {
+    let rows: Vec<_> = found
+        .iter()
+        .map(|r| vec![s(&r.label), s(&r.kind), s(&r.value)])
+        .collect();
+    let mut t = Toon::default();
+    t.table("rules", &["label", "kind", "value"], &rows);
     t
 }
 

@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 
 use mc_client::{
-    ApplyAllReport, ApplyPreview, BackgroundStats, EmbeddingsStatus, LabelChange, LabelProposal,
-    LabelScope, LabelStatus, MatchReport, MessageTags, TrainingGroup,
+    ApplyAllReport, ApplyPreview, BackgroundStats, BlockedRule, EmbeddingsStatus, LabelChange,
+    LabelProposal, LabelScope, LabelStatus, MatchReport, MessageTags, TrainingGroup,
 };
 use tauri::State;
 
@@ -187,6 +187,48 @@ pub async fn undo_auto_label(
     get_or_connect(&state)
         .await?
         .undo_auto_label(&message_id, &label)
+        .await
+        .map_err(err)
+}
+
+#[tauri::command]
+pub async fn block_rule(
+    message_id: String,
+    label: String,
+    kind: String,
+    value: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    get_or_connect(&state)
+        .await?
+        .block_rule(&message_id, &label, &kind, &value)
+        .await
+        .map_err(err)
+}
+
+#[tauri::command]
+pub async fn unblock_rule(
+    account_id: String,
+    label: String,
+    kind: String,
+    value: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    get_or_connect(&state)
+        .await?
+        .unblock_rule(&account_id, &label, &kind, &value)
+        .await
+        .map_err(err)
+}
+
+#[tauri::command]
+pub async fn list_blocked_rules(
+    account_id: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<BlockedRule>, String> {
+    get_or_connect(&state)
+        .await?
+        .list_blocked_rules(&account_id)
         .await
         .map_err(err)
 }

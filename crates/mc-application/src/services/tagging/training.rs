@@ -22,10 +22,12 @@ const PAGE: u32 = 200;
 /// by someone; sooner, the change may simply not have arrived yet.
 const AUTO_SETTLE: chrono::Duration = chrono::Duration::minutes(5);
 
+pub(super) const LABEL_PREFIX: &str = "l:";
+
 /// Label tokens share the existing reversible counters, but are queried
 /// separately from words and never enter automatic classification.
 pub(super) fn label_token(label: &str) -> String {
-    format!("l:{label}")
+    format!("{LABEL_PREFIX}{label}")
 }
 
 pub(super) fn lesson_tokens(source: &TagSource, example: &Example) -> Vec<String> {

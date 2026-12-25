@@ -35,9 +35,9 @@ use tracing::{info, warn};
 
 use mc_domain::{
     AccountId, AutoApplied, BackgroundSpeed, Confidence, DomainEvent, Embedder, EventEnvelope,
-    Flag, GroupId, LabelMode, LabelNamer, LabelSettings, Mailbox, MailboxId, MailboxReadRepository,
-    MailboxType, MessageId, ModelProfile, Scope, TagSource, TaggingStore, TrainingGroup,
-    VectorIndex,
+    Flag, GroupId, LabelMode, LabelNamer, LabelRule, LabelSettings, Mailbox, MailboxId,
+    MailboxReadRepository, MailboxType, MessageId, ModelProfile, Scope, TagSource, TaggingStore,
+    TrainingGroup, VectorIndex,
 };
 
 use crate::bus::{CommandBus, EventSubscriber};
@@ -76,6 +76,24 @@ pub struct Suggestion {
     pub mailbox_id: Option<MailboxId>,
     pub name: String,
     pub confidence: Confidence,
+    /// What speaks for the label; empty when nothing in particular does.
+    pub reasons: Vec<Reason>,
+}
+
+/// Why a label is suggested. It quotes the mail: never log it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reason {
+    /// This sender's mail has had the label.
+    Sender(String),
+    /// This mailing list's mail has had the label.
+    List(String),
+    /// Words of the subject or body that point to the label.
+    Words(Vec<String>),
+    /// `matching` of the `of` most similar messages have the label.
+    Similar { matching: u32, of: u32 },
+    /// A label the message has, often found together with this one. The
+    /// name is for people, `label` for [`LabelRule`].
+    GoesWith { label: String, name: String },
 }
 
 #[derive(Debug, Clone)]
@@ -170,6 +188,11 @@ async fn niced<T: Send + 'static>(
     result
         .await
         .map_err(|_| ApplicationError::Internal("background thread ended unexpectedly".into()))?
+}
+
+/// Whether a rule the user switched off keeps `label` off this message.
+fn is_blocked(rules: &[LabelRule], source: &TagSource, label: &str) -> bool {
+    rules.iter().any(|r| r.label == label && r.matches(source))
 }
 
 pub(crate) fn label_key(name: &str) -> String {
@@ -461,6 +484,7 @@ where
             .into_iter()
             .map(|a| a.label)
             .collect();
+        let blocked = self.store.blocked_rules(scope).await?;
         let scores = self.score(source, scope, &applying).await?;
         let group = self.group_mailboxes(scope).await?;
         let mut plans = Vec::new();
@@ -471,6 +495,7 @@ where
             if score.score < setting.threshold
                 || rejected.contains(&setting.label)
                 || done.contains(&setting.label)
+                || is_blocked(&blocked, source, &setting.label)
             {
                 continue;
             }
@@ -799,20 +824,38 @@ where
         let mut scores = bayes::scores(&stats, &enabled, words, nearest.get(&id));
         bayes::include_consistent_routes(&stats, words, &mut scores);
         bayes::include_pairs(&stats, context, &mut scores);
+        let blocked = self.store.blocked_rules(scope).await?;
         let suggestions = scores
             .into_iter()
             .filter(|s| {
                 !example
                     .as_ref()
                     .is_some_and(|e| e.negatives.contains(&s.label))
+                    && !is_blocked(&blocked, &source, &s.label)
             })
             .filter_map(|s| {
+                let confidence = Confidence::of(s.score)?;
                 let (mailbox_id, name) = name_of(&s.label);
+                let mut reasons = bayes::explain(&stats, &s.label, words);
+                if let Some((matching, of)) = nearest.get(&id).map(|n| n.count(&s.label))
+                    && matching > 0
+                {
+                    reasons.push(Reason::Similar { matching, of });
+                }
+                if let Some((pair, _)) = bayes::strongest_pair(&stats, &s.label, context) {
+                    reasons.extend(pair.strip_prefix(training::LABEL_PREFIX).map(|l| {
+                        Reason::GoesWith {
+                            label: l.to_owned(),
+                            name: name_of(l).1,
+                        }
+                    }));
+                }
                 Some(Suggestion {
-                    confidence: Confidence::of(s.score)?,
+                    confidence,
                     label: s.label,
                     mailbox_id,
                     name,
+                    reasons,
                 })
             })
             .collect();
@@ -840,6 +883,46 @@ where
         let scope = self.store.scope_of(source.account_id).await?;
         self.retrain(&source, scope, Some(&label_key(label)), false)
             .await
+    }
+
+    /// Stop suggesting or applying `rule.label` to mail the rule matches.
+    /// Asked from a message it matches, so a rule that never could is refused.
+    pub async fn block_rule(
+        &self,
+        id: MessageId,
+        rule: &LabelRule,
+    ) -> Result<(), ApplicationError> {
+        let source = self.source(id).await?;
+        if rule.label.is_empty() || rule.value.is_empty() || !rule.matches(&source) {
+            return Err(mc_domain::DomainError::Validation(
+                "the rule does not match the message".into(),
+            )
+            .into());
+        }
+        let scope = self.store.scope_of(source.account_id).await?;
+        Ok(self.store.block_rule(scope, rule).await?)
+    }
+
+    pub async fn unblock_rule(
+        &self,
+        account: AccountId,
+        rule: &LabelRule,
+    ) -> Result<(), ApplicationError> {
+        let scope = self.store.scope_of(account).await?;
+        if self.store.unblock_rule(scope, rule).await? {
+            Ok(())
+        } else {
+            Err(ApplicationError::NotFound("Rule", rule.label.clone()))
+        }
+    }
+
+    /// The rules switched off in the account's training group.
+    pub async fn blocked_rules(
+        &self,
+        account: AccountId,
+    ) -> Result<Vec<LabelRule>, ApplicationError> {
+        let scope = self.store.scope_of(account).await?;
+        Ok(self.store.blocked_rules(scope).await?)
     }
 
     /// Take back a label we applied: off the message, back in the Inbox if we

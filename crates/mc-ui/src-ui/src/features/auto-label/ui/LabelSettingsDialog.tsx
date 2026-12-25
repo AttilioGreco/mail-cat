@@ -3,12 +3,15 @@ import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import { ruleText } from '../model/reasonText';
 import {
+  useBlockedRules,
   useConfirmApply,
   useLabelEvaluation,
   useLabelStatus,
   usePreviewApply,
   useSetLabelSettings,
+  useUnblockRule,
 } from '../model/useAutoLabel';
 import { APPLY_MODES, THRESHOLDS, type ApplyPreview, type LabelMode } from '../model/types';
 
@@ -37,6 +40,9 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
   const save = useSetLabelSettings();
   const previewApply = usePreviewApply();
   const confirm = useConfirmApply();
+  const { data: blocked = [] } = useBlockedRules(accountId, open);
+  const unblock = useUnblockRule();
+  const switchedOff = blocked.filter((rule) => rule.label === status?.label);
 
   const mode = draft?.mode ?? status?.mode ?? 'off';
   const threshold = draft?.threshold ?? status?.threshold ?? 0.9;
@@ -206,6 +212,27 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
               <p className="text-xs text-muted">
                 Servono altri esempi: {status.positives} di {status.minPositives} messaggi con questa etichetta.
               </p>
+            )}
+            {switchedOff.length > 0 && (
+              <Field label="Regole spente">
+                <ul className="space-y-1 text-xs">
+                  {switchedOff.map((rule) => (
+                    <li key={`${rule.kind}:${rule.value}`} className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 break-all">{ruleText(rule)}</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Riattiva ${ruleText(rule)}`}
+                        disabled={unblock.isPending}
+                        onClick={() => unblock.mutate({ accountId, ...rule }, { onError: fail })}
+                      >
+                        Riattiva
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </Field>
             )}
           </div>
         )}

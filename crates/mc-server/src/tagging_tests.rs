@@ -9,14 +9,15 @@ use chrono::Utc;
 use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 
+use mc_application::services::tagging::Reason;
 use mc_application::{
     ApplicationError, Command, CommandBus, CommandResult, EventPublisher, InProcessEventBus,
     TaggingService,
 };
 use mc_domain::{
     AccountId, Address, AggregateType, DomainEvent, EmailAddress, Envelope, EventStore, Flag,
-    GroupId, LabelMode, ListHeaders, MailboxId, MailboxModel, MailboxPath, MailboxType, Membership,
-    MessageId, ProviderType, ReadModelProjector, RemoteId, TaggingStore,
+    GroupId, LabelMode, LabelRule, ListHeaders, MailboxId, MailboxModel, MailboxPath, MailboxType,
+    Membership, MessageId, ProviderType, ReadModelProjector, RemoteId, RuleKind, TaggingStore,
 };
 mod curation;
 mod discovery;
@@ -708,6 +709,71 @@ async fn live_auto_apply_waits_for_the_apply_mode_and_fresh_readable_mail() {
 }
 
 #[tokio::test]
+async fn a_switched_off_rule_keeps_the_label_off_the_mail_it_matches() {
+    let (world, service, commands) = group_with_taught_label().await;
+    service
+        .set_label(world.account, "newsletter", LabelMode::Apply, 0.9)
+        .await
+        .unwrap();
+    let subject = "offerte della settimana nove";
+    let (probe, _) = world.message("news@shop.example", subject, false).await;
+    let suggested = |id| {
+        let service = &service;
+        async move { !service.tags_for(id).await.unwrap().suggestions.is_empty() }
+    };
+    let picks = || async {
+        let account = world.account;
+        let preview = service.preview_apply(account, "newsletter", LabelMode::Apply, 0.9);
+        preview.await.unwrap().to_label
+    };
+    assert!(suggested(probe).await);
+    assert_eq!(picks().await, 1);
+
+    let other = LabelRule::new("newsletter", RuleKind::Sender, "anna@family.example");
+    assert!(service.block_rule(probe, &other).await.is_err());
+    assert!(
+        service
+            .blocked_rules(world.account)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+
+    let rule = LabelRule::new("Newsletter", RuleKind::Sender, "News@Shop.example");
+    service.block_rule(probe, &rule).await.unwrap();
+    assert_eq!(
+        service.blocked_rules(world.account).await.unwrap(),
+        std::slice::from_ref(&rule)
+    );
+    assert!(!suggested(probe).await);
+    assert_eq!(picks().await, 0);
+    // Rebuilding the model does not bring it back.
+    service.assign_account(world.account, None).await.unwrap();
+    service
+        .assign_account(world.account, Some(GroupId::DEFAULT))
+        .await
+        .unwrap();
+    assert!(!suggested(probe).await);
+
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let (_, arrival) = world.message("news@shop.example", subject, false).await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert!(commands.0.lock().unwrap().is_empty());
+
+    service.unblock_rule(world.account, &rule).await.unwrap();
+    assert!(service.unblock_rule(world.account, &rule).await.is_err());
+    assert!(suggested(probe).await);
+    let (_, arrival) = world.message("news@shop.example", subject, false).await;
+    bus.publish(arrival);
+    commands_after_apply(&commands, 1).await;
+    shutdown.cancel();
+}
+
+#[tokio::test]
 async fn mail_from_before_the_account_was_added_is_only_suggested() {
     let (world, service, commands) = group_with_taught_label().await;
     let (account, inbox) = world
@@ -916,6 +982,14 @@ async fn recurring_pairs_suggest_a_missing_label_but_never_override_a_rejection(
     let tags = service.tags_for(probe).await.unwrap();
     assert_eq!(tags.suggestions.len(), 1);
     assert_eq!(tags.suggestions[0].label, "newsletter");
+    let Some(Reason::GoesWith { label, .. }) = tags.suggestions[0].reasons.last() else {
+        panic!("no pair among the reasons");
+    };
+    let rule = LabelRule::new("newsletter", RuleKind::GoesWith, label);
+    service.block_rule(probe, &rule).await.unwrap();
+    let blocked = service.tags_for(probe).await.unwrap();
+    assert!(blocked.suggestions.is_empty());
+    service.unblock_rule(world.account, &rule).await.unwrap();
     // A label applied on our initiative must not trigger another suggestion.
     use mc_domain::{AutoApplied, TaggingStore};
     let store = SqliteTaggingStore::new(world.db.clone());
@@ -1051,4 +1125,135 @@ async fn chronological_eval_uses_confirmed_labels_without_teaching_the_live_mode
         0
     );
     assert!(store.example(accepted.message_id).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn suggestions_say_why() {
+    let world = World::open().await;
+    let service = Service::new(
+        SqliteTaggingStore::new(world.db.clone()),
+        world.repo.clone(),
+        Arc::new(Recording::default()),
+    );
+    for i in 0..8 {
+        world
+            .message(
+                "news@shop.example",
+                &format!("offerte della settimana {i}"),
+                true,
+            )
+            .await;
+        world
+            .message("anna@family.example", &format!("cena domenica {i}"), false)
+            .await;
+    }
+    service.assign_account(world.account, None).await.unwrap();
+    service
+        .assign_account(world.account, Some(GroupId::DEFAULT))
+        .await
+        .unwrap();
+    service
+        .set_label(world.account, "newsletter", LabelMode::Suggest, 0.9)
+        .await
+        .unwrap();
+    let reasons_of = |id| {
+        let service = &service;
+        async move {
+            let mut tags = service.tags_for(id).await.unwrap();
+            assert_eq!(tags.suggestions.len(), 1);
+            tags.suggestions.remove(0).reasons
+        }
+    };
+
+    let (probe, _) = world
+        .message("news@shop.example", "offerte speciali", false)
+        .await;
+    assert_eq!(
+        reasons_of(probe).await,
+        [
+            Reason::Sender("news@shop.example".into()),
+            Reason::Words(vec!["offerte".into()]),
+        ]
+    );
+
+    // A sender never seen under the label is not a reason, nor a new word.
+    let (probe, _) = world
+        .message(
+            "promo@other.example",
+            "offerte della settimana speciali",
+            false,
+        )
+        .await;
+    assert_eq!(
+        reasons_of(probe).await,
+        [Reason::Words(vec![
+            "della".into(),
+            "offerte".into(),
+            "settimana".into()
+        ])]
+    );
+}
+
+#[tokio::test]
+async fn rules_are_switched_off_and_on_over_grpc() {
+    use mc_interfaces::grpc::proto::{self as pb, tagging_service_server::TaggingService as _};
+    use mc_interfaces::grpc::services::TaggingServiceImpl;
+    use tonic::{Code, Request};
+
+    let (world, service, _) = group_with_taught_label().await;
+    let (probe, _) = world
+        .message("news@shop.example", "offerte della settimana", false)
+        .await;
+    let api = TaggingServiceImpl::new(service);
+    let (message, account) = (probe.to_string(), world.account.to_string());
+    let block = |message_id: &str, kind: &str, value: &str| {
+        api.block_rule(Request::new(pb::BlockRuleRequest {
+            message_id: message_id.into(),
+            label: "newsletter".into(),
+            kind: kind.into(),
+            value: value.into(),
+        }))
+    };
+    let unblock = |account_id: &str, kind: &str| {
+        api.unblock_rule(Request::new(pb::UnblockRuleRequest {
+            account_id: account_id.into(),
+            label: "newsletter".into(),
+            kind: kind.into(),
+            value: "news@shop.example".into(),
+        }))
+    };
+    let list = |account_id: &str| {
+        api.list_blocked_rules(Request::new(pb::ListBlockedRulesRequest {
+            account_id: account_id.into(),
+        }))
+    };
+
+    let sender = "news@shop.example";
+    for refused in [
+        block(&message, "subject", sender).await,
+        block("nope", "sender", sender).await,
+        block(&message, "sender", "anna@family.example").await,
+    ] {
+        assert_eq!(refused.unwrap_err().code(), Code::InvalidArgument);
+    }
+    let refused = unblock("nope", "sender").await.unwrap_err();
+    assert_eq!(refused.code(), Code::InvalidArgument);
+    let refused = unblock(&account, "subject").await.unwrap_err();
+    assert_eq!(refused.code(), Code::InvalidArgument);
+    let refused = list("nope").await.unwrap_err();
+    assert_eq!(refused.code(), Code::InvalidArgument);
+
+    block(&message, "sender", sender).await.unwrap();
+    assert_eq!(
+        list(&account).await.unwrap().into_inner().rules,
+        [pb::BlockedRule {
+            label: "newsletter".into(),
+            kind: "sender".into(),
+            value: sender.into(),
+        }]
+    );
+    unblock(&account, "sender").await.unwrap();
+    assert!(list(&account).await.unwrap().into_inner().rules.is_empty());
+    let gone = unblock(&account, "sender").await.unwrap_err();
+    assert_eq!(gone.code(), Code::NotFound);
 }

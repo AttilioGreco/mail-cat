@@ -367,6 +367,14 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     // 17: per-label blending of words and semantic neighbours.
     "ALTER TABLE tag_settings ADD COLUMN knn_percent INTEGER NOT NULL DEFAULT 40
         CHECK (knn_percent IN (20, 40, 60));",
+    // 18: associations the user switched off for a label.
+    "CREATE TABLE tag_blocked_rules (
+        scope TEXT NOT NULL,
+        label TEXT NOT NULL,
+        kind  TEXT NOT NULL,
+        value TEXT NOT NULL,
+        PRIMARY KEY (scope, label, kind, value)
+    ) WITHOUT ROWID;",
 ];
 
 /// Idle read connections kept for reuse (spec §1: pool of 4). Each holds its

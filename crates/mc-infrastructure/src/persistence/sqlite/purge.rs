@@ -79,11 +79,13 @@ impl SqliteRepository {
                 exec(&tx, "DELETE FROM tag_examples WHERE account_id = ?1", [id])?;
                 delete_scope_rows(&tx, &scope.key())?;
                 if matches!(scope, Scope::Alone(_)) {
-                    exec(
-                        &tx,
-                        "DELETE FROM tag_settings WHERE scope = ?1",
-                        [scope.key()],
-                    )?;
+                    for table in ["tag_settings", "tag_blocked_rules"] {
+                        exec(
+                            &tx,
+                            &format!("DELETE FROM {table} WHERE scope = ?1"),
+                            [scope.key()],
+                        )?;
+                    }
                 }
                 // Bodies and memberships follow their message by cascade.
                 for table in [

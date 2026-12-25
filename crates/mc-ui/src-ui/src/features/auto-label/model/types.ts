@@ -23,6 +23,24 @@ export interface TagSuggestion {
   mailboxId: string;
   name: string;
   confidence: 'high' | 'medium';
+  /** Absent from servers that do not explain. */
+  reasons?: SuggestionReason[];
+}
+
+export interface SuggestionReason {
+  kind: 'sender' | 'list' | 'words' | 'similar' | 'goes_with';
+  values: string[];
+  /** `similar`: how many of the `of` closest messages have the label. */
+  matching: number;
+  of: number;
+}
+
+/** A rule switched off: mail it matches no longer gets `label`. */
+export interface BlockedRule {
+  label: string;
+  kind: 'sender' | 'list' | 'goes_with';
+  /** The address, the List-Id or the other label's key. */
+  value: string;
 }
 
 export interface AutoLabel {

@@ -1,9 +1,9 @@
 use chrono::Utc;
 use mc_domain::{
     AccountId, Address, AggregateType, BackgroundSpeed, DomainEvent, EmailAddress, Envelope,
-    EventStore, Flag, GroupId, LabelMode, LabelSettings, Lesson, ListHeaders, MailboxId,
+    EventStore, Flag, GroupId, LabelMode, LabelRule, LabelSettings, Lesson, ListHeaders, MailboxId,
     MailboxModel, MailboxPath, MailboxType, Membership, MessageId, ProviderType,
-    ReadModelProjector, RemoteId, Scope, SourceFilter, TaggingStore,
+    ReadModelProjector, RemoteId, RuleKind, Scope, SourceFilter, TaggingStore,
 };
 
 use super::*;
@@ -464,6 +464,49 @@ async fn settings_and_auto_records_round_trip() {
     );
     assert!(f.store.take_auto(message, "newsletter").await.unwrap());
     assert!(!f.store.take_auto(message, "newsletter").await.unwrap());
+}
+
+#[tokio::test]
+async fn switched_off_rules_follow_their_labels_and_go_with_their_group() {
+    let f = open();
+    let group = f.store.create_group("work").await.unwrap();
+    let scope = Scope::Group(group.id);
+    let elsewhere = Scope::Group(GroupId::DEFAULT);
+    let sender = |label| LabelRule::new(label, RuleKind::Sender, "a@x.example");
+    let pair = |label, with| LabelRule::new(label, RuleKind::GoesWith, with);
+    // An address that reads like a label must not be renamed with it.
+    let lookalike = LabelRule::new("other", RuleKind::Sender, "news");
+    for rule in [
+        sender("news"),
+        sender("offers"),
+        pair("other", "news"),
+        lookalike.clone(),
+    ] {
+        f.store.block_rule(scope, &rule).await.unwrap();
+        f.store.block_rule(scope, &rule).await.unwrap();
+    }
+    f.store
+        .block_rule(elsewhere, &sender("news"))
+        .await
+        .unwrap();
+
+    // `offers` already has the same rule: the two become one.
+    let into = Some("offers");
+    f.store.move_label_rows(scope, "news", into).await.unwrap();
+    assert_eq!(
+        f.store.blocked_rules(scope).await.unwrap(),
+        [sender("offers"), pair("other", "offers"), lookalike.clone()]
+    );
+    f.store
+        .move_label_rows(scope, "offers", None)
+        .await
+        .unwrap();
+    assert_eq!(f.store.blocked_rules(scope).await.unwrap(), [lookalike]);
+
+    f.store.delete_group(group.id).await.unwrap();
+    assert!(f.store.blocked_rules(scope).await.unwrap().is_empty());
+    let kept = f.store.blocked_rules(elsewhere).await.unwrap();
+    assert_eq!(kept, [sender("news")]);
 }
 
 #[tokio::test]

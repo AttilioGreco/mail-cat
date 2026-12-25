@@ -167,7 +167,7 @@ export function MessageViewer({ envelope, mailboxId }: MessageViewerProps) {
             viewedId={selectedMailboxId}
           />
         )}
-        <MessageTags messageId={envelope.uid} />
+        <MessageTags messageId={envelope.uid} accountId={accountId} />
       </div>
 
       <div className="flex-1 overflow-y-auto px-6 py-5">

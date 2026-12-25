@@ -6,7 +6,7 @@ use mc_domain::{
 
 use super::placement::{GroupMailboxes, Home, Placement};
 use super::retro::Plan;
-use super::{bayes, eval, features, label_key, label_mailbox};
+use super::{Reason, bayes, eval, features, label_key, label_mailbox};
 
 pub(super) fn source(from: &str, subject: &str, labels: &[&str]) -> TagSource {
     TagSource {
@@ -534,6 +534,20 @@ mod neighbours {
     }
 
     #[test]
+    fn counts_the_close_neighbours_carrying_the_label() {
+        let v = [1.0, 0.0];
+        let (pool, index) = pool_of([
+            item(&v, &["newsletter"], &[]),
+            item(&v, &["lavoro"], &[]),
+            item(&v, &[], &[]),
+            item(&[0.0, 1.0], &["newsletter"], &[]),
+        ]);
+        let near = pool.nearest(&index, "m", &unit(&v), MessageId::new());
+        assert_eq!(near.count("newsletter"), (1, 3));
+        assert_eq!(near.count("nothing"), (0, 3));
+    }
+
+    #[test]
     fn nothing_close_says_nothing() {
         let (pool, index) = pool_of([item(&[1.0, 0.0], &["newsletter"], &[])]);
         assert_eq!(
@@ -723,4 +737,90 @@ fn inconsistent_sender_never_creates_a_shortcut_for_the_domain() {
     teach(&mut stats, &s, &[], 0.3);
     bayes::include_consistent_routes(&stats, &features::prediction_tokens(&s), &mut scores);
     assert_eq!(scores[0].score, 0.1);
+}
+
+#[test]
+fn explains_a_label_by_list_sender_and_words() {
+    let mut stats = trained();
+    let mut s = source("news@shop.example", "offerte della settimana", &[]);
+    s.list_headers.list_id = Some("Deals.shop.example".into());
+    s.labels = vec!["newsletter".into()];
+    for _ in 0..3 {
+        teach(&mut stats, &s, &[], 1.0);
+    }
+    s.body = Some("offerte irripetibile".into());
+    let reasons = bayes::explain(&stats, "newsletter", &features::prediction_tokens(&s));
+    assert_eq!(
+        reasons[..2],
+        [
+            Reason::List("deals.shop.example".into()),
+            Reason::Sender("news@shop.example".into()),
+        ]
+    );
+    let Reason::Words(words) = &reasons[2] else {
+        panic!("{reasons:?}");
+    };
+    assert_eq!(words.len(), 3);
+    assert!(
+        words
+            .iter()
+            .all(|w| ["offerte", "della", "settimana"].contains(&w.as_str())),
+        "{words:?}"
+    );
+
+    // Nothing of this sender's mail, or of an unknown label, speaks for it.
+    let other = source("anna@family.example", "cena domenica", &[]);
+    let tokens = features::prediction_tokens(&other);
+    assert_eq!(bayes::explain(&stats, "newsletter", &tokens), []);
+    assert_eq!(bayes::explain(&stats, "nothing", &tokens), []);
+}
+
+#[test]
+fn a_body_word_seen_once_is_not_a_reason() {
+    let mut stats = trained();
+    let mut s = source("new@example.org", "", &["newsletter"]);
+    s.body = Some("irripetibile".into());
+    teach(&mut stats, &s, &[], 1.0);
+    let tokens = ["b:irripetibile".to_string()];
+    assert_eq!(bayes::explain(&stats, "newsletter", &tokens), []);
+    teach(&mut stats, &s, &[], 1.0);
+    assert_eq!(
+        bayes::explain(&stats, "newsletter", &tokens),
+        [Reason::Words(vec!["irripetibile".into()])]
+    );
+}
+
+#[test]
+fn names_the_label_it_is_most_often_found_with() {
+    let mut stats = trained();
+    for i in 0..10 {
+        let mut labels = vec!["acquisti", "ordini"];
+        if i < 6 {
+            labels.push("spese");
+        }
+        let s = source("shop@example.org", "", &labels);
+        let mut tokens = features::tokens(&s, true);
+        tokens.extend(["l:ordini".to_string()]);
+        if i < 6 {
+            tokens.push("l:spese".into());
+        }
+        bayes::learn(
+            &mut stats,
+            &Lesson {
+                tokens: &tokens,
+                positives: &s.labels,
+                negatives: &[],
+                weight: 1.0,
+            },
+        );
+    }
+    let context = ["l:lavoro".to_string(), "l:spese".into(), "l:ordini".into()];
+    assert_eq!(
+        bayes::strongest_pair(&stats, "acquisti", &context).map(|p| p.0),
+        Some("l:ordini")
+    );
+    assert_eq!(
+        bayes::strongest_pair(&stats, "acquisti", &context[..1]),
+        None
+    );
 }

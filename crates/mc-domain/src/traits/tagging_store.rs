@@ -9,8 +9,8 @@ use crate::model::account::AccountId;
 use crate::model::discovery::{DiscoveryPoint, Proposal, ProposalId, ProposalStatus};
 use crate::model::embedding::ModelProfile;
 use crate::model::tagging::{
-    AutoApplied, BackgroundSpeed, Example, GroupId, LabelExamples, LabelSettings, LabelledExample,
-    Lesson, ModelStats, Scope, SourceFilter, TagSource, TrainingGroup,
+    AutoApplied, BackgroundSpeed, Example, GroupId, LabelExamples, LabelRule, LabelSettings,
+    LabelledExample, Lesson, ModelStats, Scope, SourceFilter, TagSource, TrainingGroup,
 };
 use crate::value_objects::message_id::MessageId;
 
@@ -48,6 +48,12 @@ pub trait TaggingStore: Send + Sync {
         color: Option<&str>,
     ) -> Result<(), DomainError>;
 
+    // ── Rules the user switched off ──
+    async fn blocked_rules(&self, scope: Scope) -> Result<Vec<LabelRule>, DomainError>;
+    async fn block_rule(&self, scope: Scope, rule: &LabelRule) -> Result<(), DomainError>;
+    /// `true` when it was switched off.
+    async fn unblock_rule(&self, scope: Scope, rule: &LabelRule) -> Result<bool, DomainError>;
+
     // ── Counts ──
     /// Counts for `tokens` of every label of the scope.
     async fn stats(&self, scope: Scope, tokens: &[String]) -> Result<ModelStats, DomainError>;
@@ -64,7 +70,8 @@ pub trait TaggingStore: Send + Sync {
     async fn positives(&self, scope: Scope) -> Result<Vec<(String, u32)>, DomainError>;
     /// A label of the scope was renamed to `into`, or deleted (`None`): its
     /// settings follow (`into`'s own win), its counts are dropped (they are
-    /// taught again from the mail), and the rejections that name it follow.
+    /// taught again from the mail), and the rejections and switched-off rules
+    /// that name it follow.
     async fn move_label_rows(
         &self,
         scope: Scope,

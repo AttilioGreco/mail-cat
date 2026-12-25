@@ -5,6 +5,7 @@
 
 use mc_domain::{LabelStats, Lesson, ModelStats, Score};
 
+use super::Reason;
 use super::knn::Nearest;
 
 /// Pseudo-documents pulling a token's rate towards the label's base rate.
@@ -14,6 +15,8 @@ const SHRINK: f64 = 2.0;
 /// overconfident on long mail.
 const MAX_EVIDENCE: f64 = 3.0;
 const TOP_TOKENS: usize = 15;
+/// Most words quoted to the user as a reason.
+const REASON_WORDS: usize = 3;
 
 /// What each signal says about a (message, label). `knn` is `None` while the
 /// message has no embedding, or nothing is close to it.
@@ -75,25 +78,42 @@ fn sigmoid(x: f64) -> f64 {
     1.0 / (1.0 + (-x).exp())
 }
 
-/// How strongly the tokens say the message belongs under `label`; `None`
-/// while the label has no positive example.
-pub fn bayes_score(stats: &ModelStats, label: &str, tokens: &[String]) -> Option<f64> {
-    let counts: &LabelStats = stats.labels.get(label).filter(|c| c.positive_docs >= 1.0)?;
+/// What the word model knows of one label.
+struct LabelModel<'a> {
+    counts: &'a LabelStats,
+    negative_docs: f64,
+    base: f64,
+}
+
+/// `None` while the label has no positive example.
+fn label_model<'a>(stats: &'a ModelStats, label: &str) -> Option<LabelModel<'a>> {
+    let counts = stats.labels.get(label).filter(|c| c.positive_docs >= 1.0)?;
     let negative_docs = (stats.documents - counts.positive_docs + counts.negative_docs).max(0.0);
     // Clamped away from 0 and 1 so the logits below are finite.
     let base =
         (counts.positive_docs / (counts.positive_docs + negative_docs)).clamp(1e-4, 1.0 - 1e-4);
-    let prior = logit(base);
+    Some(LabelModel {
+        counts,
+        negative_docs,
+        base,
+    })
+}
 
-    // A dominant label can have a prior near 1 during cold start. A shared
-    // domain or bulk flag alone cannot justify filing an unfamiliar message.
-    let mut matched = false;
-    let mut evidence: Vec<f64> = tokens
+/// The evidence of each token that counts for or against the label,
+/// strongest first; the score adds up the first `TOP_TOKENS`.
+fn evidence<'t>(
+    stats: &ModelStats,
+    model: &LabelModel<'_>,
+    tokens: &'t [String],
+) -> Vec<(&'t str, f64)> {
+    let base = model.base;
+    let prior = logit(base);
+    let mut evidence: Vec<(&str, f64)> = tokens
         .iter()
         .filter_map(|token| {
             let corpus = *stats.corpus.get(token)?;
             let (positive, explicit_negative) =
-                counts.tokens.get(token).copied().unwrap_or_default();
+                model.counts.tokens.get(token).copied().unwrap_or_default();
             let negative = (corpus - positive).max(0.0) + explicit_negative;
             let rate = (positive + SHRINK * base) / (positive + negative + SHRINK);
             let e = logit(rate.clamp(1e-4, 1.0 - 1e-4)) - prior;
@@ -103,18 +123,35 @@ pub fn bayes_score(stats: &ModelStats, label: &str, tokens: &[String]) -> Option
             if e > 0.0 && positive < 2.0 && token.starts_with("b:") {
                 return None;
             }
-            if positive >= 1.0
-                && (exact_route(token)
-                    || token.starts_with("s:")
-                    || (token.starts_with("b:") && positive >= 2.0))
-            {
-                matched = true;
-            }
-            Some(e.clamp(-MAX_EVIDENCE, MAX_EVIDENCE))
+            Some((token.as_str(), e.clamp(-MAX_EVIDENCE, MAX_EVIDENCE)))
         })
         .collect();
-    evidence.sort_by(|a, b| b.abs().total_cmp(&a.abs()));
-    let score = sigmoid(prior + evidence.iter().take(TOP_TOKENS).sum::<f64>());
+    evidence.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+    evidence
+}
+
+/// How strongly the tokens say the message belongs under `label`; `None`
+/// while the label has no positive example.
+pub fn bayes_score(stats: &ModelStats, label: &str, tokens: &[String]) -> Option<f64> {
+    let model = label_model(stats, label)?;
+    let LabelModel {
+        counts,
+        negative_docs,
+        base,
+    } = model;
+    let prior = logit(base);
+
+    // A dominant label can have a prior near 1 during cold start. A shared
+    // domain or bulk flag alone cannot justify filing an unfamiliar message.
+    let evidence = evidence(stats, &model, tokens);
+    let matched = evidence.iter().any(|&(token, _)| {
+        let positive = counts.tokens.get(token).map_or(0.0, |c| c.0);
+        positive >= 1.0
+            && (exact_route(token)
+                || token.starts_with("s:")
+                || (token.starts_with("b:") && positive >= 2.0))
+    });
+    let score = sigmoid(prior + evidence.iter().take(TOP_TOKENS).map(|e| e.1).sum::<f64>());
     // With no counterexamples the prior is artificially near one. In a
     // mixed history retain the learned prior for the calibrated vector blend,
     // but broad headers alone should never promote it to high confidence.
@@ -127,6 +164,41 @@ pub fn bayes_score(stats: &ModelStats, label: &str, tokens: &[String]) -> Option
             .min(base)
             .min(mc_domain::Confidence::HIGH_FROM.next_down())
     })
+}
+
+/// What in the tokens speaks for `label`: the List-ID and sender that carried
+/// it before, then the words weighing most in the score.
+pub(super) fn explain(stats: &ModelStats, label: &str, tokens: &[String]) -> Vec<Reason> {
+    let Some(model) = label_model(stats, label) else {
+        return Vec::new();
+    };
+    let evidence = evidence(stats, &model, tokens);
+    let route = |prefix: &str| {
+        evidence.iter().find_map(|&(token, e)| {
+            let id = token.strip_prefix(prefix).filter(|_| exact_route(token))?;
+            let positive = model.counts.tokens.get(token).map_or(0.0, |c| c.0);
+            (e > 0.0 && positive >= 1.0).then(|| id.to_string())
+        })
+    };
+    let mut reasons = Vec::new();
+    reasons.extend(route("h:list:").map(Reason::List));
+    reasons.extend(route("f:").map(Reason::Sender));
+    let mut words: Vec<String> = Vec::new();
+    for &(token, e) in evidence.iter().take(TOP_TOKENS) {
+        let word = token
+            .strip_prefix("s:")
+            .or_else(|| token.strip_prefix("b:"));
+        if let Some(word) = word.filter(|_| e > 0.0)
+            && words.len() < REASON_WORDS
+            && !words.iter().any(|w| w == word)
+        {
+            words.push(word.to_string());
+        }
+    }
+    if !words.is_empty() {
+        reasons.push(Reason::Words(words));
+    }
+    reasons
 }
 
 /// The confidence that the message belongs under `label`.
@@ -208,6 +280,30 @@ pub(super) fn include_consistent_routes(
     scores.sort_by(|a, b| b.score.total_cmp(&a.score));
 }
 
+/// The label in `context` most often found with `label`, if the two go
+/// together more than the label occurs anyway, and how strongly.
+pub(super) fn strongest_pair<'c>(
+    stats: &ModelStats,
+    label: &str,
+    context: &'c [String],
+) -> Option<(&'c str, f64)> {
+    let counts = stats.labels.get(label).filter(|_| stats.documents > 0.0)?;
+    let base = counts.positive_docs / stats.documents;
+    context
+        .iter()
+        .filter_map(|token| {
+            let &(together, rejected) = counts.tokens.get(token)?;
+            if together < f64::from(mc_domain::LabelSettings::MIN_POSITIVES) {
+                return None;
+            }
+            // Two virtual misses temper small samples. Explicit rejections
+            // carry extra weight, just as in the word model.
+            let paired = together / (stats.corpus[token] + rejected + SHRINK);
+            (paired > base).then_some((token.as_str(), paired))
+        })
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+}
+
 /// A recurring pair can independently suggest a missing label. Take only the
 /// strongest association: related labels are not independent votes.
 pub(super) fn include_pairs(stats: &ModelStats, context: &[String], scores: &mut [Score]) {
@@ -215,21 +311,8 @@ pub(super) fn include_pairs(stats: &ModelStats, context: &[String], scores: &mut
         return;
     }
     for score in scores.iter_mut() {
-        let counts = &stats.labels[&score.label];
-        let base = counts.positive_docs / stats.documents;
-        for token in context {
-            let Some(&(together, rejected)) = counts.tokens.get(token) else {
-                continue;
-            };
-            if together < f64::from(mc_domain::LabelSettings::MIN_POSITIVES) {
-                continue;
-            }
-            // Two virtual misses temper small samples. Explicit rejections
-            // carry extra weight, just as in the word model.
-            let paired = together / (stats.corpus[token] + rejected + SHRINK);
-            if paired > base {
-                score.score = score.score.max(paired);
-            }
+        if let Some((_, paired)) = strongest_pair(stats, &score.label, context) {
+            score.score = score.score.max(paired);
         }
     }
     scores.sort_by(|a, b| b.score.total_cmp(&a.score));

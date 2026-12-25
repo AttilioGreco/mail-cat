@@ -16,7 +16,7 @@ use mc_domain::{
 
 use super::placement::{GroupMailboxes, Placement};
 use super::stats::ApplyKind;
-use super::{TaggingService, bayes, display_name, features, label_key};
+use super::{TaggingService, bayes, display_name, features, is_blocked, label_key};
 use crate::bus::CommandBus;
 use crate::error::ApplicationError;
 
@@ -199,13 +199,17 @@ where
             let ids: Vec<MessageId> = candidates.iter().map(|(s, _)| s.id).collect();
             let nearest = self.nearest(scope, &ids).await?;
             let rejections = self.store.rejections(&ids).await?;
+            let blocked = self.store.blocked_rules(scope).await?;
             for (source, tokens) in candidates {
                 let Some(score) =
                     bayes::score(&stats, label, &tokens, nearest.get(&source.id), knn_percent)
                 else {
                     return Ok(plan);
                 };
-                if score < threshold || rejected(&rejections, source.id, label) {
+                if score < threshold
+                    || rejected(&rejections, source.id, label)
+                    || is_blocked(&blocked, source, label)
+                {
                     continue;
                 }
                 plan.consider(source, score, threshold, mode, &group, label);
@@ -460,6 +464,7 @@ where
             let ids: Vec<MessageId> = candidates.iter().map(|(s, _)| s.id).collect();
             let nearest = self.nearest(scope, &ids).await?;
             let rejections = self.store.rejections(&ids).await?;
+            let blocked = self.store.blocked_rules(scope).await?;
             for (source, tokens) in candidates {
                 for ((label, set, _), plan) in labels.iter().zip(&mut plans) {
                     let Some(score) = bayes::score(
@@ -474,6 +479,7 @@ where
                     if score < set.threshold
                         || source.labels.contains(label)
                         || rejected(&rejections, source.id, label)
+                        || is_blocked(&blocked, source, label)
                     {
                         continue;
                     }

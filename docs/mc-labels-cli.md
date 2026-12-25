@@ -36,6 +36,8 @@ group.
 | `mc labels mode <label> <off\|suggest\|apply\|apply_archive> [--threshold T\|--calibrate] [--account A] [--existing] [--yes]` | Set a label's mode |
 | `mc labels assign-matching <label> [--from ADDR\|DOMAIN]... [--list-id ID]... [--account A] [--archive] [--yes]` | Put a label on all the mail from some senders, domains or lists |
 | `mc labels apply-all [--label L]... [--account A] [--yes]` | Label the existing mail the classifier is sure of, for many labels at once |
+| `mc labels rules <account>` | The suggestion rules switched off in the account's group |
+| `mc labels rules on <account> <label> <sender\|list\|goes_with> <value>` | Switch a rule back on |
 
 Notes:
 
@@ -63,6 +65,15 @@ Notes:
   Without `--existing` an apply mode affects new mail only. A label needs 5
   examples before it can leave `off`; `--threshold` is 0.5 to 1.0. `--account`
   is needed only when several training groups have the label.
+
+## Switched-off rules
+
+The app shows why a label is suggested and can switch off the rule behind a
+reason: mail from that sender (`sender`), from that mailing list (`list`) or
+having that other label (`goes_with`) no longer gets the label suggested or
+applied by itself, anywhere in the training group. Switching a rule off needs a
+message it matches, so it is done in the app (gRPC: `BlockRule`). The CLI
+lists them (`ListBlockedRules`) and switches them back on (`UnblockRule`).
 
 ## Evaluating the classifier
 
@@ -198,6 +209,9 @@ is not downloaded). The proposal's own samples come first.
 `proposals accept` / `assign` -> `{"id", "status": "accepted", "queued": N}`;
 `reject` -> `{"id", "status": "rejected", "queued": null}`.
 
+`labels rules` -> array of `{"label", "kind", "value"}`; `labels rules on` ->
+the rule switched back on, same fields.
+
 `labels list` -> array of
 `{"scope", "group", "accountIds": [], "labels": [{"name", "label", "mode",
 "threshold", "knnPercent", "positives", "minPositives"}]}`. `name` is the label as the group
@@ -266,7 +280,7 @@ its scope), `labels show` (header, `accounts[N]` and `samples[N]`), `labels
 stats` (fields plus `retrains` and `applying` tables), the `plan` / `undo`
 summaries, `rename` / `delete` (header fields plus `accounts` and `mailboxes` tables),
 `assign-matching` (header fields plus `accounts` and `sample` tables) and `apply-all`
-(header fields plus a `labels` table).
+(header fields plus a `labels` table) and `rules` (table `rules`).
 
 ## Hierarchy
 

@@ -57,6 +57,27 @@ pub struct TagSuggestion {
     pub mailbox_id: String,
     pub name: String,
     pub confidence: String,
+    pub reasons: Vec<SuggestionReason>,
+}
+
+/// Why a label is suggested. `kind`: `sender`, `list`, `words`, `similar`
+/// (`matching` of `of` messages) or `goes_with`.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SuggestionReason {
+    pub kind: String,
+    pub values: Vec<String>,
+    pub matching: u32,
+    pub of: u32,
+}
+
+/// A rule the user switched off. `kind`: `sender`, `list` or `goes_with`.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockedRule {
+    pub label: String,
+    pub kind: String,
+    pub value: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -440,6 +461,16 @@ impl MailCatClient {
                     mailbox_id: s.mailbox_id,
                     name: s.name,
                     confidence: s.confidence,
+                    reasons: s
+                        .reasons
+                        .into_iter()
+                        .map(|r| SuggestionReason {
+                            kind: r.kind,
+                            values: r.values,
+                            matching: r.matching,
+                            of: r.of,
+                        })
+                        .collect(),
                 })
                 .collect(),
             auto: resp
@@ -475,6 +506,64 @@ impl MailCatClient {
             .undo_auto_label(suggestion_ref(message_id, label))
             .await?;
         Ok(())
+    }
+
+    /// Stop suggesting or applying `label` to mail the rule matches. The
+    /// message must match it.
+    pub async fn block_rule(
+        &self,
+        message_id: &str,
+        label: &str,
+        kind: &str,
+        value: &str,
+    ) -> Result<()> {
+        self.tagging()
+            .block_rule(pb::BlockRuleRequest {
+                message_id: message_id.into(),
+                label: label.into(),
+                kind: kind.into(),
+                value: value.into(),
+            })
+            .await?;
+        Ok(())
+    }
+
+    pub async fn unblock_rule(
+        &self,
+        account_id: &str,
+        label: &str,
+        kind: &str,
+        value: &str,
+    ) -> Result<()> {
+        self.tagging()
+            .unblock_rule(pb::UnblockRuleRequest {
+                account_id: account_id.into(),
+                label: label.into(),
+                kind: kind.into(),
+                value: value.into(),
+            })
+            .await?;
+        Ok(())
+    }
+
+    /// The rules switched off in the account's training group.
+    pub async fn list_blocked_rules(&self, account_id: &str) -> Result<Vec<BlockedRule>> {
+        let resp = self
+            .tagging()
+            .list_blocked_rules(pb::ListBlockedRulesRequest {
+                account_id: account_id.into(),
+            })
+            .await?;
+        Ok(resp
+            .into_inner()
+            .rules
+            .into_iter()
+            .map(|r| BlockedRule {
+                label: r.label,
+                kind: r.kind,
+                value: r.value,
+            })
+            .collect())
     }
 
     pub async fn preview_apply(

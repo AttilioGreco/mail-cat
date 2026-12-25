@@ -425,7 +425,7 @@ function ExpandedMessage({
         </div>
       )}
       <div className="ml-11">
-        <MessageTags messageId={message.id} />
+        <MessageTags messageId={message.id} accountId={selectedAccountId} />
       </div>
 
       {/* Email body */}

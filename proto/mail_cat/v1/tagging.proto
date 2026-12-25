@@ -24,6 +24,13 @@ service TaggingService {
   rpc AcceptSuggestion(SuggestionRef) returns (TaggingAck);
   rpc RejectSuggestion(SuggestionRef) returns (TaggingAck);
   rpc UndoAutoLabel(SuggestionRef) returns (TaggingAck);
+  // Switches off a rule that speaks for a label: mail it matches no longer
+  // gets the label suggested or applied, anywhere in the training group. The
+  // message must match the rule.
+  rpc BlockRule(BlockRuleRequest) returns (TaggingAck);
+  rpc UnblockRule(UnblockRuleRequest) returns (TaggingAck);
+  // The rules switched off in the account's training group.
+  rpc ListBlockedRules(ListBlockedRulesRequest) returns (ListBlockedRulesResponse);
 
   rpc PreviewApply(ApplyRequest) returns (ApplyPreview);
   // Saves the mode and labels existing mail in the background.
@@ -536,6 +543,21 @@ message TagSuggestion {
   string mailbox_id = 2;  // empty: a keyword, or no such mailbox yet
   string name = 3;
   string confidence = 4;
+  // What speaks for the label, most telling first; may be empty.
+  repeated SuggestionReason reasons = 5;
+}
+
+// Why a label is suggested. It quotes the mail. By kind:
+//   "sender":    values = [sender address]
+//   "list":      values = [List-Id]
+//   "words":     values = up to three words of the subject or body
+//   "similar":   matching of the `of` most similar messages have the label
+//   "goes_with": values = [name, label] of a label the message has
+message SuggestionReason {
+  string kind = 1;
+  repeated string values = 2;
+  uint32 matching = 3;
+  uint32 of = 4;
 }
 
 message AutoLabel {
@@ -557,6 +579,28 @@ message SuggestionRef {
 }
 
 message TaggingAck {}
+
+// kind: "sender" (value: the address), "list" (the List-Id) or "goes_with"
+// (the key of a label the message has, values[1] of the reason).
+message BlockRuleRequest {
+  string message_id = 1;
+  string label = 2;
+  string kind = 3;
+  string value = 4;
+}
+message UnblockRuleRequest {
+  string account_id = 1;
+  string label = 2;
+  string kind = 3;
+  string value = 4;
+}
+message ListBlockedRulesRequest { string account_id = 1; }
+message BlockedRule {
+  string label = 1;
+  string kind = 2;
+  string value = 3;
+}
+message ListBlockedRulesResponse { repeated BlockedRule rules = 1; }
 
 message ApplyRequest {
   string account_id = 1;

@@ -4,6 +4,7 @@ import type {
   ApplyAllReport,
   ApplyPreview,
   BackgroundStats,
+  BlockedRule,
   EmbeddingsStatus,
   LabelEvaluation,
   LabelMode,
@@ -49,6 +50,36 @@ function tagMutation(command: 'accept_suggestion' | 'reject_suggestion' | 'undo_
 export const useAcceptSuggestion = tagMutation('accept_suggestion');
 export const useRejectSuggestion = tagMutation('reject_suggestion');
 export const useUndoAutoLabel = tagMutation('undo_auto_label');
+
+function requeryRules(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: ['tags'] });
+  qc.invalidateQueries({ queryKey: ['blocked-rules'] });
+}
+
+export function useBlockRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: BlockedRule & { messageId: string }) => invoke<void>('block_rule', { ...p }),
+    onSettled: () => requeryRules(qc),
+  });
+}
+
+export function useUnblockRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: BlockedRule & { accountId: string }) => invoke<void>('unblock_rule', { ...p }),
+    onSettled: () => requeryRules(qc),
+  });
+}
+
+/** The rules switched off in the account's training group. */
+export function useBlockedRules(accountId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['blocked-rules', accountId],
+    enabled,
+    queryFn: () => invoke<BlockedRule[]>('list_blocked_rules', { accountId }),
+  });
+}
 
 /** Replay runs only when requested. Switching modes reuses the same validation block. */
 export function useLabelEvaluation() {

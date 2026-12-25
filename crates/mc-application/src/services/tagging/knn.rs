@@ -171,4 +171,15 @@ impl Nearest {
             .sum();
         Some(with / total)
     }
+
+    /// How many of the neighbours close enough to count are labelled `label`,
+    /// and how many those are.
+    pub fn count(&self, label: &str) -> (u32, u32) {
+        let (mut matching, mut of) = (0, 0);
+        for (_, i) in self.hits.iter().filter(|(w, _)| *w > 0.0) {
+            of += 1;
+            matching += u32::from(self.pool.items[*i].positives.iter().any(|l| l == label));
+        }
+        (matching, of)
+    }
 }

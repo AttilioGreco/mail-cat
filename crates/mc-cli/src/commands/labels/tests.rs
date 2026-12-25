@@ -352,3 +352,17 @@ fn apply_all_json_and_toon() {
          \x20 Banca,banca,suggest,0.9,12,40,\"g:1\"\n"
     );
 }
+
+#[test]
+fn rules_lists_an_account_and_switches_a_rule_on() {
+    #[derive(clap::Parser)]
+    struct Cli {
+        #[command(subcommand)]
+        cmd: LabelsCmd,
+    }
+    let parses = |args: &[&str]| Cli::try_parse_from(["mc", "rules"].iter().chain(args)).is_ok();
+    assert!(parses(&["me@x.example"]));
+    assert!(parses(&["on", "me@x.example", "news", "goes_with", "shop"]));
+    assert!(!parses(&[]));
+    assert!(!parses(&["on", "me@x.example", "news", "words", "shop"]));
+}

@@ -12,9 +12,9 @@ use uuid::Uuid;
 
 use mc_domain::{
     AccountId, AutoApplied, BackgroundSpeed, DiscoveryPoint, DomainError, Example, GroupId,
-    LabelExamples, LabelMode, LabelSettings, LabelStats, LabelledExample, Lesson, MessageId,
-    ModelProfile, ModelStats, Proposal, ProposalId, ProposalStatus, Scope, SourceFilter, TagSource,
-    TaggingStore, TrainingGroup,
+    LabelExamples, LabelMode, LabelRule, LabelSettings, LabelStats, LabelledExample, Lesson,
+    MessageId, ModelProfile, ModelStats, Proposal, ProposalId, ProposalStatus, Scope, SourceFilter,
+    TagSource, TaggingStore, TrainingGroup,
 };
 
 use super::repository::{conversion_err, exec, json, json_col, nanos, query_all, query_one};
@@ -161,6 +161,11 @@ impl TaggingStore for SqliteTaggingStore {
                 delete_scope_rows(&tx, &key)?;
                 // Nobody is left to retrain it, so nothing of it stays.
                 exec(&tx, "DELETE FROM tag_settings WHERE scope = ?1", [&key])?;
+                exec(
+                    &tx,
+                    "DELETE FROM tag_blocked_rules WHERE scope = ?1",
+                    [&key],
+                )?;
                 exec(&tx, "DELETE FROM tag_examples WHERE scope = ?1", [&key])?;
                 tx.commit().map_err(repo_err)
             })
@@ -325,6 +330,59 @@ impl TaggingStore for SqliteTaggingStore {
                     params![key, label, LabelSettings::DEFAULT_THRESHOLD, color],
                 )
                 .map(drop)
+            })
+            .await
+    }
+
+    async fn blocked_rules(&self, scope: Scope) -> Result<Vec<LabelRule>, DomainError> {
+        let key = scope.key();
+        self.db
+            .read(move |conn| {
+                query_all(
+                    conn,
+                    "SELECT label, kind, value FROM tag_blocked_rules WHERE scope = ?1 \
+                     ORDER BY label, kind, value",
+                    [&key],
+                    |r| {
+                        Ok(LabelRule {
+                            label: r.get(0)?,
+                            kind: r
+                                .get::<_, String>(1)?
+                                .parse()
+                                .map_err(|e: String| conversion_err(1, Type::Text, e))?,
+                            value: r.get(2)?,
+                        })
+                    },
+                )
+            })
+            .await
+    }
+
+    async fn block_rule(&self, scope: Scope, rule: &LabelRule) -> Result<(), DomainError> {
+        let (key, rule) = (scope.key(), rule.clone());
+        self.db
+            .write(move |conn| {
+                exec(
+                    conn,
+                    "INSERT OR IGNORE INTO tag_blocked_rules (scope, label, kind, value) \
+                     VALUES (?1, ?2, ?3, ?4)",
+                    params![key, rule.label, rule.kind.as_str(), rule.value],
+                )
+                .map(drop)
+            })
+            .await
+    }
+
+    async fn unblock_rule(&self, scope: Scope, rule: &LabelRule) -> Result<bool, DomainError> {
+        let (key, rule) = (scope.key(), rule.clone());
+        self.db
+            .write(move |conn| {
+                Ok(exec(
+                    conn,
+                    "DELETE FROM tag_blocked_rules \
+                     WHERE scope = ?1 AND label = ?2 AND kind = ?3 AND value = ?4",
+                    params![key, rule.label, rule.kind.as_str(), rule.value],
+                )? > 0)
             })
             .await
     }
@@ -534,6 +592,27 @@ impl TaggingStore for SqliteTaggingStore {
                      WHERE scope = ?1 AND EXISTS (SELECT 1 FROM json_each(negatives) WHERE value = ?2)",
                     params![key, label, into],
                 )?;
+                // A rule may name the label on either side.
+                for (column, only) in [("label", ""), ("value", " AND kind = 'goes_with'")] {
+                    if let Some(into) = &into {
+                        exec(
+                            &tx,
+                            &format!(
+                                "UPDATE OR IGNORE tag_blocked_rules SET {column} = ?3 \
+                                 WHERE scope = ?1 AND {column} = ?2{only}"
+                            ),
+                            params![key, label, into],
+                        )?;
+                    }
+                    exec(
+                        &tx,
+                        &format!(
+                            "DELETE FROM tag_blocked_rules \
+                             WHERE scope = ?1 AND {column} = ?2{only}"
+                        ),
+                        params![key, label],
+                    )?;
+                }
                 tx.commit().map_err(repo_err)
             })
             .await

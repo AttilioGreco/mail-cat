@@ -3,6 +3,7 @@ mod plan;
 mod proposals;
 mod relabel;
 mod render;
+mod rules;
 #[cfg(test)]
 mod tests;
 
@@ -79,6 +80,8 @@ pub enum LabelsCmd {
     /// once. Modes are not changed and nothing is archived. Prints what it
     /// would do until --yes
     ApplyAll(matching::ApplyAllArgs),
+    /// The rules switched off for suggestions, and switching one back on
+    Rules(rules::RulesArgs),
 }
 
 pub async fn run(cmd: LabelsCmd, client: MailCatClient, fmt: Format) -> Result<()> {
@@ -99,6 +102,7 @@ pub async fn run(cmd: LabelsCmd, client: MailCatClient, fmt: Format) -> Result<(
         LabelsCmd::Delete(args) => relabel::delete(args, client, fmt).await,
         LabelsCmd::AssignMatching(args) => matching::assign(args, client, fmt).await,
         LabelsCmd::ApplyAll(args) => matching::apply_all(args, client, fmt).await,
+        LabelsCmd::Rules(args) => rules::run(args, client, fmt).await,
     }
 }
 

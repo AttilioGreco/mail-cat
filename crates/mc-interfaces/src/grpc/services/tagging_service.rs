@@ -7,15 +7,31 @@ use mc_application::CommandBus;
 use mc_application::services::tagging::{
     AccountCount, ApplyKind, DiscoveryPhase, EmbedderState, LabelApply, LabelChange, LabelHome,
     LabelPresence, LabelStatus as AppLabelStatus, MatchReport, OpResult, OpStatus, PlanOp,
-    PlanSummary, PreviewItem, ProposalMessage, ProposalView, TaggingService,
+    PlanSummary, PreviewItem, ProposalMessage, ProposalView, Reason, TaggingService,
 };
 use mc_domain::{
-    AccountId, Confidence, GroupId, LabelMode, LabelSettings, MailboxReadRepository, MessageId,
-    ProposalStatus, TaggingStore,
+    AccountId, Confidence, GroupId, LabelMode, LabelRule, LabelSettings, MailboxReadRepository,
+    MessageId, ProposalStatus, TaggingStore,
 };
 
 use crate::grpc::mappers::application_error_to_status;
 use crate::grpc::proto::{self as pb, tagging_service_server::TaggingService as Grpc};
+
+fn reason_to_proto(reason: Reason) -> pb::SuggestionReason {
+    let (kind, values, matching, of) = match reason {
+        Reason::Sender(sender) => ("sender", vec![sender], 0, 0),
+        Reason::List(list) => ("list", vec![list], 0, 0),
+        Reason::Words(words) => ("words", words, 0, 0),
+        Reason::Similar { matching, of } => ("similar", vec![], matching, of),
+        Reason::GoesWith { label, name } => ("goes_with", vec![name, label], 0, 0),
+    };
+    pb::SuggestionReason {
+        kind: kind.into(),
+        values,
+        matching,
+        of,
+    }
+}
 
 pub struct TaggingServiceImpl<S, R, C> {
     service: Arc<TaggingService<S, R, C>>,
@@ -85,6 +101,11 @@ fn account(id: &str) -> Result<AccountId, Status> {
 
 fn mode(mode: &str) -> Result<LabelMode, Status> {
     mode.parse().map_err(Status::invalid_argument)
+}
+
+fn rule(label: &str, kind: &str, value: &str) -> Result<LabelRule, Status> {
+    let kind = kind.parse().map_err(Status::invalid_argument)?;
+    Ok(LabelRule::new(label, kind, value))
 }
 
 fn status(s: AppLabelStatus) -> pb::LabelStatus {
@@ -504,6 +525,7 @@ where
                         Confidence::Medium => "medium",
                     }
                     .into(),
+                    reasons: s.reasons.into_iter().map(reason_to_proto).collect(),
                 })
                 .collect(),
             auto: tags
@@ -554,6 +576,55 @@ where
             .await
             .map_err(application_error_to_status)?;
         Ok(Response::new(pb::TaggingAck {}))
+    }
+
+    async fn block_rule(
+        &self,
+        request: Request<pb::BlockRuleRequest>,
+    ) -> Result<Response<pb::TaggingAck>, Status> {
+        let req = request.into_inner();
+        let id = MessageId::from_uuid(uuid(&req.message_id)?);
+        self.service
+            .block_rule(id, &rule(&req.label, &req.kind, &req.value)?)
+            .await
+            .map_err(application_error_to_status)?;
+        Ok(Response::new(pb::TaggingAck {}))
+    }
+
+    async fn unblock_rule(
+        &self,
+        request: Request<pb::UnblockRuleRequest>,
+    ) -> Result<Response<pb::TaggingAck>, Status> {
+        let req = request.into_inner();
+        self.service
+            .unblock_rule(
+                account(&req.account_id)?,
+                &rule(&req.label, &req.kind, &req.value)?,
+            )
+            .await
+            .map_err(application_error_to_status)?;
+        Ok(Response::new(pb::TaggingAck {}))
+    }
+
+    async fn list_blocked_rules(
+        &self,
+        request: Request<pb::ListBlockedRulesRequest>,
+    ) -> Result<Response<pb::ListBlockedRulesResponse>, Status> {
+        let rules = self
+            .service
+            .blocked_rules(account(&request.into_inner().account_id)?)
+            .await
+            .map_err(application_error_to_status)?;
+        Ok(Response::new(pb::ListBlockedRulesResponse {
+            rules: rules
+                .into_iter()
+                .map(|r| pb::BlockedRule {
+                    label: r.label,
+                    kind: r.kind.as_str().into(),
+                    value: r.value,
+                })
+                .collect(),
+        }))
     }
 
     async fn preview_apply(
