@@ -375,6 +375,23 @@ pub(crate) const MIGRATIONS: &[&str] = &[
         value TEXT NOT NULL,
         PRIMARY KEY (scope, label, kind, value)
     ) WITHOUT ROWID;",
+    // 19: automatic labels the user took off (`at` is when they were put on),
+    // and the labels paused for it. Only what came after `since`, the last
+    // time the label's settings were saved, counts.
+    "CREATE TABLE tag_undone_autos (
+        scope      TEXT NOT NULL,
+        label      TEXT NOT NULL,
+        message_id BLOB NOT NULL,
+        at         INTEGER NOT NULL,
+        PRIMARY KEY (scope, label, message_id)
+    ) WITHOUT ROWID;
+    CREATE TABLE tag_brakes (
+        scope  TEXT NOT NULL,
+        label  TEXT NOT NULL,
+        since  INTEGER NOT NULL,
+        paused INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (scope, label)
+    ) WITHOUT ROWID;",
 ];
 
 /// Idle read connections kept for reuse (spec §1: pool of 4). Each holds its

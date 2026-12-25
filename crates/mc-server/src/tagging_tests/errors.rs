@@ -398,7 +398,7 @@ fn print(data: &Data) {
 #[ignore = "needs a copy of a real database"]
 async fn explain() {
     let path = std::env::var("MC_REAL_DB").expect("MC_REAL_DB");
-    let db = SqliteDb::open(std::path::Path::new(&path)).unwrap();
+    let db = open_real_copy(&path);
     let store = SqliteTaggingStore::new(db.clone());
     let repo = SqliteRepository::new(db.clone(), Arc::new(SqliteEventStore::new(db.clone())));
     // The vectors are in the database already: the model only names them.

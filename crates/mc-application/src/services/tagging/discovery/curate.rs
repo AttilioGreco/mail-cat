@@ -521,11 +521,19 @@ where
         key: &str,
     ) -> Result<LabelStatus, ApplicationError> {
         let settings = self.store.settings(scope).await?;
+        let settings = settings
+            .into_iter()
+            .find(|s| s.label == key)
+            .unwrap_or_else(|| mc_domain::LabelSettings::off(key));
         Ok(LabelStatus {
-            settings: settings
-                .into_iter()
-                .find(|s| s.label == key)
-                .unwrap_or_else(|| mc_domain::LabelSettings::off(key)),
+            paused: settings.mode.applies()
+                && self
+                    .store
+                    .paused_labels(scope)
+                    .await?
+                    .iter()
+                    .any(|l| l == key),
+            settings,
             positives: 0,
         })
     }
@@ -537,6 +545,7 @@ where
     ) -> Result<LabelScope, ApplicationError> {
         let group = self.group_mailboxes(scope).await?;
         let settings = self.store.settings(scope).await?;
+        let paused = self.store.paused_labels(scope).await?;
         let mut labels: Vec<LabelEntry> = self
             .store
             .positives(scope)
@@ -551,6 +560,7 @@ where
                 LabelEntry {
                     name: display_name(&group, &label),
                     status: LabelStatus {
+                        paused: settings.mode.applies() && paused.contains(&label),
                         settings,
                         positives,
                     },

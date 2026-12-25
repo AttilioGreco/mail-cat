@@ -213,6 +213,28 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                 Servono altri esempi: {status.positives} di {status.minPositives} messaggi con questa etichetta.
               </p>
             )}
+            {status.paused && (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <p role="status">
+                  In pausa: hai tolto questa etichetta da 2 delle ultime 5 mail in cui Mail Cat l’aveva messa da solo.
+                  Per ora viene solo suggerita.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={save.isPending}
+                  onClick={() =>
+                    save.mutate(
+                      { accountId, label, mode: status.mode, threshold: status.threshold },
+                      { onError: fail },
+                    )
+                  }
+                >
+                  Riattiva
+                </Button>
+              </div>
+            )}
             {switchedOff.length > 0 && (
               <Field label="Regole spente">
                 <ul className="space-y-1 text-xs">

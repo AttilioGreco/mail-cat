@@ -58,12 +58,16 @@ impl SqliteRepository {
             .write(move |conn| {
                 let tx = conn.transaction().map_err(repo_err)?;
                 let id = account_id.as_uuid();
-                exec(
-                    &tx,
-                    "DELETE FROM tag_auto WHERE message_id IN \
-                     (SELECT id FROM messages WHERE account_id = ?1)",
-                    [id],
-                )?;
+                for table in ["tag_auto", "tag_undone_autos"] {
+                    exec(
+                        &tx,
+                        &format!(
+                            "DELETE FROM {table} WHERE message_id IN \
+                             (SELECT id FROM messages WHERE account_id = ?1)"
+                        ),
+                        [id],
+                    )?;
+                }
                 // Its share of the model goes: a group's counts are rebuilt
                 // from the remaining members, a lone account's all go.
                 let scope = match query_one(
@@ -79,7 +83,12 @@ impl SqliteRepository {
                 exec(&tx, "DELETE FROM tag_examples WHERE account_id = ?1", [id])?;
                 delete_scope_rows(&tx, &scope.key())?;
                 if matches!(scope, Scope::Alone(_)) {
-                    for table in ["tag_settings", "tag_blocked_rules"] {
+                    for table in [
+                        "tag_settings",
+                        "tag_blocked_rules",
+                        "tag_undone_autos",
+                        "tag_brakes",
+                    ] {
                         exec(
                             &tx,
                             &format!("DELETE FROM {table} WHERE scope = ?1"),

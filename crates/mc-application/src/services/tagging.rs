@@ -36,8 +36,8 @@ use tracing::{info, warn};
 use mc_domain::{
     AccountId, AutoApplied, BackgroundSpeed, Confidence, DomainEvent, Embedder, EventEnvelope,
     Flag, GroupId, LabelMode, LabelNamer, LabelRule, LabelSettings, Mailbox, MailboxId,
-    MailboxReadRepository, MailboxType, MessageId, ModelProfile, Scope, TagSource, TaggingStore,
-    TrainingGroup, VectorIndex,
+    MailboxReadRepository, MailboxType, MessageId, ModelProfile, RuleKind, Scope, TagSource,
+    TaggingStore, TrainingGroup, VectorIndex,
 };
 
 use crate::bus::{CommandBus, EventSubscriber};
@@ -59,6 +59,11 @@ pub use stats::{ApplyKind, ApplyProgress, BackgroundStats, EmbedderState, Retrai
 /// Live auto-apply only touches recent mail: an initial sync delivers years
 /// of "new" messages, and old mail is for the previewed bulk apply.
 const AUTO_MAX_AGE: chrono::Duration = chrono::Duration::days(14);
+/// A label the user took off this many of its last automatic assignments is
+/// only suggested, until its settings are saved again. Replaying real mail,
+/// this spared 20-34% of the mistakes for about as many right labels
+/// (docs/classificazione-avanzamento.md).
+const PAUSE_AFTER: (u32, u32) = (2, 5);
 /// Pause between provider calls made on the classifier's behalf.
 const PACE: Duration = Duration::from_millis(500);
 
@@ -67,6 +72,8 @@ const PACE: Duration = Duration::from_millis(500);
 pub struct LabelStatus {
     pub settings: LabelSettings,
     pub positives: u32,
+    /// Set to apply by itself, but undone too often lately to do so.
+    pub paused: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -193,6 +200,15 @@ async fn niced<T: Send + 'static>(
 /// Whether a rule the user switched off keeps `label` off this message.
 fn is_blocked(rules: &[LabelRule], source: &TagSource, label: &str) -> bool {
     rules.iter().any(|r| r.label == label && r.matches(source))
+}
+
+/// Whether such a rule keeps `label` off a message about to get `beside`.
+fn kept_apart(rules: &[LabelRule], label: &str, beside: &[String]) -> bool {
+    rules.iter().any(|r| {
+        r.kind == RuleKind::GoesWith
+            && r.label == label
+            && beside.iter().any(|l| l.to_lowercase() == r.value)
+    })
 }
 
 pub(crate) fn label_key(name: &str) -> String {
@@ -343,6 +359,8 @@ where
     }
 
     async fn on_event(self: &Arc<Self>, envelope: &EventEnvelope) {
+        // The labels the event itself says are gone.
+        let mut removed = Vec::new();
         let (message_id, news) = match &envelope.payload {
             DomainEvent::MessageReceived {
                 message_id,
@@ -350,7 +368,21 @@ where
                 ..
             } => (*message_id, Some(News::Received)),
             DomainEvent::MessageBodyFetched { message_id, .. } => (*message_id, Some(News::Body)),
-            DomainEvent::MessageMailboxesChanged { message_id, .. } => (*message_id, None),
+            DomainEvent::MessageMailboxesChanged {
+                message_id,
+                removed: gone,
+                ..
+            } => {
+                for mailbox in gone {
+                    match self.read.get_mailbox(mailbox).await {
+                        Ok(found) => removed.extend(found.map(|m| label_key(&m.display_path))),
+                        Err(e) => {
+                            warn!(%message_id, error = %e, "label classifier: removed label not read")
+                        }
+                    }
+                }
+                (*message_id, None)
+            }
             // The labels of a labels account are its Custom mailboxes: a
             // mailbox gaining or losing that type changes what was taught.
             // A renamed label keeps its mail but its examples still carry the
@@ -387,6 +419,10 @@ where
                 .chain(flags_removed)
                 .any(|f| matches!(f, Flag::Custom(_))) =>
             {
+                removed.extend(flags_removed.iter().filter_map(|f| match f {
+                    Flag::Custom(k) => Some(placement::label_of_keyword(k)),
+                    _ => None,
+                }));
                 (*message_id, None)
             }
             _ => return,
@@ -394,7 +430,7 @@ where
         if news.is_some() {
             self.wake.notify_one();
         }
-        if let Err(e) = self.consider(message_id, news).await {
+        if let Err(e) = self.consider(message_id, news, &removed).await {
             warn!(%message_id, error = %e, "label classifier: message skipped");
         }
     }
@@ -413,13 +449,22 @@ where
     }
 
     /// Learn from the message as it is now, then decide on labelling it.
-    async fn consider(&self, id: MessageId, news: Option<News>) -> Result<(), ApplicationError> {
+    async fn consider(
+        &self,
+        id: MessageId,
+        news: Option<News>,
+        removed: &[String],
+    ) -> Result<(), ApplicationError> {
         let Some(source) = self.store.sources(&[id]).await?.pop() else {
             return Ok(());
         };
         let scope = self.store.scope_of(source.account_id).await?;
-        if !source.labels.is_empty() || self.store.example(id).await?.is_some() {
-            self.retrain(&source, scope, None, false).await?;
+        if !source.labels.is_empty()
+            || !removed.is_empty()
+            || self.store.example(id).await?.is_some()
+        {
+            self.retrain_after(&source, scope, None, false, removed)
+                .await?;
         }
         if let Some(news) = news {
             self.decide_arrival(&source, scope, news).await?;
@@ -449,12 +494,15 @@ where
         if before_us || Utc::now() - source.received_at > AUTO_MAX_AGE || !source.can_label() {
             return Ok(Vec::new());
         }
+        let paused = self.store.paused_labels(scope).await?;
         Ok(self
             .store
             .settings(scope)
             .await?
             .into_iter()
-            .filter(|s| s.mode.applies() && !source.labels.contains(&s.label))
+            .filter(|s| {
+                s.mode.applies() && !source.labels.contains(&s.label) && !paused.contains(&s.label)
+            })
             .collect())
     }
 
@@ -507,6 +555,12 @@ where
                 place: Placement::of(source, &group, &setting.label, setting.mode),
             });
         }
+        // Labels put on together, or still on their way, go together too.
+        let beside: Vec<String> = done
+            .into_iter()
+            .chain(plans.iter().map(|p| p.label.clone()))
+            .collect();
+        plans.retain(|p| !kept_apart(&blocked, &p.label, &beside));
         Ok(plans)
     }
 
@@ -657,9 +711,12 @@ where
             .into_iter()
             .find(|s| s.label == label)
             .unwrap_or_else(|| LabelSettings::off(&label));
+        let paused =
+            settings.mode.applies() && self.store.paused_labels(scope).await?.contains(&label);
         Ok(LabelStatus {
             settings,
             positives,
+            paused,
         })
     }
 
@@ -704,7 +761,12 @@ where
         };
         let scope = self.store.scope_of(account).await?;
         self.store.put_settings(scope, &settings).await?;
-        Ok(LabelStatus { settings, ..status })
+        // Saving starts the label afresh.
+        Ok(LabelStatus {
+            settings,
+            paused: false,
+            ..status
+        })
     }
 
     /// Coloring needs no examples: it never changes what the classifier does.
@@ -900,7 +962,13 @@ where
             .into());
         }
         let scope = self.store.scope_of(source.account_id).await?;
-        Ok(self.store.block_rule(scope, rule).await?)
+        self.store.block_rule(scope, rule).await?;
+        // What a preview promised may include mail the rule now excludes.
+        *self
+            .previewed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = None;
+        Ok(())
     }
 
     pub async fn unblock_rule(
@@ -953,8 +1021,8 @@ where
         }
         // The command can return before the removal event reaches the read model.
         source.labels.retain(|l| l != &label);
-        self.store.take_auto(id, &label).await?;
         let scope = self.store.scope_of(source.account_id).await?;
+        self.undone(scope, id, &label).await?;
         self.retrain(&source, scope, Some(&label), false).await
     }
 

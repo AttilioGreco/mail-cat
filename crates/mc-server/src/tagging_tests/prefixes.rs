@@ -154,7 +154,7 @@ fn average_precision(mut guesses: Vec<(f64, bool)>, positives: usize) -> f64 {
 async fn measure() {
     let path = std::env::var("MC_REAL_DB").expect("MC_REAL_DB");
     let models = std::env::var("MC_MODELS").expect("MC_MODELS");
-    let db = SqliteDb::open(std::path::Path::new(&path)).unwrap();
+    let db = open_real_copy(&path);
     let store = SqliteTaggingStore::new(db.clone());
     let repo = SqliteRepository::new(db.clone(), Arc::new(SqliteEventStore::new(db.clone())));
     let embedder = Arc::new(CatalogEmbedder::new(
@@ -166,7 +166,7 @@ async fn measure() {
     // The copy an interrupted run left holds the `query:` vectors.
     let kept = std::env::var("MC_QUERY_DB")
         .ok()
-        .map(|path| SqliteTaggingStore::new(SqliteDb::open(std::path::Path::new(&path)).unwrap()));
+        .map(|path| SqliteTaggingStore::new(open_real_copy(&path)));
     let service = Service::new(
         SqliteTaggingStore::new(db.clone()),
         repo,

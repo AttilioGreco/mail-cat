@@ -51,6 +51,11 @@ pub(super) fn keyword_of(label: &str) -> String {
         .collect()
 }
 
+/// The label a keyword stands for, as the store reads it.
+pub(super) fn label_of_keyword(keyword: &str) -> String {
+    keyword.replace('_', " ").to_ascii_lowercase()
+}
+
 /// Every spelling the message holds of the label's keyword: keywords are
 /// matched in lowercase, but other clients may have set `Work` for `work`,
 /// and flags compare exactly. The canonical spelling when none is stored.
@@ -58,7 +63,7 @@ pub(super) fn stored_keywords(source: &TagSource, label: &str) -> Vec<Flag> {
     let mut found: Vec<_> = source
         .spellings
         .iter()
-        .filter(|k| k.replace('_', " ").to_ascii_lowercase() == label)
+        .filter(|k| label_of_keyword(k) == label)
         .cloned()
         .map(Flag::Custom)
         .collect();

@@ -626,7 +626,7 @@ async fn labels_are_listed_with_their_settings_per_scope() {
 #[ignore = "needs a copy of a real database"]
 async fn real_mail() {
     let path = std::env::var("MC_REAL_DB").expect("MC_REAL_DB");
-    let db = SqliteDb::open(std::path::Path::new(&path)).unwrap();
+    let db = open_real_copy(&path);
     let events = Arc::new(SqliteEventStore::new(db.clone()));
     let repo = SqliteRepository::new(db.clone(), events);
     let fake = Arc::new(super::embeddings::Fake::real(ModelId::new(

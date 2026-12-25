@@ -214,7 +214,10 @@ the rule switched back on, same fields.
 
 `labels list` -> array of
 `{"scope", "group", "accountIds": [], "labels": [{"name", "label", "mode",
-"threshold", "knnPercent", "positives", "minPositives"}]}`. `name` is the label as the group
+"threshold", "knnPercent", "positives", "minPositives", "color", "paused"}]}`.
+`paused`: the label is set to apply by itself, but two of its last five
+automatic assignments were undone, so it is only suggested until its settings
+are saved again (`labels mode`). `name` is the label as the group
 spells it, `label` its lowercase key, `mode` is `off|suggest|apply|apply_archive`.
 
 `labels show` -> array (one per training scope that has the label) of

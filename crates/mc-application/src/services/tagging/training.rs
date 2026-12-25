@@ -5,10 +5,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use chrono::Utc;
 use mc_domain::{
-    Example, Lesson, MailboxReadRepository, Scope, SourceFilter, TagSource, TaggingStore,
+    Example, Lesson, MailboxReadRepository, MessageId, Scope, SourceFilter, TagSource, TaggingStore,
 };
 
-use super::{TaggingService, features};
+use super::{PAUSE_AFTER, TaggingService, features, label_mailbox};
 use crate::bus::CommandBus;
 use crate::error::ApplicationError;
 
@@ -148,6 +148,19 @@ where
         reject: Option<&str>,
         background: bool,
     ) -> Result<(), ApplicationError> {
+        self.retrain_after(source, scope, reject, background, &[])
+            .await
+    }
+
+    /// [`Self::retrain`] on an event saying that the labels `removed` came off.
+    pub(super) async fn retrain_after(
+        &self,
+        source: &TagSource,
+        scope: Scope,
+        reject: Option<&str>,
+        background: bool,
+        removed: &[String],
+    ) -> Result<(), ApplicationError> {
         // A zero weight is a rejection kept through a reset: its lesson is gone.
         let previous = self.store.example(source.id).await?;
 
@@ -161,14 +174,23 @@ where
                 if !record.confirmed {
                     ours.push(record.label);
                 }
-            } else if Utc::now() - record.at > AUTO_SETTLE
-                && self.store.take_auto(source.id, &record.label).await?
+            } else if removed.contains(&record.label) || Utc::now() - record.at > AUTO_SETTLE {
                 // A keyword store the server ignored leaves nothing to
                 // remove later; only a server known to keep them can be
-                // taken to have had the label taken off.
-                && source.can_label()
-            {
-                negatives.push(record.label);
+                // taken to have had the label taken off. Nor is a label
+                // deleted or renamed a word on each of its messages.
+                let kept = source.can_label()
+                    && (source.keywords
+                        || label_mailbox(
+                            &self.read.list_mailboxes(&source.account_id).await?,
+                            &record.label,
+                        )
+                        .is_some());
+                if !kept {
+                    self.store.take_auto(source.id, &record.label).await?;
+                } else if self.undone(scope, source.id, &record.label).await? {
+                    negatives.push(record.label);
+                }
             }
         }
         negatives.extend(reject.map(str::to_owned));
@@ -217,6 +239,17 @@ where
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .remove(&scope);
         Ok(())
+    }
+
+    /// The user took off a label we put on. `false`: it was not ours.
+    pub(super) async fn undone(
+        &self,
+        scope: Scope,
+        id: MessageId,
+        label: &str,
+    ) -> Result<bool, ApplicationError> {
+        let (undone, last) = PAUSE_AFTER;
+        Ok(self.store.undo_auto(scope, id, label, last, undone).await?)
     }
 
     async fn teach(

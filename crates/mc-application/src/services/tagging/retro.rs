@@ -16,7 +16,7 @@ use mc_domain::{
 
 use super::placement::{GroupMailboxes, Placement};
 use super::stats::ApplyKind;
-use super::{TaggingService, bayes, display_name, features, is_blocked, label_key};
+use super::{TaggingService, bayes, display_name, features, is_blocked, kept_apart, label_key};
 use crate::bus::CommandBus;
 use crate::error::ApplicationError;
 
@@ -399,7 +399,9 @@ where
                 continue;
             }
             let group = self.group_mailboxes(scope).await?;
-            let plans = self.plan_all(scope, &chosen, &group).await?;
+            let plans = self
+                .plan_all(scope, &chosen, !only.is_empty(), &group)
+                .await?;
             for ((label, set, positives), plan) in chosen.into_iter().zip(plans) {
                 let preview = plan.preview();
                 out.push(LabelApply {
@@ -440,6 +442,7 @@ where
         &self,
         scope: Scope,
         labels: &[(String, LabelSettings, u32)],
+        named: bool,
         group: &GroupMailboxes,
     ) -> Result<Vec<Plan>, ApplicationError> {
         let accounts = self.store.scope_accounts(scope).await?;
@@ -466,6 +469,7 @@ where
             let rejections = self.store.rejections(&ids).await?;
             let blocked = self.store.blocked_rules(scope).await?;
             for (source, tokens) in candidates {
+                let mut fits = Vec::new();
                 for ((label, set, _), plan) in labels.iter().zip(&mut plans) {
                     let Some(score) = bayes::score(
                         &stats,
@@ -483,7 +487,18 @@ where
                     {
                         continue;
                     }
-                    plan.consider(source, score, set.threshold, LabelMode::Apply, group, label);
+                    fits.push((label, set, plan, score));
+                }
+                // An off label is only listed, unless asked for by name.
+                let beside: Vec<String> = fits
+                    .iter()
+                    .filter(|(_, set, ..)| named || set.mode != LabelMode::Off)
+                    .map(|(label, ..)| (*label).clone())
+                    .collect();
+                for (label, set, plan, score) in fits {
+                    if !kept_apart(&blocked, label, &beside) {
+                        plan.consider(source, score, set.threshold, LabelMode::Apply, group, label);
+                    }
                 }
             }
         }
@@ -507,6 +522,30 @@ where
         self.apply_picks(picks, &label, confirmed, proposal, job)
             .await;
         self.end_job(job);
+    }
+
+    /// The picks no rule keeps from the label: one may have been switched off
+    /// since they were chosen.
+    async fn still_allowed<'p>(
+        &self,
+        scope: Scope,
+        picks: &'p [Pick],
+        label: &str,
+    ) -> Result<Vec<&'p Pick>, ApplicationError> {
+        let blocked = self.store.blocked_rules(scope).await?;
+        if !blocked.iter().any(|r| r.label == label) {
+            return Ok(picks.iter().collect());
+        }
+        let ids: Vec<MessageId> = picks.iter().map(|p| p.message_id).collect();
+        let sources = self.store.sources(&ids).await?;
+        Ok(picks
+            .iter()
+            .filter(|p| {
+                sources
+                    .iter()
+                    .any(|s| s.id == p.message_id && !is_blocked(&blocked, s, label))
+            })
+            .collect())
     }
 
     async fn apply_picks(
@@ -534,8 +573,24 @@ where
                     return;
                 }
             };
-            for chunk in group.chunks(BATCH) {
-                for pick in chunk {
+            for batch in group.chunks(BATCH) {
+                let allowed = if confirmed {
+                    Ok(batch.iter().collect())
+                } else {
+                    self.still_allowed(scope, batch, label).await
+                };
+                let chunk = match allowed {
+                    Ok(chunk) => chunk,
+                    Err(e) => {
+                        warn!(error = %e, "label classifier: bulk apply stopped");
+                        return;
+                    }
+                };
+                if chunk.is_empty() {
+                    self.advance_job(job, batch.len() as u64, 0);
+                    continue;
+                }
+                for pick in &chunk {
                     let record = AutoApplied {
                         message_id: pick.message_id,
                         label: label.to_owned(),
@@ -559,7 +614,7 @@ where
                 }
                 done += chunk.len();
                 let archived = if place.archives() { chunk.len() } else { 0 };
-                self.advance_job(job, chunk.len() as u64, archived as u64);
+                self.advance_job(job, batch.len() as u64, archived as u64);
                 for source in chunk.iter().filter_map(|p| p.taught.as_ref()) {
                     let mut labelled = source.clone();
                     labelled.labels.push(label.to_owned());

@@ -16,6 +16,8 @@ export interface LabelStatus {
   positives: number;
   minPositives: number;
   color?: string | null;
+  /** Applies by itself, but undone too often lately: only suggested until saved again. */
+  paused?: boolean;
 }
 
 export interface TagSuggestion {

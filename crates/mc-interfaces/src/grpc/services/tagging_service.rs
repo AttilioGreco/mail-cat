@@ -117,6 +117,7 @@ fn status(s: AppLabelStatus) -> pb::LabelStatus {
         positives: s.positives,
         min_positives: LabelSettings::MIN_POSITIVES,
         color: s.settings.color,
+        paused: s.paused,
     }
 }
 

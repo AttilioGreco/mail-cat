@@ -467,6 +467,105 @@ async fn settings_and_auto_records_round_trip() {
 }
 
 #[tokio::test]
+async fn two_of_the_last_five_automatic_labels_undone_pause_a_label_until_it_is_saved() {
+    let f = open();
+    let account = f.account("a@x.example", MailboxModel::Labels).await;
+    let inbox = f.mailbox(account, "INBOX", MailboxType::Inbox).await;
+    let scope = Scope::Group(GroupId::DEFAULT);
+    let start = Utc::now();
+    let auto = |minute, confirmed| {
+        let f = &f;
+        async move {
+            let id = f.message(account, inbox, &[], ListHeaders::default()).await;
+            let applied = AutoApplied {
+                message_id: id,
+                label: "news".into(),
+                score: 0.95,
+                archived: false,
+                confirmed,
+                proposal_id: None,
+                at: start + chrono::Duration::minutes(minute),
+            };
+            f.store.record_auto(&applied).await.unwrap();
+            id
+        }
+    };
+    let undo = |id| f.store.undo_auto(scope, id, "news", 5, 2);
+    let paused = || async { f.store.paused_labels(scope).await.unwrap() };
+
+    // What the user confirmed is not the classifier's mistake.
+    let confirmed = auto(0, true).await;
+    assert!(undo(confirmed).await.unwrap());
+    let first = auto(1, false).await;
+    assert!(undo(first).await.unwrap());
+    assert!(!undo(first).await.unwrap());
+    assert!(f.store.autos(first).await.unwrap().is_empty());
+    // Four kept ones later, the first is out of the last five.
+    for minute in 2..6 {
+        auto(minute, false).await;
+    }
+    let second = auto(6, false).await;
+    assert!(undo(second).await.unwrap());
+    assert!(paused().await.is_empty());
+    let third = auto(7, false).await;
+    assert!(undo(third).await.unwrap());
+    assert_eq!(paused().await, ["news"]);
+    let elsewhere = Scope::Alone(account);
+    assert!(f.store.paused_labels(elsewhere).await.unwrap().is_empty());
+
+    // Labelling existing mail in bulk does not end the pause.
+    for minute in 8..14 {
+        auto(minute, false).await;
+    }
+    assert_eq!(paused().await, ["news"]);
+
+    // A rename keeps it; joining a label with its own settings does not.
+    let rename = |from, to| f.store.move_label_rows(scope, from, Some(to));
+    rename("news", "offers").await.unwrap();
+    assert_eq!(paused().await, ["offers"]);
+    let settings = LabelSettings::off("shop");
+    f.store.put_settings(scope, &settings).await.unwrap();
+    rename("offers", "shop").await.unwrap();
+    assert!(paused().await.is_empty());
+}
+
+#[tokio::test]
+async fn saving_a_label_ends_its_pause_and_forgets_what_came_before() {
+    let f = open();
+    let account = f.account("a@x.example", MailboxModel::Labels).await;
+    let inbox = f.mailbox(account, "INBOX", MailboxType::Inbox).await;
+    let scope = Scope::Group(GroupId::DEFAULT);
+    let mut ids = Vec::new();
+    for minute in 1..5 {
+        let id = f.message(account, inbox, &[], ListHeaders::default()).await;
+        let applied = AutoApplied {
+            message_id: id,
+            label: "news".into(),
+            score: 0.95,
+            archived: false,
+            confirmed: false,
+            proposal_id: None,
+            at: Utc::now() - chrono::Duration::minutes(minute),
+        };
+        f.store.record_auto(&applied).await.unwrap();
+        ids.push(id);
+    }
+    let paused = || async { f.store.paused_labels(scope).await.unwrap() };
+    for id in &ids[..2] {
+        f.store.undo_auto(scope, *id, "news", 5, 2).await.unwrap();
+    }
+    assert_eq!(paused().await, ["news"]);
+    let settings = LabelSettings::off("news");
+    f.store.put_settings(scope, &settings).await.unwrap();
+    assert!(paused().await.is_empty());
+    // Clearing up older mistakes after that is no new reason to pause.
+    for id in &ids[2..] {
+        f.store.undo_auto(scope, *id, "news", 5, 2).await.unwrap();
+    }
+    assert!(paused().await.is_empty());
+}
+
+#[tokio::test]
 async fn switched_off_rules_follow_their_labels_and_go_with_their_group() {
     let f = open();
     let group = f.store.create_group("work").await.unwrap();
@@ -480,6 +579,7 @@ async fn switched_off_rules_follow_their_labels_and_go_with_their_group() {
         sender("news"),
         sender("offers"),
         pair("other", "news"),
+        pair("news", "offers"),
         lookalike.clone(),
     ] {
         f.store.block_rule(scope, &rule).await.unwrap();

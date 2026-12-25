@@ -1,6 +1,7 @@
 # Mail Cat — avanzamento della classificazione, 24 dicembre 2026
 
-**5 attività completate, 3 parziali e 2 aperte.** Il conteggio
+**9 attività chiuse e 1 aperta.** Due delle nove si chiudono con una misura che
+sconsiglia la modifica. Il conteggio
 assegna lo stesso peso alle dieci voci del piano. Le attività hanno costi
 diversi, quindi il conteggio non stima il tempo di sviluppo restante.
 
@@ -9,12 +10,12 @@ diversi, quindi il conteggio non stima il tempo di sviluppo restante.
 | P0 | Valutazione temporale | Completata | Fino a quattro periodi di prova in ordine di ricezione, con il passato come unico addestramento. |
 | P0 | Sincronizzare embedding e classificazione | Completata | Agiscono solo i messaggi annunciati come nuovi. Ricostruire l'indice o scaricare il corpo di posta già presente non genera azioni. |
 | P0 | Confrontare i prefissi E5 | Completata | Su 18.836 messaggi `query:` non dà un vantaggio stabile e aumenta gli errori a pari soglia. Resta `passage:`, nessuna reindicizzazione. |
-| P1 | Distinguere i negativi espliciti e impliciti | Parziale | Rifiuti e annullamenti sono espliciti. Un'altra etichetta può ancora penalizzare quella mancante durante l'addestramento. |
+| P1 | Distinguere i negativi espliciti e impliciti | Chiusa dopo misura | Rifiuti e annullamenti sono espliciti. Far pesare meno un'etichetta assente non migliora il risultato a pari precisione. |
 | P1 | Calibrare le soglie per etichetta | Completata | Su richiesta, selezione sul passato e verifica sul periodo più recente. Salvataggio dopo conferma. |
-| P1 | Controllare l'affidabilità di ogni azione | Parziale | La calibrazione può astenersi. Manca un controllo separato sul singolo messaggio prima dello spostamento. |
-| P2 | Apprendere regole leggibili | Parziale | Mittente esatto e List-ID possono suggerire etichette. Mancano motivazioni visibili, modifica e regole composte. |
+| P1 | Controllare l'affidabilità di ogni azione | Completata | Un'etichetta tolta da 2 delle ultime 5 mail etichettate da sola va in pausa e viene solo suggerita. Le regole sul singolo messaggio non convengono. |
+| P2 | Apprendere regole leggibili | Completata | Ogni suggerimento mostra i motivi. Mittente, lista ed etichette abbinate si possono spegnere e riattivare. Le regole composte restano fuori. |
 | P2 | Fusione adattiva | Completata | Ogni etichetta può assegnare ai vicini il 20%, 40% o 60%. La calibrazione si avvia su richiesta. |
-| P2 | Memoria recente e storica | Aperta | Rilevare cambi di abitudine senza penalizzare le categorie stagionali. |
+| P2 | Memoria recente e storica | Chiusa dopo misura | Il decadimento guadagna poco e solo con aggiornamenti frequenti. Da rivedere se cambiano i dati. |
 | P3 | Categorie generali al primo avvio | Aperta | Proporre categorie iniziali anche in assenza di uno storico personale. |
 
 ## Risultati aggiuntivi

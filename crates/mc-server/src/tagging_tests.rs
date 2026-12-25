@@ -29,6 +29,17 @@ mod relabel;
 
 use mc_infrastructure::{SqliteDb, SqliteEventStore, SqliteRepository, SqliteTaggingStore};
 
+/// A real database, for measurements run by hand (`MC_REAL_DB`). Opening one
+/// migrates it, so the app's own is refused: only a copy will do.
+fn open_real_copy(path: &str) -> Arc<SqliteDb> {
+    let path = std::fs::canonicalize(path).unwrap();
+    assert!(
+        !path.iter().any(|part| part == "mail-cat"),
+        "measure a copy, outside the app's data"
+    );
+    SqliteDb::open(&path).unwrap()
+}
+
 #[derive(Default)]
 /// The commands seen, and the mailbox to answer label creations with.
 struct Recording(
@@ -771,6 +782,215 @@ async fn a_switched_off_rule_keeps_the_label_off_the_mail_it_matches() {
     bus.publish(arrival);
     commands_after_apply(&commands, 1).await;
     shutdown.cancel();
+}
+
+#[tokio::test]
+async fn a_label_undone_twice_is_only_suggested_until_its_settings_are_saved() {
+    let (world, service, commands) = group_with_taught_label().await;
+    let turn_on = || service.set_label(world.account, "newsletter", LabelMode::Apply, 0.9);
+    turn_on().await.unwrap();
+    let store = SqliteTaggingStore::new(world.db.clone());
+    let bus = InProcessEventBus::new(64);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let subject = "offerte della settimana nove";
+    let paused = || async {
+        let status = service.label_status(world.account, "newsletter").await;
+        status.unwrap().paused
+    };
+
+    // A correction also lowers the score: make up for it, so that only the
+    // pause can hold the label back.
+    let teach = || async {
+        for _ in 0..30 {
+            let (_, arrival) = world.message("news@shop.example", subject, true).await;
+            bus.publish(arrival);
+        }
+        wait_for_arrivals(&world, &bus).await;
+    };
+
+    for _ in 0..2 {
+        teach().await;
+        assert!(!paused().await);
+        let (id, arrival) = world.message("news@shop.example", subject, false).await;
+        bus.publish(arrival);
+        embeddings::until("applied by itself", || async {
+            !store.autos(id).await.unwrap().is_empty()
+        })
+        .await;
+        service.undo_auto(id, "newsletter").await.unwrap();
+    }
+    assert!(paused().await);
+
+    teach().await;
+    commands.0.lock().unwrap().clear();
+    let (held, arrival) = world.message("news@shop.example", subject, false).await;
+    bus.publish(arrival);
+    wait_for_arrivals(&world, &bus).await;
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert!(commands.0.lock().unwrap().is_empty());
+    let tags = service.tags_for(held).await.unwrap();
+    assert_eq!(tags.suggestions[0].label, "newsletter");
+
+    assert!(!turn_on().await.unwrap().paused);
+    assert!(!paused().await);
+    let (_, arrival) = world.message("news@shop.example", subject, false).await;
+    bus.publish(arrival);
+    commands_after_apply(&commands, 1).await;
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn a_label_taken_off_at_once_counts_as_undone() {
+    let (world, service, _) = group_with_taught_label().await;
+    service
+        .set_label(world.account, "newsletter", LabelMode::Apply, 0.9)
+        .await
+        .unwrap();
+    let store = SqliteTaggingStore::new(world.db.clone());
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    for _ in 0..2 {
+        let (id, _) = world.message("news@shop.example", "offerte", true).await;
+        store
+            .record_auto(&mc_domain::AutoApplied {
+                message_id: id,
+                label: "newsletter".into(),
+                score: 0.95,
+                archived: false,
+                confirmed: false,
+                proposal_id: None,
+                at: Utc::now(),
+            })
+            .await
+            .unwrap();
+        let event = DomainEvent::MessageMailboxesChanged {
+            message_id: id,
+            added: vec![],
+            removed: vec![world.label],
+        };
+        let gone = world.record(id.to_string(), AggregateType::Message, event);
+        bus.publish(gone.await);
+        embeddings::until("the event is seen", || async {
+            store.autos(id).await.unwrap().is_empty()
+        })
+        .await;
+    }
+    shutdown.cancel();
+    let status = service.label_status(world.account, "newsletter").await;
+    assert!(status.unwrap().paused);
+}
+
+#[tokio::test]
+async fn a_label_that_is_gone_is_not_taken_for_a_correction() {
+    let (world, service, _) = group_with_taught_label().await;
+    let store = SqliteTaggingStore::new(world.db.clone());
+    service
+        .set_label(world.account, "newsletter", LabelMode::Apply, 0.9)
+        .await
+        .unwrap();
+    let mut ids = Vec::new();
+    for _ in 0..2 {
+        let (id, _) = world.message("news@shop.example", "offerte", true).await;
+        store
+            .record_auto(&mc_domain::AutoApplied {
+                message_id: id,
+                label: "newsletter".into(),
+                score: 0.95,
+                archived: false,
+                confirmed: false,
+                proposal_id: None,
+                at: Utc::now() - chrono::Duration::hours(1),
+            })
+            .await
+            .unwrap();
+        ids.push(id);
+    }
+    let deleted = DomainEvent::MailboxDeleted {
+        mailbox_id: world.label,
+        account_id: world.account,
+    };
+    world
+        .record(world.label.to_string(), AggregateType::Mailbox, deleted)
+        .await;
+    service.assign_account(world.account, None).await.unwrap();
+    service
+        .assign_account(world.account, Some(GroupId::DEFAULT))
+        .await
+        .unwrap();
+    for id in ids {
+        assert!(store.autos(id).await.unwrap().is_empty());
+        let example = store.example(id).await.unwrap();
+        assert!(example.is_none_or(|e| e.negatives.is_empty()));
+    }
+    for scope in store.scopes().await.unwrap() {
+        assert!(store.paused_labels(scope).await.unwrap().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn labels_a_rule_keeps_apart_are_not_put_on_together() {
+    let (world, service, commands) = group_with_taught_label().await;
+    let other = mailbox_of(&world, "Acquisti", MailboxType::Custom).await;
+    let both = |id| DomainEvent::MessageMailboxesChanged {
+        message_id: id,
+        added: vec![Membership {
+            mailbox_id: other,
+            remote_id: Some(RemoteId::from(3)),
+        }],
+        removed: vec![],
+    };
+    let mut last = None;
+    for _ in 0..30 {
+        let (id, _) = world.message("news@shop.example", "offerte", true).await;
+        world
+            .record(id.to_string(), AggregateType::Message, both(id))
+            .await;
+        last = Some(id);
+    }
+    service.assign_account(world.account, None).await.unwrap();
+    service
+        .assign_account(world.account, Some(GroupId::DEFAULT))
+        .await
+        .unwrap();
+    for label in ["acquisti", "newsletter"] {
+        service
+            .set_label(world.account, label, LabelMode::Apply, 0.6)
+            .await
+            .unwrap();
+    }
+    // "acquisti" would go first, before "newsletter" is on the message.
+    let rule = LabelRule::new("acquisti", RuleKind::GoesWith, "newsletter");
+    let both_fit = world.message("news@shop.example", "offerte", false).await.0;
+    let would_get = || async {
+        let all = service.apply_all(None, &[], true).await.unwrap();
+        all.into_iter()
+            .map(|l| (l.name, l.to_label))
+            .collect::<Vec<_>>()
+    };
+    let count = |of: &str, all: &[(String, u32)]| all.iter().find(|l| l.0 == of).map(|l| l.1);
+    let before = would_get().await;
+    assert_eq!(count("Newsletter", &before), Some(1), "{before:?}");
+    assert!(count("Acquisti", &before) >= Some(1), "{before:?}");
+    service.block_rule(last.unwrap(), &rule).await.unwrap();
+    let after = would_get().await;
+    assert_eq!(count("Newsletter", &after), Some(1), "{after:?}");
+    assert_eq!(count("Acquisti", &after).unwrap_or(0), 0, "{after:?}");
+    assert!(service.tags_for(both_fit).await.is_ok());
+    let bus = InProcessEventBus::new(16);
+    let shutdown = CancellationToken::new();
+    service.spawn(bus.subscribe(), shutdown.clone());
+    let (_, arrival) = world.message("news@shop.example", "offerte", false).await;
+    bus.publish(arrival);
+    commands_after_apply(&commands, 1).await;
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    shutdown.cancel();
+    let seen = commands.0.lock().unwrap().clone();
+    assert!(
+        matches!(&seen[..], [Command::ChangeLabels { add, .. }] if *add == [world.label]),
+        "{seen:?}"
+    );
 }
 
 #[tokio::test]

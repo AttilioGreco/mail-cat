@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::DateTime;
+use chrono::{DateTime, Utc};
 use rusqlite::types::Type;
 use rusqlite::{Connection, Row, params, params_from_iter};
 use uuid::Uuid;
@@ -161,11 +161,13 @@ impl TaggingStore for SqliteTaggingStore {
                 delete_scope_rows(&tx, &key)?;
                 // Nobody is left to retrain it, so nothing of it stays.
                 exec(&tx, "DELETE FROM tag_settings WHERE scope = ?1", [&key])?;
-                exec(
-                    &tx,
-                    "DELETE FROM tag_blocked_rules WHERE scope = ?1",
-                    [&key],
-                )?;
+                for table in ["tag_blocked_rules", "tag_undone_autos", "tag_brakes"] {
+                    exec(
+                        &tx,
+                        &format!("DELETE FROM {table} WHERE scope = ?1"),
+                        [&key],
+                    )?;
+                }
                 exec(&tx, "DELETE FROM tag_examples WHERE scope = ?1", [&key])?;
                 tx.commit().map_err(repo_err)
             })
@@ -293,8 +295,19 @@ impl TaggingStore for SqliteTaggingStore {
         let (key, s) = (scope.key(), settings.clone());
         self.db
             .write(move |conn| {
+                let tx = conn.transaction().map_err(repo_err)?;
                 exec(
-                    conn,
+                    &tx,
+                    "DELETE FROM tag_undone_autos WHERE scope = ?1 AND label = ?2",
+                    params![key, s.label],
+                )?;
+                exec(
+                    &tx,
+                    "INSERT OR REPLACE INTO tag_brakes (scope, label, since) VALUES (?1, ?2, ?3)",
+                    params![key, s.label, nanos(Utc::now())],
+                )?;
+                exec(
+                    &tx,
                     "INSERT INTO tag_settings (scope, label, mode, threshold, color, knn_percent) \
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
                      ON CONFLICT(scope, label) DO UPDATE SET mode = excluded.mode, \
@@ -307,8 +320,8 @@ impl TaggingStore for SqliteTaggingStore {
                         s.color,
                         s.knn_percent
                     ],
-                )
-                .map(drop)
+                )?;
+                tx.commit().map_err(repo_err)
             })
             .await
     }
@@ -569,6 +582,26 @@ impl TaggingStore for SqliteTaggingStore {
             .write(move |conn| {
                 let tx = conn.transaction().map_err(repo_err)?;
                 if let Some(into) = &into {
+                    // A label merged into one with settings of its own does
+                    // not bring its mistakes along.
+                    let own = query_one(
+                        &tx,
+                        "SELECT 1 FROM tag_settings WHERE scope = ?1 AND label = ?2",
+                        params![key, into],
+                        |_| Ok(()),
+                    )?;
+                    if own.is_none() {
+                        for table in ["tag_undone_autos", "tag_brakes"] {
+                            exec(
+                                &tx,
+                                &format!(
+                                    "UPDATE OR REPLACE {table} SET label = ?3 \
+                                     WHERE scope = ?1 AND label = ?2"
+                                ),
+                                params![key, label, into],
+                            )?;
+                        }
+                    }
                     exec(
                         &tx,
                         "INSERT OR IGNORE INTO tag_settings (scope, label, mode, threshold, color, knn_percent) \
@@ -577,7 +610,13 @@ impl TaggingStore for SqliteTaggingStore {
                         params![key, label, into],
                     )?;
                 }
-                for table in ["tag_settings", "tag_labels", "tag_label_tokens"] {
+                for table in [
+                    "tag_settings",
+                    "tag_labels",
+                    "tag_label_tokens",
+                    "tag_undone_autos",
+                    "tag_brakes",
+                ] {
                     exec(
                         &tx,
                         &format!("DELETE FROM {table} WHERE scope = ?1 AND label = ?2"),
@@ -613,6 +652,13 @@ impl TaggingStore for SqliteTaggingStore {
                         params![key, label],
                     )?;
                 }
+                // Merged into the label it was kept apart from.
+                exec(
+                    &tx,
+                    "DELETE FROM tag_blocked_rules \
+                     WHERE scope = ?1 AND kind = 'goes_with' AND label = value",
+                    [&key],
+                )?;
                 tx.commit().map_err(repo_err)
             })
             .await
@@ -858,6 +904,80 @@ impl TaggingStore for SqliteTaggingStore {
             })
             .await
     }
+
+    async fn undo_auto(
+        &self,
+        scope: Scope,
+        message: MessageId,
+        label: &str,
+        last: u32,
+        undone: u32,
+    ) -> Result<bool, DomainError> {
+        let (key, label) = (scope.key(), label.to_owned());
+        let accounts: Vec<String> = self
+            .scope_accounts(scope)
+            .await?
+            .iter()
+            .map(|a| a.as_uuid().simple().to_string())
+            .collect();
+        let accounts = json(&accounts)?;
+        self.db
+            .write(move |conn| {
+                let tx = conn.transaction().map_err(repo_err)?;
+                let counted = exec(
+                    &tx,
+                    "INSERT OR REPLACE INTO tag_undone_autos (scope, label, message_id, at) \
+                     SELECT ?1, label, message_id, at FROM tag_auto \
+                     WHERE message_id = ?2 AND label = ?3 AND confirmed = 0",
+                    params![key, message.as_uuid(), label],
+                )?;
+                let taken = exec(
+                    &tx,
+                    "DELETE FROM tag_auto WHERE message_id = ?1 AND label = ?2",
+                    params![message.as_uuid(), label],
+                )?;
+                if counted > 0 {
+                    exec(
+                        &tx,
+                        "WITH since AS (SELECT COALESCE((SELECT since FROM tag_brakes \
+                                            WHERE scope = ?1 AND label = ?2), 0) AS s), \
+                              ours AS (SELECT id FROM messages WHERE lower(hex(account_id)) \
+                                           IN (SELECT value FROM json_each(?3))), \
+                              recent AS ( \
+                                  SELECT at, 1 AS undone FROM tag_undone_autos \
+                                  WHERE scope = ?1 AND label = ?2 AND at > (SELECT s FROM since) \
+                                    AND message_id IN ours \
+                                  UNION ALL \
+                                  SELECT at, 0 FROM tag_auto \
+                                  WHERE label = ?2 AND confirmed = 0 AND at > (SELECT s FROM since) \
+                                    AND message_id IN ours \
+                                  ORDER BY at DESC LIMIT ?4) \
+                         INSERT INTO tag_brakes (scope, label, since, paused) \
+                         SELECT ?1, ?2, 0, 1 WHERE (SELECT SUM(undone) FROM recent) >= ?5 \
+                         ON CONFLICT(scope, label) DO UPDATE SET paused = 1",
+                        params![key, label, accounts, last, undone],
+                    )?;
+                }
+                tx.commit().map_err(repo_err)?;
+                Ok(taken > 0)
+            })
+            .await
+    }
+
+    async fn paused_labels(&self, scope: Scope) -> Result<Vec<String>, DomainError> {
+        let key = scope.key();
+        self.db
+            .read(move |conn| {
+                query_all(
+                    conn,
+                    "SELECT label FROM tag_brakes WHERE scope = ?1 AND paused = 1",
+                    [&key],
+                    |r| r.get(0),
+                )
+            })
+            .await
+    }
+
     async fn embeddings_enabled(&self) -> Result<bool, DomainError> {
         self.db.read(vectors::enabled).await
     }

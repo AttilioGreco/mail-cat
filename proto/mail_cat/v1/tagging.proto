@@ -516,6 +516,9 @@ message LabelStatus {
   uint32 min_positives = 5;
   optional string color = 6;
   optional uint32 knn_percent = 7;
+  // Set to apply by itself, but only suggested for now: too many of its last
+  // automatic labels were taken off. Saving the settings ends the pause.
+  bool paused = 8;
 }
 
 message SetLabelColorRequest {

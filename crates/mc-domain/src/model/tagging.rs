@@ -286,7 +286,8 @@ impl LabelRule {
                 .list_id
                 .as_ref()
                 .is_some_and(|id| id.trim().to_lowercase() == self.value),
-            RuleKind::GoesWith => source.labels.contains(&self.value),
+            // SQLite lowercases ASCII only.
+            RuleKind::GoesWith => source.labels.iter().any(|l| l.to_lowercase() == self.value),
         }
     }
 }

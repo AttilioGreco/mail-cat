@@ -38,6 +38,8 @@ pub trait TaggingStore: Send + Sync {
 
     // ── Per-label settings ──
     async fn settings(&self, scope: Scope) -> Result<Vec<LabelSettings>, DomainError>;
+    /// Saving also ends the label's pause and its history of undone
+    /// auto-applies: it starts afresh.
     async fn put_settings(&self, scope: Scope, settings: &LabelSettings)
     -> Result<(), DomainError>;
     /// Only the color; the label's mode and threshold are kept (or default).
@@ -126,6 +128,18 @@ pub trait TaggingStore: Send + Sync {
     async fn proposal_autos(&self, proposal: ProposalId) -> Result<Vec<AutoApplied>, DomainError>;
     /// Forget the record; `true` when there was one.
     async fn take_auto(&self, message: MessageId, label: &str) -> Result<bool, DomainError>;
+    /// [`Self::take_auto`] because the user took the label off. When it makes
+    /// `undone` of the label's `last` unconfirmed assignments undone, the
+    /// label is paused until its settings are saved.
+    async fn undo_auto(
+        &self,
+        scope: Scope,
+        message: MessageId,
+        label: &str,
+        last: u32,
+        undone: u32,
+    ) -> Result<bool, DomainError>;
+    async fn paused_labels(&self, scope: Scope) -> Result<Vec<String>, DomainError>;
 
     // ── Embeddings ──
     /// Whether the user agreed to download the model and embed their mail.

@@ -27,6 +27,9 @@ pub struct LabelStatus {
     pub positives: u32,
     pub min_positives: u32,
     pub color: Option<String>,
+    /// Applies by itself, but too often undone lately: only suggested until
+    /// its settings are saved again.
+    pub paused: bool,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -263,6 +266,7 @@ pub(crate) fn status(s: pb::LabelStatus) -> LabelStatus {
         positives: s.positives,
         min_positives: s.min_positives,
         color: s.color,
+        paused: s.paused,
     }
 }
 

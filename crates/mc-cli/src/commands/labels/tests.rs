@@ -101,6 +101,7 @@ fn labels_list_json_shape() {
                 positives: 42,
                 min_positives: 5,
                 color: None,
+                paused: false,
             },
         }],
     }];
@@ -118,6 +119,7 @@ fn labels_list_json_shape() {
                 "knnPercent": 40,
                 "positives": 42,
                 "minPositives": 5,
+                "paused": false,
                 "color": null,
             }],
         }])
