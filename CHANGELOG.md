@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `mc calendars watch` prints a line whenever calendars change (`--json`: one object per line).
+- `mc events list` without an account lists the events of every account; each event names its account.
+- The window takes its colours from `~/.config/mail-cat/theme.json`, or from `~/.config/desktop-theme.json`, shared with other apps (`~/.config` is the Linux path; macOS and Windows use the user's configuration directory). Colours picked in the settings still win.
+- `mc events add` and `update` take `--reminder MINUTES`, and `update` takes `--no-reminders`.
+
 ## [0.2.1] - 2026-12-23
 
 ### Fixed

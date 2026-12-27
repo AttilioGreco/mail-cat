@@ -128,7 +128,7 @@ function RailAccount({
       >
         {accountInitials(account.name, account.email)}
         {badge && (
-          <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-destructive px-1 ring-2 ring-background text-center text-[10px] font-semibold leading-4 text-white">
+          <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-destructive px-1 ring-2 ring-background text-center text-[10px] font-semibold leading-4 text-destructive-foreground">
             {badge}
           </span>
         )}

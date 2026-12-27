@@ -11,6 +11,33 @@ export function isThemeColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 }
 
+/** Colours of the theme file shared by the desktop apps, for one mode. */
+export interface DesktopTheme {
+  mode: ResolvedTheme;
+  colors: Record<string, string>;
+}
+
+/** Keeps the valid colours; a wrong value only loses its own colour. */
+export function parseDesktopTheme(value: unknown): DesktopTheme | null {
+  const file = value as { mode?: unknown; colors?: unknown } | null;
+  if (typeof file?.colors !== 'object' || file.colors === null) return null;
+  return {
+    mode: file.mode === 'light' ? 'light' : 'dark',
+    colors: Object.fromEntries(Object.entries(file.colors).filter(([, color]) => isThemeColor(color))),
+  };
+}
+
+// The first key the file has gives the token its colour.
+const DESKTOP_TOKENS = {
+  '--background': ['background'],
+  '--foreground': ['text'],
+  '--surface': ['surface'],
+  '--surface-active': ['elevated'],
+  '--border': ['border', 'elevated'],
+  '--muted-foreground': ['muted'],
+  '--destructive': ['error'],
+} as const;
+
 const COLOR_TOKENS = [
   '--accent', '--accent-foreground', '--background', '--surface',
   '--surface-hover', '--surface-active', '--border', '--border-subtle',
@@ -79,9 +106,49 @@ function readableAccent(color: string, dark: boolean, surface: ReturnType<typeof
   }
 }
 
-export function applyThemeColors(style: CSSStyleDeclaration, mode: ResolvedTheme, colors: ThemeColors) {
-  for (const token of COLOR_TOKENS) style.removeProperty(token);
+function hsl(color: string) {
+  const { hue, saturation, lightness } = hueAndSaturation(color);
+  return `${hue} ${saturation}% ${Math.round(lightness)}%`;
+}
+
+/** Midpoint of two colours, for the steps the shared file does not name. */
+function between(a: string, b: string) {
+  const channel = (color: string, start: number) => parseInt(color.slice(start, start + 2), 16);
+  return '#' + [1, 3, 5].map((start) =>
+    Math.round((channel(a, start) + channel(b, start)) / 2).toString(16).padStart(2, '0')).join('');
+}
+
+function applyDesktopColors(style: CSSStyleDeclaration, dark: boolean, colors: DesktopTheme['colors']) {
+  for (const [token, keys] of Object.entries(DESKTOP_TOKENS)) {
+    const key = keys.find((k) => colors[k]);
+    if (key) style.setProperty(token, hsl(colors[key]));
+  }
+  const { surface, elevated, border } = colors;
+  if (surface && elevated) style.setProperty('--surface-hover', hsl(between(surface, elevated)));
+  if (surface && (border ?? elevated)) {
+    style.setProperty('--border-subtle', hsl(between(surface, border ?? elevated)));
+  }
+  if (colors.error) {
+    // Whichever of the two reads better over a fill of this colour.
+    const { hue, saturation, lightness } = hueAndSaturation(colors.error);
+    const fill = rgb(hue, saturation, lightness);
+    const black = contrast(fill, rgb(240, 12, 7)) > contrast(fill, [1, 1, 1]);
+    style.setProperty('--destructive-foreground', black ? '240 12% 7%' : '0 0% 100%');
+  }
+  if (colors.accent) {
+    style.setProperty('--accent', readableAccent(colors.accent, dark, surface ? hueAndSaturation(surface) : null));
+    style.setProperty('--accent-foreground', dark ? '240 12% 7%' : '0 0% 100%');
+  }
+}
+
+/** Colours picked in the settings win over the desktop's, which win over the built-in ones. */
+export function applyThemeColors(
+  style: CSSStyleDeclaration, mode: ResolvedTheme, colors: ThemeColors, desktop: DesktopTheme | null,
+) {
+  const tokens = [...COLOR_TOKENS, ...Object.keys(DESKTOP_TOKENS), '--destructive-foreground'];
+  for (const token of tokens) style.removeProperty(token);
   const dark = mode === 'dark';
+  if (desktop?.mode === mode) applyDesktopColors(style, dark, desktop.colors);
   const surface = colors.surface ? hueAndSaturation(colors.surface) : null;
   if (colors.accent) {
     style.setProperty('--accent', readableAccent(colors.accent, dark, surface));

@@ -25,7 +25,10 @@ export default {
           DEFAULT: 'hsl(var(--accent))',
           foreground: 'hsl(var(--accent-foreground))',
         },
-        destructive: 'hsl(var(--destructive))',
+        destructive: {
+          DEFAULT: 'hsl(var(--destructive))',
+          foreground: 'hsl(var(--destructive-foreground))',
+        },
         // shadcn/ui tokens, mapped onto the app palette. shadcn's own `accent`
         // and `muted` mean something else; the generated components in
         // shared/ui were adjusted to use surface-* where they meant that.

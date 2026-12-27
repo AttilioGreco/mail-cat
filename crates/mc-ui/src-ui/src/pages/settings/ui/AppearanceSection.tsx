@@ -6,9 +6,10 @@ import { SimpleSelect } from '@/shared/ui/select';
 /** Client-local look & feel. Moved here from the old settings modal. */
 export function AppearanceSection() {
   const { appTheme, setAppTheme, mailContentMode, setMailContentMode,
-    resolvedTheme, colors, setThemeColor, resetThemeColors } = useThemeStore();
+    resolvedTheme, colors, desktopTheme, setThemeColor, resetThemeColors } = useThemeStore();
   const palette = colors[resolvedTheme];
   const isDark = resolvedTheme === 'dark';
+  const desktop = desktopTheme?.mode === resolvedTheme ? desktopTheme.colors : {};
 
   return (
     <section className="space-y-4">
@@ -54,12 +55,12 @@ export function AppearanceSection() {
         </p>
         <ColorField
           label="Colore di accento"
-          value={palette.accent ?? (isDark ? '#82abed' : '#255db6')}
+          value={palette.accent ?? desktop.accent ?? (isDark ? '#82abed' : '#255db6')}
           onChange={(color) => setThemeColor(resolvedTheme, 'accent', color)}
         />
         <ColorField
           label="Tinta delle superfici"
-          value={palette.surface ?? (isDark ? '#18181b' : '#fafafa')}
+          value={palette.surface ?? desktop.surface ?? (isDark ? '#18181b' : '#fafafa')}
           onChange={(color) => setThemeColor(resolvedTheme, 'surface', color)}
         />
         <Button

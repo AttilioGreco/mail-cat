@@ -27,6 +27,7 @@
     --badge: var(--accent);
 
     --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
     --radius: 0.625rem;
 
@@ -75,6 +76,7 @@
     --accent-foreground: 240 12% 7%;
 
     --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
     --label-red: 0 72% 60%;
     --label-red-soft: 0 42% 40%;

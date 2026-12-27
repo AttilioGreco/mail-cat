@@ -123,6 +123,8 @@ just cli -- conversations list <account-id>
 just cli -- contacts search "sara"
 just cli -- sync <account-id> --full
 just cli -- watch <mailbox-id>        # live IMAP IDLE events
+just cli -- events list               # next 30 days, every account
+just cli -- calendars watch --json    # one line per calendar change
 ```
 
 `mc` connects to the per-user local socket by default (`--socket` or `MAILCAT_SOCKET`).

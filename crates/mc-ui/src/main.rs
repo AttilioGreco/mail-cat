@@ -208,6 +208,7 @@ async fn main() {
             commands::tagging::apply_all_labels,
             commands::tagging::rename_label,
             commands::tagging::delete_label,
+            commands::theme::desktop_theme,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

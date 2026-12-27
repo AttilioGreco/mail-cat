@@ -2,7 +2,11 @@ import { useEffect, type ReactNode } from 'react';
 import { useThemeStore } from '@/entities/theme';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const { appTheme, applyAppTheme } = useThemeStore();
+  const { appTheme, applyAppTheme, loadDesktopTheme } = useThemeStore();
+
+  useEffect(() => {
+    loadDesktopTheme().catch((e) => console.warn('desktop theme not read', e));
+  }, [loadDesktopTheme]);
 
   useEffect(() => {
     applyAppTheme();

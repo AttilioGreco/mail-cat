@@ -1,5 +1,9 @@
+import { invoke } from '@tauri-apps/api/core';
 import { create } from 'zustand';
-import { applyThemeColors, DEFAULT_THEME_COLORS, isThemeColor, type ResolvedTheme, type ThemeColors } from './colorTheme';
+import {
+  applyThemeColors, DEFAULT_THEME_COLORS, isThemeColor, parseDesktopTheme,
+  type DesktopTheme, type ResolvedTheme, type ThemeColors,
+} from './colorTheme';
 
 export type AppTheme = 'system' | 'light' | 'dark';
 export type MailContentMode = 'auto' | 'light' | 'invert';
@@ -34,16 +38,18 @@ function getStoredColors(): Record<ResolvedTheme, ThemeColors> {
   }
 }
 
-function resolveTheme(theme: AppTheme): ResolvedTheme {
+/** "System" follows the theme file first: the desktop may not declare a preference. */
+function resolveTheme(theme: AppTheme, desktop: DesktopTheme | null): ResolvedTheme {
   if (theme === 'light' || theme === 'dark') return theme;
+  if (desktop) return desktop.mode;
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-function applyTheme(resolved: ResolvedTheme, colors: ThemeColors): void {
+function applyTheme(resolved: ResolvedTheme, colors: ThemeColors, desktop: DesktopTheme | null): void {
   document.documentElement.setAttribute('data-theme', resolved);
   // Native controls (checkboxes, scrollbars, datalist popups) follow this, not our CSS tokens.
   document.documentElement.style.colorScheme = resolved;
-  applyThemeColors(document.documentElement.style, resolved, colors);
+  applyThemeColors(document.documentElement.style, resolved, colors, desktop);
 }
 
 interface ThemeState {
@@ -51,6 +57,9 @@ interface ThemeState {
   mailContentMode: MailContentMode;
   resolvedTheme: ResolvedTheme;
   colors: Record<ResolvedTheme, ThemeColors>;
+  /** Theme file shared by the desktop apps; null until read, or without one. */
+  desktopTheme: DesktopTheme | null;
+  loadDesktopTheme: () => Promise<void>;
   setThemeColor: (mode: ResolvedTheme, token: keyof ThemeColors, color: string) => void;
   resetThemeColors: (mode: ResolvedTheme) => void;
   setAppTheme: (theme: AppTheme) => void;
@@ -61,8 +70,16 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>((set, get) => ({
   appTheme: getStoredAppTheme(),
   mailContentMode: getStoredMailMode(),
-  resolvedTheme: resolveTheme(getStoredAppTheme()),
+  resolvedTheme: resolveTheme(getStoredAppTheme(), null),
   colors: getStoredColors(),
+  desktopTheme: null,
+
+  loadDesktopTheme: async () => {
+    const desktopTheme = parseDesktopTheme(await invoke('desktop_theme'));
+    if (!desktopTheme) return;
+    set({ desktopTheme });
+    get().applyAppTheme();
+  },
 
   setThemeColor: (mode, token, color) => {
     if (!isThemeColor(color)) return;
@@ -93,8 +110,8 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
 
   applyAppTheme: () => {
     const state = get();
-    const resolved = resolveTheme(state.appTheme);
-    applyTheme(resolved, state.colors[resolved]);
+    const resolved = resolveTheme(state.appTheme, state.desktopTheme);
+    applyTheme(resolved, state.colors[resolved], state.desktopTheme);
     if (state.resolvedTheme !== resolved) set({ resolvedTheme: resolved });
   },
 }));

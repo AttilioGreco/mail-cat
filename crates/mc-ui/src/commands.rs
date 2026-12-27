@@ -1683,6 +1683,7 @@ pub async fn get_thread(
 
 pub mod dav;
 pub mod tagging;
+pub mod theme;
 
 #[cfg(test)]
 mod tests;

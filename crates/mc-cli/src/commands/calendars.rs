@@ -2,7 +2,9 @@ use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 use clap::Subcommand;
 use colored::Colorize;
-use mc_client::{EventChanges, EventOccurrence, MailCatClient, NewEvent};
+use mc_client::{DavKind, EventChanges, EventOccurrence, MailCatClient, NewEvent};
+use serde::Serialize;
+use tokio_stream::StreamExt;
 
 use super::accounts::find_account;
 use super::{Format, print_json};
@@ -46,14 +48,18 @@ pub enum CalendarsCmd {
         /// Account name, email or ID (default: every account)
         account: Option<String>,
     },
+
+    /// Print a line whenever calendars change, until the server closes the
+    /// stream; with --json, one object per line
+    Watch,
 }
 
 #[derive(Subcommand)]
 pub enum EventsCmd {
     /// List event occurrences in a range, recurrence expanded
     List {
-        /// Account name, email or ID
-        account: String,
+        /// Account name, email or ID (default: every account)
+        account: Option<String>,
         /// Only this calendar collection (see `calendars list`); repeatable
         #[arg(long = "calendar")]
         calendars: Vec<String>,
@@ -92,6 +98,9 @@ pub enum EventsCmd {
         location: Option<String>,
         #[arg(long)]
         description: Option<String>,
+        /// Remind this many minutes before the start; repeatable
+        #[arg(long = "reminder", value_name = "MINUTES")]
+        reminders: Vec<u32>,
     },
 
     /// Edit an event; other properties and the recurrence are kept
@@ -111,6 +120,13 @@ pub enum EventsCmd {
         /// An empty description clears it
         #[arg(long)]
         description: Option<String>,
+        /// Remind this many minutes before the start, replacing the reminders
+        /// relative to it; repeatable
+        #[arg(long = "reminder", value_name = "MINUTES")]
+        reminders: Vec<u32>,
+        /// Remove the reminders relative to the start; others are kept
+        #[arg(long, conflicts_with = "reminders")]
+        no_reminders: bool,
     },
 
     /// Delete an event (on the server too)
@@ -181,6 +197,21 @@ pub async fn run_calendars(cmd: CalendarsCmd, client: MailCatClient, format: For
             println!("Sync requested");
             Ok(())
         }
+        CalendarsCmd::Watch => {
+            let mut changes = client.watch_dav_changes().await?;
+            while let Some(change) = changes.next().await {
+                let change = change?;
+                if !matches!(change.kind, DavKind::Calendar) {
+                    continue;
+                }
+                if format == Format::Json {
+                    println!("{}", serde_json::to_string(&change)?);
+                } else {
+                    println!("calendar changed {}", change.account_id);
+                }
+            }
+            bail!("the server closed the stream")
+        }
         CalendarsCmd::Status { account } => {
             let account = find_account(&client, &account).await?;
             let status = client.dav_status(&account.id).await?;
@@ -219,12 +250,25 @@ pub async fn run_events(cmd: EventsCmd, client: MailCatClient, format: Format) -
             from,
             to,
         } => {
-            let account = find_account(&client, &account).await?;
+            let accounts = match account {
+                Some(wanted) => vec![find_account(&client, &wanted).await?],
+                None => client.list_accounts().await?,
+            };
             let from = from.as_deref().map_or_else(|| Ok(Utc::now()), parse_time)?;
             let to = to
                 .as_deref()
                 .map_or_else(|| Ok(from + Duration::days(30)), parse_time)?;
-            let found = client.list_events(&account.id, calendars, from, to).await?;
+            let mut found = Vec::new();
+            for account in accounts {
+                let events = client
+                    .list_events(&account.id, calendars.clone(), from, to)
+                    .await?;
+                found.extend(events.into_iter().map(|event| AccountEvent {
+                    account_id: account.id.clone(),
+                    event,
+                }));
+            }
+            found.sort_by_key(|e| e.event.start);
             if format == Format::Json {
                 return print_json(&found);
             }
@@ -263,6 +307,7 @@ pub async fn run_events(cmd: EventsCmd, client: MailCatClient, format: Format) -
             end,
             location,
             description,
+            reminders,
         } => {
             let account = find_account(&client, &account).await?;
             let event = NewEvent {
@@ -272,7 +317,7 @@ pub async fn run_events(cmd: EventsCmd, client: MailCatClient, format: Format) -
                 end,
                 location,
                 description,
-                reminders: vec![],
+                reminders: before_start(&reminders),
             };
             let href = client.create_event(&account.id, event).await?;
             println!("{} created {href}", "✓".green());
@@ -286,13 +331,18 @@ pub async fn run_events(cmd: EventsCmd, client: MailCatClient, format: Format) -
             start,
             end,
             description,
+            reminders,
+            no_reminders,
         } => {
-            if [&summary, &location, &start, &end, &description]
-                .iter()
-                .all(|f| f.is_none())
+            let reminders =
+                (no_reminders || !reminders.is_empty()).then(|| before_start(&reminders));
+            if reminders.is_none()
+                && [&summary, &location, &start, &end, &description]
+                    .iter()
+                    .all(|f| f.is_none())
             {
                 bail!(
-                    "nothing to change: pass --summary, --location, --description, --start or --end"
+                    "nothing to change: pass --summary, --location, --description, --start, --end, --reminder or --no-reminders"
                 );
             }
             let account = find_account(&client, &account).await?;
@@ -302,7 +352,7 @@ pub async fn run_events(cmd: EventsCmd, client: MailCatClient, format: Format) -
                 start,
                 end,
                 description,
-                reminders: None,
+                reminders,
             };
             client.update_event(&account.id, &href, changes).await?;
             println!("{} updated {href}", "✓".green());
@@ -315,6 +365,19 @@ pub async fn run_events(cmd: EventsCmd, client: MailCatClient, format: Format) -
             Ok(())
         }
     }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AccountEvent {
+    account_id: String,
+    #[serde(flatten)]
+    event: EventOccurrence,
+}
+
+/// Minutes before the start, in the sign and unit of `NewEvent::reminders`.
+fn before_start(minutes: &[u32]) -> Vec<i64> {
+    minutes.iter().map(|m| -60 * i64::from(*m)).collect()
 }
 
 /// A date is midnight UTC, so a range given in days covers whole days.
@@ -339,20 +402,26 @@ fn when(event: &EventOccurrence, at: DateTime<Utc>) -> String {
     }
 }
 
-fn print_occurrences(found: &[EventOccurrence]) {
+fn print_occurrences(found: &[AccountEvent]) {
     let rows: Vec<_> = found
         .iter()
-        .map(|e| {
-            vec![
-                s(&when(e, e.start)),
-                s(&when(e, e.end)),
-                s(&e.summary),
-                s(e.location.as_deref().unwrap_or_default()),
-                n(e.recurring),
-                s(&e.calendar),
-                s(&e.href),
-            ]
-        })
+        .map(
+            |AccountEvent {
+                 account_id,
+                 event: e,
+             }| {
+                vec![
+                    s(&when(e, e.start)),
+                    s(&when(e, e.end)),
+                    s(&e.summary),
+                    s(e.location.as_deref().unwrap_or_default()),
+                    n(e.recurring),
+                    s(&e.calendar),
+                    s(&e.href),
+                    s(account_id),
+                ]
+            },
+        )
         .collect();
     let fields = [
         "start",
@@ -362,6 +431,43 @@ fn print_occurrences(found: &[EventOccurrence]) {
         "recurring",
         "calendar",
         "href",
+        "account",
     ];
     Toon::default().table("events", &fields, &rows).print();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reminders_are_seconds_before_the_start() {
+        assert_eq!(before_start(&[0, 10]), [0, -600]);
+    }
+
+    #[test]
+    fn json_events_name_their_account_next_to_the_event_fields() {
+        let event = AccountEvent {
+            account_id: "a1".into(),
+            event: EventOccurrence {
+                calendar: "work".into(),
+                href: "e.ics".into(),
+                summary: "Standup".into(),
+                start: parse_time("2026-01-02T09:00:00+01:00").unwrap(),
+                end: parse_time("2026-01-02T09:15:00+01:00").unwrap(),
+                all_day: false,
+                recurring: false,
+                location: None,
+                status: None,
+                description: None,
+                conference_url: None,
+                dirty: false,
+                push_failed: None,
+            },
+        };
+        let json = serde_json::to_value(&event).unwrap();
+        assert_eq!(json["accountId"], "a1");
+        assert_eq!(json["start"], "2026-01-02T08:00:00Z");
+        assert_eq!(json["allDay"], false);
+    }
 }

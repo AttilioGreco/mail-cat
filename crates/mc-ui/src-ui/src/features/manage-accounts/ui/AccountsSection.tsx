@@ -252,7 +252,7 @@ function AccountCard({
                   onSuccess: () => setConfirming(false),
                 })
               }
-              className="rounded bg-destructive px-2.5 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+              className="rounded bg-destructive px-2.5 py-1.5 text-xs font-medium text-destructive-foreground disabled:opacity-50"
             >
               {removeAccount.isPending ? 'Rimozione…' : 'Rimuovi'}
             </button>
