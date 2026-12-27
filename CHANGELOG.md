@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
 ### Added
 - `mc calendars watch` prints a line whenever calendars change (`--json`: one object per line).
 - `mc events list` without an account lists the events of every account; each event names its account.
