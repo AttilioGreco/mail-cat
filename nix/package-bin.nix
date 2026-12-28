@@ -25,11 +25,11 @@
 
 stdenv.mkDerivation rec {
   pname = "mail-cat-bin";
-  version = "0.2.1";
+  version = "0.3.0";
 
   src = fetchurl {
     url = "https://github.com/AttilioGreco/mail-cat/releases/download/v${version}/mail-cat_${version}_amd64.deb";
-    hash = "sha256-mSeM6Zq3WowjW2TmZjq4YV3zlFwRUelCbkB9jRxZDyU=";
+    hash = "sha256-TI4GPlidoklBLAwZJIJbyO+La7Qu3GWc6H+q/r2HWrE=";
   };
 
   nativeBuildInputs = [
