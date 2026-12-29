@@ -647,6 +647,23 @@ impl MailCatClient {
             .max_encoding_message_size(MAX_MESSAGE_BYTES)
     }
 
+    /// Download an attachment; returns its file name and content.
+    pub async fn download_attachment(
+        &self,
+        message_id: &str,
+        attachment_id: &str,
+    ) -> Result<(String, Vec<u8>)> {
+        let resp = self
+            .compose_client()
+            .download_attachment(pb::DownloadAttachmentRequest {
+                message_id: message_id.to_owned(),
+                attachment_id: attachment_id.to_owned(),
+            })
+            .await?
+            .into_inner();
+        Ok((resp.filename, resp.data))
+    }
+
     /// Starting state of the compose window. `mode` is one of
     /// "new" | "reply" | "replyAll" | "forward" | "draft".
     pub async fn prepare_compose(

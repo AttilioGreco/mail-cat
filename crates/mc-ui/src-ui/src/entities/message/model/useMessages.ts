@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
+import { toAttachment, type AttachmentDto } from '@/shared/lib/attachments';
 import type { MessageEnvelope, MessageBody } from './types';
 
 // Raw DTO shape returned by the Rust command
@@ -26,6 +27,7 @@ interface MessageBodyDto {
   rfc_message_id: string | null;
   in_reply_to: string | null;
   references: string[];
+  attachments: AttachmentDto[];
 }
 
 export function messageSummaryToEnvelope(d: MessageSummaryDto): MessageEnvelope {
@@ -61,6 +63,7 @@ async function fetchBody(messageId: string, mailboxId: string): Promise<MessageB
     rfcMessageId: dto.rfc_message_id,
     inReplyTo: dto.in_reply_to,
     references: dto.references,
+    attachments: dto.attachments.map(toAttachment),
   };
 }
 

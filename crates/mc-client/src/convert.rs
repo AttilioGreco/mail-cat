@@ -144,6 +144,17 @@ pub fn message_summary_from_proto(m: pb::MessageSummary) -> MessageSummary {
     }
 }
 
+fn attachment_from_proto(a: pb::AttachmentInfo) -> Attachment {
+    Attachment {
+        id: a.id,
+        filename: a.filename,
+        mime_type: a.mime_type,
+        size_bytes: a.size_bytes,
+        is_inline: a.is_inline,
+        content_id: a.content_id,
+    }
+}
+
 pub fn message_body_from_proto(m: pb::MessageDetail) -> MessageBody {
     MessageBody {
         id: m.id,
@@ -171,6 +182,11 @@ pub fn message_body_from_proto(m: pb::MessageDetail) -> MessageBody {
         rfc_message_id: m.message_rfc_id,
         in_reply_to: m.in_reply_to,
         references: m.references,
+        attachments: m
+            .attachments
+            .into_iter()
+            .map(attachment_from_proto)
+            .collect(),
     }
 }
 
@@ -271,6 +287,11 @@ pub fn thread_message_from_proto(m: pb::MessageDetail) -> ThreadMessage {
         text_body: m.body_text,
         in_reply_to: m.in_reply_to,
         references: m.references,
+        attachments: m
+            .attachments
+            .into_iter()
+            .map(attachment_from_proto)
+            .collect(),
     }
 }
 

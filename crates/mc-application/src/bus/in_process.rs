@@ -197,6 +197,14 @@ where
                     .handle_fetch_body(message_id, mailbox_id)
                     .await
             }
+            Command::DownloadAttachment {
+                message_id,
+                attachment_id,
+            } => {
+                self.message_handler
+                    .handle_download_attachment(message_id, attachment_id)
+                    .await
+            }
             Command::SetMessageFlags {
                 message_id,
                 flags_to_add,

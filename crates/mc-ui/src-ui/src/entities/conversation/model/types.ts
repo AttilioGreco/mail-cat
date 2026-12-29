@@ -1,3 +1,5 @@
+import type { Attachment } from '@/shared/lib/attachments';
+
 export interface ConversationSummary {
   threadId: string;
   accountId: string;
@@ -29,4 +31,5 @@ export interface ThreadMessage {
   textBody: string | null;
   inReplyTo: string | null;
   references: string[];
+  attachments: Attachment[];
 }

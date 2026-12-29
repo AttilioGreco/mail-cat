@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useQuery } from '@tanstack/react-query';
+import { toAttachment, type AttachmentDto } from '@/shared/lib/attachments';
 import type { ConversationSummary, ThreadMessage } from './types';
 
 function toConversation(raw: Record<string, unknown>): ConversationSummary {
@@ -33,6 +34,7 @@ function toThreadMessage(raw: Record<string, unknown>): ThreadMessage {
     textBody: (raw.text_body as string | null) ?? null,
     inReplyTo: (raw.in_reply_to as string | null) ?? null,
     references: (raw.references as string[] | null) ?? [],
+    attachments: ((raw.attachments as AttachmentDto[] | null) ?? []).map(toAttachment),
   };
 }
 

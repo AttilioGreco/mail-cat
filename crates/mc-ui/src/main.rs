@@ -143,6 +143,7 @@ async fn main() {
             commands::archive_messages,
             commands::modify_tags,
             commands::set_account_mailbox_model,
+            commands::attachments::save_attachment,
             commands::prepare_compose,
             commands::send_compose,
             commands::save_draft,

@@ -5,9 +5,9 @@
 
 use mc_domain::formats::{EventEdit, EventWhen};
 use mc_domain::{
-    AccountId, CollectionId, ConnectionConfig, ContactEmail, ContactId, ContactSource,
-    EmailAddress, Flag, Href, Identity, MailboxId, MailboxModel, MailboxPath, MessageId,
-    ProviderType,
+    AccountId, AttachmentId, CollectionId, ConnectionConfig, ContactEmail, ContactId,
+    ContactSource, EmailAddress, Flag, Href, Identity, MailboxId, MailboxModel, MailboxPath,
+    MessageId, OutgoingAttachment, ProviderType,
 };
 
 use crate::compose::{ComposeInput, ComposeMode, ComposeView};
@@ -56,6 +56,12 @@ pub enum Command {
     FetchMessageBody {
         message_id: MessageId,
         mailbox_id: MailboxId,
+    },
+
+    /// Download one attachment's content from the server; nothing is stored.
+    DownloadAttachment {
+        message_id: MessageId,
+        attachment_id: AttachmentId,
     },
 
     /// Set or unset flags on a message. Flags belong to the message, not to
@@ -304,6 +310,7 @@ pub enum CommandResult {
     AccountRemoved,
     SyncStarted,
     MessageBodyFetched,
+    AttachmentDownloaded(OutgoingAttachment),
     FlagsSet,
     /// Count of messages marked read.
     MailboxMarkedRead {

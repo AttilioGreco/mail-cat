@@ -455,6 +455,31 @@ impl<
         Ok((message, Some(parsed)))
     }
 
+    pub async fn handle_download_attachment(
+        &self,
+        message_id: MessageId,
+        attachment_id: AttachmentId,
+    ) -> Result<CommandResult, ApplicationError> {
+        let message = self
+            .message_read_repo
+            .get_message(&message_id)
+            .await?
+            .ok_or_else(|| ApplicationError::NotFound("Message", message_id.to_string()))?;
+        let index = message
+            .attachments
+            .iter()
+            .position(|a| a.id == attachment_id)
+            .ok_or_else(|| ApplicationError::NotFound("Attachment", attachment_id.to_string()))?;
+        let parsed = compose::parse_source(&self.fetch_raw(&message).await?)?;
+        let part =
+            compose::attachment_part(&message.attachments, index, &parsed).ok_or_else(|| {
+                ApplicationError::PreconditionFailed(
+                    "l'allegato non si trova nel messaggio sul server".into(),
+                )
+            })?;
+        Ok(CommandResult::AttachmentDownloaded(part.clone()))
+    }
+
     async fn fetch_raw(&self, message: &Message) -> Result<Vec<u8>, ApplicationError> {
         let (mut aggregate, mut seq) = match self.load_message(&message.id).await {
             Ok(loaded) => loaded,

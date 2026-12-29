@@ -10,6 +10,7 @@ import { useShortcuts } from '@/features/keyboard-shortcuts';
 import { useComposeStore, type ComposeMode } from '@/features/compose-message';
 import { LabelMenuItems, MessageLabels, useLabelDialogs } from '@/features/manage-labels';
 import { ContextMenu } from '@/shared/ui/ContextMenu';
+import { AttachmentList } from './AttachmentList';
 import { EmailContent } from './EmailContent';
 import { ContactHover } from './ContactHover';
 import { ReaderToolbar, SenderAvatar } from './ReaderToolbar';
@@ -431,6 +432,7 @@ function ExpandedMessage({
       {/* Email body */}
       <div className="ml-11 mt-4">
         <EmailContent htmlBody={message.htmlBody} textBody={message.textBody} />
+        <AttachmentList messageId={message.id} attachments={message.attachments} />
       </div>
 
       {/* Action bar */}

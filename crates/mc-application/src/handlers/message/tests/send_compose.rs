@@ -477,3 +477,65 @@ async fn a_first_draft_replaces_nothing() {
 
     assert_eq!(f.provider.saved_drafts.read().unwrap()[0].2, None);
 }
+
+/// The list comes from the server's description of the message, the content
+/// from its raw MIME: same-named files are told apart by order, and a name the
+/// two decode differently still finds its part.
+#[tokio::test]
+async fn download_attachment_returns_the_listed_part() {
+    let listed = |filename: &str, mime_type: &str| Attachment {
+        id: AttachmentId::new(),
+        filename: Some(filename.into()),
+        mime_type: mime_type.into(),
+        size_bytes: 3,
+        content_id: None,
+        is_inline: false,
+    };
+    let attachments = vec![
+        listed("a.pdf", "application/pdf"),
+        listed("a.pdf", "application/pdf"),
+        listed("decoded otherwise.zip", "application/zip"),
+        listed("gone.png", "image/png"),
+    ];
+    let f = fixture("imap.example.com", |account, inbox| {
+        Some(Message {
+            attachments: attachments.clone(),
+            ..source_message(account, inbox)
+        })
+    });
+    let source = f.seeded.clone().unwrap();
+    *f.provider.raw.write().unwrap() =
+        b"Content-Type: multipart/mixed; boundary=\"M\"\r\n\r\n\
+--M\r\nContent-Type: text/plain\r\n\r\nciao\r\n\
+--M\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"a.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\nAQID\r\n\
+--M\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"a.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\nBAUG\r\n\
+--M\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=\"x.zip\"\r\nContent-Transfer-Encoding: base64\r\n\r\nBwgJ\r\n\
+--M--\r\n"
+            .to_vec();
+
+    for (attachment, expected) in attachments.iter().zip([[1u8, 2, 3], [4, 5, 6], [7, 8, 9]]) {
+        let CommandResult::AttachmentDownloaded(part) = f
+            .handler
+            .handle_download_attachment(source.id, attachment.id)
+            .await
+            .unwrap()
+        else {
+            panic!("expected AttachmentDownloaded");
+        };
+        assert_eq!(part.data, expected);
+    }
+
+    let missing = f
+        .handler
+        .handle_download_attachment(source.id, attachments[3].id)
+        .await;
+    assert!(matches!(
+        missing,
+        Err(ApplicationError::PreconditionFailed(_))
+    ));
+    let unknown = f
+        .handler
+        .handle_download_attachment(source.id, AttachmentId::new())
+        .await;
+    assert!(matches!(unknown, Err(ApplicationError::NotFound(..))));
+}

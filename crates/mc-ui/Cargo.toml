@@ -39,5 +39,8 @@ tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-opener = "2"
 
+[dev-dependencies]
+tempfile = { workspace = true }
+
 [build-dependencies]
 tauri-build = { version = "2.7", features = [] }

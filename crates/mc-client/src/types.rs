@@ -256,6 +256,18 @@ pub struct Membership {
     pub remote_id: Option<String>,
 }
 
+/// An attachment as listed on a message; its content is downloaded on demand.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Attachment {
+    pub id: String,
+    /// Empty when the sender gave none.
+    pub filename: String,
+    pub mime_type: String,
+    pub size_bytes: u64,
+    pub is_inline: bool,
+    pub content_id: Option<String>,
+}
+
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct MessageBody {
     pub id: String,
@@ -271,6 +283,7 @@ pub struct MessageBody {
     pub rfc_message_id: Option<String>,
     pub in_reply_to: Option<String>,
     pub references: Vec<String>,
+    pub attachments: Vec<Attachment>,
 }
 
 #[derive(Debug, Clone)]
@@ -417,6 +430,7 @@ pub struct ThreadMessage {
     pub text_body: Option<String>,
     pub in_reply_to: Option<String>,
     pub references: Vec<String>,
+    pub attachments: Vec<Attachment>,
 }
 
 /// A conversation (thread) summary for the inbox list view.

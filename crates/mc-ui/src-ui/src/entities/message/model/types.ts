@@ -1,3 +1,5 @@
+import type { Attachment } from '@/shared/lib/attachments';
+
 export interface MessageEnvelope {
   uid: string; // server UUID
   accountId: string;
@@ -23,4 +25,5 @@ export interface MessageBody {
   rfcMessageId: string | null;
   inReplyTo: string | null;
   references: string[];
+  attachments: Attachment[];
 }

@@ -51,6 +51,9 @@ service MessageService {
   // Move many messages to one mailbox in a single provider round-trip.
   rpc MoveMessages(MoveMessagesRequest) returns (BulkChangeResponse);
 
+  // Content of one attachment, downloaded from the mail server on demand.
+  rpc DownloadAttachment(DownloadAttachmentRequest) returns (DownloadAttachmentResponse);
+
   // Starting state of the compose window: recipients, subject, quote, sender.
   rpc PrepareCompose(PrepareComposeRequest) returns (ComposeView);
 
@@ -132,6 +135,16 @@ message MessageDetail {
 }
 
 // === Requests/Responses ===
+
+message DownloadAttachmentRequest {
+  string message_id = 1;
+  string attachment_id = 2;  // AttachmentInfo.id
+}
+
+message DownloadAttachmentResponse {
+  string filename = 1;
+  bytes data = 2;
+}
 
 message ListMessagesRequest {
   string mailbox_id = 1;

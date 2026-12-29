@@ -12,14 +12,15 @@ use crate::grpc::mappers::{
 use crate::grpc::proto::{
     ArchiveMessagesRequest, BulkChangeResponse, ChangeLabelsRequest, ComposeInput, ComposeView,
     CountsChangedEvent, DeleteMessageRequest, DeleteMessageResponse, DeleteMessagesRequest,
-    DiscardDraftRequest, DiscardDraftResponse, FlagsChangedEvent, GetMessageRequest,
-    GetMessageResponse, GetThreadRequest, GetThreadResponse, ListConversationsRequest,
-    ListConversationsResponse, ListMessagesRequest, ListMessagesResponse, MailboxEvent,
-    MarkMailboxReadRequest, MarkMailboxReadResponse, MessageExpungedEvent, MessageRef,
-    ModifyTagsRequest, MoveMessageRequest, MoveMessageResponse, MoveMessagesRequest,
-    NewMessageEvent, PrepareComposeRequest, RebuildConversationIndexRequest,
-    RebuildConversationIndexResponse, SaveDraftResponse, SendComposeResponse, SetFlagsRequest,
-    SetFlagsResponse, WatchMailboxRequest, mailbox_event, message_service_server::MessageService,
+    DiscardDraftRequest, DiscardDraftResponse, DownloadAttachmentRequest,
+    DownloadAttachmentResponse, FlagsChangedEvent, GetMessageRequest, GetMessageResponse,
+    GetThreadRequest, GetThreadResponse, ListConversationsRequest, ListConversationsResponse,
+    ListMessagesRequest, ListMessagesResponse, MailboxEvent, MarkMailboxReadRequest,
+    MarkMailboxReadResponse, MessageExpungedEvent, MessageRef, ModifyTagsRequest,
+    MoveMessageRequest, MoveMessageResponse, MoveMessagesRequest, NewMessageEvent,
+    PrepareComposeRequest, RebuildConversationIndexRequest, RebuildConversationIndexResponse,
+    SaveDraftResponse, SendComposeResponse, SetFlagsRequest, SetFlagsResponse, WatchMailboxRequest,
+    mailbox_event, message_service_server::MessageService,
 };
 use mc_application::{
     InProcessEventBus,
@@ -29,7 +30,7 @@ use mc_application::{
 };
 use mc_domain::model::mailbox::Mailbox;
 use mc_domain::model::message::Message;
-use mc_domain::{AccountId, DomainEvent, Flag, MailboxId, MessageId};
+use mc_domain::{AccountId, AttachmentId, DomainEvent, Flag, MailboxId, MessageId};
 
 fn parse_mailbox_id(id: &str, field: &str) -> Result<MailboxId, Status> {
     uuid::Uuid::parse_str(id)
@@ -631,6 +632,37 @@ where
 
         let (succeeded, failed) = bulk_counts(result)?;
         Ok(Response::new(BulkChangeResponse { succeeded, failed }))
+    }
+
+    async fn download_attachment(
+        &self,
+        request: Request<DownloadAttachmentRequest>,
+    ) -> Result<Response<DownloadAttachmentResponse>, Status> {
+        let req = request.into_inner();
+        let parse = |field: &str, id: &str| {
+            uuid::Uuid::parse_str(id)
+                .map_err(|e| Status::invalid_argument(format!("invalid {field}: {e}")))
+        };
+        let command = Command::DownloadAttachment {
+            message_id: MessageId::from_uuid(parse("message_id", &req.message_id)?),
+            attachment_id: AttachmentId::from_uuid(parse("attachment_id", &req.attachment_id)?),
+        };
+        match self
+            .command_bus
+            .dispatch(command)
+            .await
+            .map_err(application_error_to_status)?
+        {
+            CommandResult::AttachmentDownloaded(part) => {
+                Ok(Response::new(DownloadAttachmentResponse {
+                    filename: part.filename,
+                    data: part.data,
+                }))
+            }
+            other => Err(Status::internal(format!(
+                "unexpected command result: {other:?}"
+            ))),
+        }
     }
 
     async fn prepare_compose(

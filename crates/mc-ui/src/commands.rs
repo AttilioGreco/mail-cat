@@ -9,10 +9,10 @@ use tokio_stream::StreamExt;
 use tokio_util::sync::CancellationToken;
 
 use mc_client::{
-    Account, AuthStatus, ClientError, ComposeAttachment, ComposeInput, ComposeView, ContactHit,
-    ConversationSummary, FeatureStatus, ImapAccountParams, MailCatClient, Mailbox, MailboxModel,
-    MailboxNotificationKind, MessageBody, MessageFlag, MessageSummary, OAuthLoginEvent,
-    OAuthProvider, SearchHit, Suggestion, SyncPhase, SyncProgress, ThreadMessage,
+    Account, Attachment, AuthStatus, ClientError, ComposeAttachment, ComposeInput, ComposeView,
+    ContactHit, ConversationSummary, FeatureStatus, ImapAccountParams, MailCatClient, Mailbox,
+    MailboxModel, MailboxNotificationKind, MessageBody, MessageFlag, MessageSummary,
+    OAuthLoginEvent, OAuthProvider, SearchHit, Suggestion, SyncPhase, SyncProgress, ThreadMessage,
 };
 
 /// Tauri managed state — single shared client instance.
@@ -284,6 +284,7 @@ pub struct MessageBodyDto {
     pub rfc_message_id: Option<String>,
     pub in_reply_to: Option<String>,
     pub references: Vec<String>,
+    pub attachments: Vec<Attachment>,
 }
 
 /// Payload emitted on "mailbox:event" Tauri event.
@@ -403,6 +404,7 @@ fn body_to_dto(b: MessageBody) -> MessageBodyDto {
         rfc_message_id: b.rfc_message_id,
         in_reply_to: b.in_reply_to,
         references: b.references,
+        attachments: b.attachments,
     }
 }
 
@@ -1645,6 +1647,7 @@ pub struct ThreadMessageDto {
     pub text_body: Option<String>,
     pub in_reply_to: Option<String>,
     pub references: Vec<String>,
+    pub attachments: Vec<Attachment>,
 }
 
 fn thread_message_to_dto(m: ThreadMessage) -> ThreadMessageDto {
@@ -1665,6 +1668,7 @@ fn thread_message_to_dto(m: ThreadMessage) -> ThreadMessageDto {
         text_body: m.text_body,
         in_reply_to: m.in_reply_to,
         references: m.references,
+        attachments: m.attachments,
     }
 }
 
@@ -1681,6 +1685,7 @@ pub async fn get_thread(
         .map_err(|e| e.to_string())
 }
 
+pub mod attachments;
 pub mod dav;
 pub mod tagging;
 pub mod theme;

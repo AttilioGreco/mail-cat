@@ -8,6 +8,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
+import { formatSize } from '@/shared/lib/attachments';
 import { useComposeStore, type ComposeRequest } from '../model/compose-store';
 import { usePrepareCompose, useSendCompose, useSaveDraft, useDiscardDraft } from '../model/compose-api';
 import type { ComposeDto, ComposeInput, ComposeMode, InlineImage } from '../model/composeTypes';
@@ -506,12 +507,6 @@ function restoreInlineImages(dto: ComposeDto): { body: string; images: InlineIma
 }
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 async function toBase64(blob: Blob): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {

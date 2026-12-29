@@ -11,6 +11,7 @@ import { useComposeStore, type ComposeMode } from '@/features/compose-message';
 import { useShortcuts } from '@/features/keyboard-shortcuts';
 import { MessageLabels } from '@/features/manage-labels';
 import { MessageTags } from '@/features/auto-label';
+import { AttachmentList } from './AttachmentList';
 import { EmailContent } from './EmailContent';
 import { ContactHover } from './ContactHover';
 import { ReaderToolbar, SenderAvatar } from './ReaderToolbar';
@@ -177,7 +178,10 @@ export function MessageViewer({ envelope, mailboxId }: MessageViewerProps) {
             Caricamento messaggio…
           </div>
         ) : (
-          <EmailContent htmlBody={body?.htmlBody} textBody={body?.textBody} />
+          <>
+            <EmailContent htmlBody={body?.htmlBody} textBody={body?.textBody} />
+            <AttachmentList messageId={envelope.uid} attachments={body?.attachments ?? []} />
+          </>
         )}
       </div>
     </div>

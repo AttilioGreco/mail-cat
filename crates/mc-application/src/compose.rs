@@ -10,7 +10,7 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use chrono::{DateTime, Datelike, TimeZone};
 use mailparse::{DispositionType, MailAddr, MailHeader, MailHeaderMap, ParsedMail};
 use mc_domain::{
-    Account, AccountId, Address, EmailAddress, Envelope, MessageId, OutgoingAttachment,
+    Account, AccountId, Address, Attachment, EmailAddress, Envelope, MessageId, OutgoingAttachment,
 };
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
@@ -789,6 +789,9 @@ pub fn parse_source(raw: &[u8]) -> Result<ParsedSource, ApplicationError> {
     Ok(parsed)
 }
 
+/// File name given to a part that has none.
+const UNNAMED_PART: &str = "allegato";
+
 fn collect_parts(part: &ParsedMail, out: &mut ParsedSource) {
     if !part.subparts.is_empty() {
         for sub in &part.subparts {
@@ -828,7 +831,7 @@ fn collect_parts(part: &ParsedMail, out: &mut ParsedSource) {
         return;
     };
     out.parts.push(OutgoingAttachment {
-        filename: filename.unwrap_or_else(|| "allegato".to_owned()),
+        filename: filename.unwrap_or_else(|| UNNAMED_PART.to_owned()),
         mime_type: mime,
         content_id,
         data,
@@ -870,6 +873,42 @@ pub fn listable_parts(
             mime_type: p.mime_type.clone(),
         })
         .collect()
+}
+
+/// The part of the raw message that `listed[index]` names. The list comes from
+/// the provider's own description of the message, so the two are matched by
+/// name and type, same-named ones by order. A name the two decode differently
+/// falls back to the order among parts of that type, if both have as many.
+pub fn attachment_part<'a>(
+    listed: &[Attachment],
+    index: usize,
+    parsed: &'a ParsedSource,
+) -> Option<&'a OutgoingAttachment> {
+    let wanted = &listed[index];
+    let name = wanted.filename.as_deref().unwrap_or(UNNAMED_PART);
+    let nth = listed[..index]
+        .iter()
+        .filter(|a| a.filename == wanted.filename && a.mime_type == wanted.mime_type)
+        .count();
+    let same_type = |p: &&OutgoingAttachment| p.mime_type == wanted.mime_type;
+    let named = parsed
+        .parts
+        .iter()
+        .filter(same_type)
+        .filter(|p| p.filename == name)
+        .nth(nth);
+    named.or_else(|| {
+        let listed_type = |a: &&Attachment| a.mime_type == wanted.mime_type;
+        let same_count = listed.iter().filter(listed_type).count()
+            == parsed.parts.iter().filter(same_type).count();
+        let nth = listed[..index].iter().filter(listed_type).count();
+        parsed
+            .parts
+            .iter()
+            .filter(same_type)
+            .nth(nth)
+            .filter(|_| same_count)
+    })
 }
 
 /// `<message id>:<fingerprint>` → its parts.

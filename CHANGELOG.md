@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hovering or clicking a suggested label shows why it is suggested: sender, mailing list, words, similar mail or a label it often goes with.
 - From those reasons you can stop a label being suggested or applied for a sender, a mailing list or together with another label. The label settings list the switched-off rules and turn them back on, as does `mc labels rules`.
 - A label you take off two of the last five messages it was applied to automatically is paused: it is only suggested until you resume it in the label settings.
+- Open messages and conversations list their attachments. Clicking one downloads it from the mail server and saves it to the downloads folder.
 
 ### Changed
 
