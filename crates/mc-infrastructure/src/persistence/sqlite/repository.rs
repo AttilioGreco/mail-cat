@@ -3,6 +3,7 @@
 //! `projector.rs`.
 
 use std::collections::{HashMap, HashSet};
+use std::io::Read;
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -15,13 +16,13 @@ use uuid::Uuid;
 
 use mc_domain::{
     Account, AccountId, AccountReadRepository, AccountSummary, AccountSyncStats,
-    AccountWriteRepository, Address, AggregateType, BackfillEntry, BodyBackfillQueue, Contact,
-    ContactId, ContactReadRepository, ContactSummary, ContactWriteRepository, Conversation,
-    ConversationReadRepository, ConversationSummary, DomainError, DomainEvent, EmailAddress,
-    Envelope, EventEnvelope, EventStore, Mailbox, MailboxId, MailboxPath, MailboxReadRepository,
-    MailboxType, Membership, Message, MessageBodyStore, MessageId, MessageKey,
-    MessageReadRepository, MessageSummary, ProjectionCheckpoint, ReadModelProjector, RemoteId,
-    SuggestScope, Suggestion, SyncCursor, SyncCursorStore, ThreadId,
+    AccountWriteRepository, Address, AggregateType, BackfillEntry, BodyBackfillQueue, BodyStart,
+    Contact, ContactId, ContactReadRepository, ContactSummary, ContactWriteRepository,
+    Conversation, ConversationReadRepository, ConversationSummary, DomainError, DomainEvent,
+    EmailAddress, Envelope, EventEnvelope, EventStore, Mailbox, MailboxId, MailboxPath,
+    MailboxReadRepository, MailboxType, Membership, Message, MessageBodyStore, MessageId,
+    MessageKey, MessageReadRepository, MessageSummary, ProjectionCheckpoint, ReadModelProjector,
+    RemoteId, SuggestScope, Suggestion, SyncCursor, SyncCursorStore, ThreadId,
 };
 use mc_shared::pagination::{PagedResult, Pagination};
 
@@ -31,6 +32,11 @@ use super::{SqliteDb, repo_err};
 
 /// Spec §3.
 const ZSTD_LEVEL: i32 = 3;
+
+/// How much of a body is unpacked for its preview. HTML needs more: the style
+/// sheet of a newsletter comes before its first word.
+const TEXT_START: u64 = 4 * 1024;
+const HTML_START: u64 = 64 * 1024;
 
 #[derive(Clone)]
 pub struct SqliteRepository {
@@ -112,6 +118,19 @@ pub(super) fn time_col(row: &Row, idx: usize) -> rusqlite::Result<DateTime<Utc>>
 fn compress(body: Option<&str>) -> Result<Option<Vec<u8>>, DomainError> {
     body.map(|b| zstd::encode_all(b.as_bytes(), ZSTD_LEVEL).map_err(repo_err))
         .transpose()
+}
+
+/// The first `limit` bytes of a compressed body, without unpacking the rest.
+fn body_start_col(row: &Row, idx: usize, limit: u64) -> rusqlite::Result<Option<String>> {
+    let Some(blob) = row.get::<_, Option<Vec<u8>>>(idx)? else {
+        return Ok(None);
+    };
+    let mut bytes = Vec::new();
+    zstd::Decoder::new(blob.as_slice())
+        .and_then(|decoder| decoder.take(limit).read_to_end(&mut bytes))
+        .map_err(|e| conversion_err(idx, Type::Blob, e))?;
+    // The cut can fall inside a character.
+    Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
 }
 
 pub(super) fn body_col(row: &Row, idx: usize) -> rusqlite::Result<Option<String>> {
@@ -438,6 +457,10 @@ fn conversation_from_row(row: &Row) -> rusqlite::Result<ConversationSummary> {
         last_message_at: time_col(row, 5)?,
         latest_sender: row.get(6)?,
         sample_message_id: MessageId::from_uuid(row.get(7)?),
+        mailbox_ids: Vec::new(),
+        flags: Vec::new(),
+        has_attachments: false,
+        preview: String::new(),
     })
 }
 
@@ -461,7 +484,48 @@ fn mailbox_conversation_from_row(row: &Row) -> rusqlite::Result<ConversationSumm
         last_message_at: time_col(row, 5)?,
         latest_sender: sender_display(row.get(6)?, row.get(7)?),
         sample_message_id: MessageId::from_uuid(row.get(8)?),
+        mailbox_ids: Vec::new(),
+        flags: Vec::new(),
+        has_attachments: false,
+        preview: String::new(),
     })
+}
+
+/// Fills what a conversation row shows beyond its counts, from the messages
+/// the counts are about: the mailbox's own, or the whole thread.
+fn add_conversation_details(
+    conn: &Connection,
+    mailbox: Option<Uuid>,
+    conversation: &mut ConversationSummary,
+) -> Result<(), DomainError> {
+    let messages = query_all(
+        conn,
+        &select_messages(&format!(
+            "WHERE m.account_id = ?1 AND m.thread_id = ?2 AND CASE WHEN ?5 IS NULL THEN {COUNTED}              ELSE EXISTS (SELECT 1 FROM message_mailboxes s WHERE s.message_id = m.id AND s.mailbox_id = ?5) END"
+        )),
+        params![
+            conversation.account_id.as_uuid(),
+            conversation.thread_id.as_uuid(),
+            json(&MailboxType::Trash)?,
+            json(&MailboxType::Spam)?,
+            mailbox
+        ],
+        summary_from_row,
+    )?;
+    for message in messages {
+        conversation.has_attachments |= message.has_attachments;
+        for id in message.memberships.iter().map(|m| m.mailbox_id) {
+            if !conversation.mailbox_ids.contains(&id) {
+                conversation.mailbox_ids.push(id);
+            }
+        }
+        for flag in message.flags {
+            if !conversation.flags.contains(&flag) {
+                conversation.flags.push(flag);
+            }
+        }
+    }
+    Ok(())
 }
 
 const CONTACT_COLUMNS: &str = "c.id, c.display_name, c.primary_email, c.emails, \
@@ -1019,6 +1083,35 @@ impl MessageReadRepository for SqliteRepository {
             .await
     }
 
+    async fn body_starts(
+        &self,
+        ids: &[MessageId],
+    ) -> Result<HashMap<MessageId, BodyStart>, DomainError> {
+        let ids = ids.to_vec();
+        self.db
+            .read(move |conn| {
+                let mut starts = HashMap::with_capacity(ids.len());
+                for id in ids {
+                    let start = query_one(
+                        conn,
+                        "SELECT text_zstd, html_zstd FROM message_bodies WHERE message_id = ?1",
+                        [id.as_uuid()],
+                        |r| {
+                            Ok(BodyStart {
+                                text: body_start_col(r, 0, TEXT_START)?,
+                                html: body_start_col(r, 1, HTML_START)?,
+                            })
+                        },
+                    )?;
+                    if let Some(start) = start {
+                        starts.insert(id, start);
+                    }
+                }
+                Ok(starts)
+            })
+            .await
+    }
+
     async fn list_messages(
         &self,
         mailbox_id: &MailboxId,
@@ -1323,7 +1416,7 @@ impl ConversationReadRepository for SqliteRepository {
         let (limit, offset) = page_bounds(&pagination);
         self.db
             .read(move |conn| {
-                let (total, items) = match mailbox {
+                let (total, mut items) = match mailbox {
                     None => (
                         count_rows(
                             conn,
@@ -1356,6 +1449,9 @@ impl ConversationReadRepository for SqliteRepository {
                         )?,
                     ),
                 };
+                for conversation in &mut items {
+                    add_conversation_details(conn, mailbox, conversation)?;
+                }
                 Ok(PagedResult::new(items, total, &pagination))
             })
             .await

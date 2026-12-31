@@ -73,6 +73,24 @@ struct MockMessageReadRepo {
 
 #[async_trait]
 impl MessageReadRepository for MockMessageReadRepo {
+    async fn body_starts(
+        &self,
+        ids: &[MessageId],
+    ) -> Result<std::collections::HashMap<MessageId, mc_domain::BodyStart>, DomainError> {
+        Ok(self
+            .messages
+            .iter()
+            .filter(|m| ids.contains(&m.id))
+            .map(|m| {
+                let start = mc_domain::BodyStart {
+                    text: m.body_text.clone(),
+                    html: m.body_html.clone(),
+                };
+                (m.id, start)
+            })
+            .collect())
+    }
+
     async fn get_message(&self, id: &MessageId) -> Result<Option<Message>, DomainError> {
         Ok(self.messages.iter().find(|m| m.id == *id).cloned())
     }
@@ -569,4 +587,32 @@ async fn contact_search_prefers_the_server_contact_over_the_harvested_one() {
     assert_eq!(ids.len(), 2);
     assert_eq!(ids[0], synced_id, "same slot, best match order kept");
     assert!(!ids.contains(&harvested_id));
+}
+
+#[test]
+fn preview_is_the_first_words_on_one_line() {
+    let text = "Ciao,\r\n\r\nho aggiornato   i materiali.\n> vecchio testo\nGiulia";
+    assert_eq!(
+        super::preview(Some(text), Some("<p>altro</p>")),
+        "Ciao, ho aggiornato i materiali. Giulia"
+    );
+    assert_eq!(super::preview(None, None), "");
+}
+
+#[test]
+fn preview_of_html_keeps_words_apart_and_skips_what_is_not_shown() {
+    let html = "<html><head><style>p{color:red}</style></head><body>\
+        <!--[if mso]><table><tr><td>Outlook</td></tr></table><![endif]-->\
+        <div>&nbsp;\u{200c}\u{34f}</div><p>Ciao,<br>offerte &amp; novit\u{e0}</p></body></html>";
+    // A blank text part says nothing: the HTML does.
+    assert_eq!(
+        super::preview(Some(" \n"), Some(html)),
+        "Ciao, offerte & novit\u{e0}"
+    );
+}
+
+#[test]
+fn preview_is_cut_by_characters_not_bytes() {
+    let long = "\u{e8}".repeat(500);
+    assert_eq!(super::preview(Some(&long), None).chars().count(), 160);
 }

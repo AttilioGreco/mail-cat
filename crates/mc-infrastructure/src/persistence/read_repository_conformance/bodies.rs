@@ -396,6 +396,26 @@ macro_rules! bodies_conformance {
                 [(real, 100)]
             );
         }
+
+        #[tokio::test]
+        async fn body_starts_are_cut_and_leave_out_messages_without_a_body() {
+            let (_guard, _es, repo) = $make;
+            let (account, inbox) = (AccountId::new(), MailboxId::new());
+            let (read, e_read) = received(account, inbox, 1, Some("<a@x>"), &[], false, at(0));
+            let (bare, e_bare) = received(account, inbox, 2, Some("<b@x>"), &[], false, at(1));
+            project_all(&repo, [e_read, e_bare]).await;
+            // One odd byte first: the cut falls inside a two-byte character.
+            let text = format!("x{}", "\u{e8}".repeat(100_000));
+            repo.put_body(&read, Some(text.clone()), None, false)
+                .await
+                .unwrap();
+
+            let starts = repo.body_starts(&[read, bare]).await.unwrap();
+            assert_eq!(starts.len(), 1);
+            let start = starts[&read].text.as_deref().unwrap();
+            assert!(start.starts_with("x\u{e8}\u{e8}") && start.len() < text.len() / 10);
+            assert!(starts[&read].html.is_none());
+        }
     };
 }
 

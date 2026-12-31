@@ -26,6 +26,7 @@ async fn sent_copy_syncing_back_replaces_the_one_shown_at_send_time() {
         size_bytes: 0,
         has_attachments: false,
         received_at: chrono::Utc::now(),
+        preview: String::new(),
     };
     let mut server_copy = make_envelope_summary(7);
     server_copy.message_rfc_id = Some("<sent@example.com>".into());
@@ -103,6 +104,7 @@ async fn a_sent_copy_joining_by_key_replaces_the_placeholder() {
         size_bytes: 0,
         has_attachments: false,
         received_at: chrono::Utc::now(),
+        preview: String::new(),
     };
     let mut server_copy = make_envelope_summary(7);
     server_copy.message_rfc_id = Some("<sent@example.com>".into());
@@ -178,6 +180,7 @@ async fn a_placeholder_that_already_holds_the_copys_id_is_not_duplicated() {
         size_bytes: 0,
         has_attachments: false,
         received_at: chrono::Utc::now(),
+        preview: String::new(),
     };
     let mut server_copy = make_envelope_summary(7);
     server_copy.message_rfc_id = Some("<sent@example.com>".into());

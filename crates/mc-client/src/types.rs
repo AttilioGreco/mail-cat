@@ -248,6 +248,8 @@ pub struct MessageSummary {
     pub is_flagged: bool,
     pub has_attachments: bool,
     pub tags: Vec<String>,
+    /// First words of the body; empty until the body is downloaded.
+    pub preview: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -445,6 +447,13 @@ pub struct ConversationSummary {
     pub latest_sender: String,
     /// A domain message UUID (not an RFC Message-ID) suitable for passing to `get_thread`.
     pub sample_message_id: String,
+    /// Every mailbox the counted messages are in.
+    pub mailbox_ids: Vec<String>,
+    pub tags: Vec<String>,
+    pub is_flagged: bool,
+    pub has_attachments: bool,
+    /// First words of the latest message.
+    pub preview: String,
 }
 
 /// A search suggestion (autocomplete).

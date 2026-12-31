@@ -141,6 +141,7 @@ pub fn message_summary_from_proto(m: pb::MessageSummary) -> MessageSummary {
         is_flagged: m.flags.contains(&(pb::Flag::Flagged as i32)),
         has_attachments: m.has_attachments,
         tags: m.tags,
+        preview: m.preview,
     }
 }
 
@@ -314,6 +315,11 @@ pub fn conversation_summary_from_proto(c: pb::ConversationSummary) -> Conversati
         last_message_at,
         latest_sender: c.latest_sender,
         sample_message_id: c.sample_message_id,
+        mailbox_ids: c.mailbox_ids,
+        tags: c.tags,
+        is_flagged: c.is_flagged,
+        has_attachments: c.has_attachments,
+        preview: c.preview,
     }
 }
 

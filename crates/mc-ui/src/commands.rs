@@ -273,6 +273,7 @@ pub struct MessageSummaryDto {
     pub is_flagged: bool,
     pub has_attachments: bool,
     pub tags: Vec<String>,
+    pub preview: String,
 }
 
 #[derive(Serialize)]
@@ -392,6 +393,7 @@ fn message_to_dto(m: MessageSummary) -> MessageSummaryDto {
         is_flagged: m.is_flagged,
         has_attachments: m.has_attachments,
         tags: m.tags,
+        preview: m.preview,
     }
 }
 
@@ -1593,6 +1595,11 @@ pub struct ConversationSummaryDto {
     pub latest_sender: String,
     /// Domain message UUID — pass this to `get_thread`, NOT thread_id.
     pub sample_message_id: String,
+    pub mailbox_ids: Vec<String>,
+    pub tags: Vec<String>,
+    pub is_flagged: bool,
+    pub has_attachments: bool,
+    pub preview: String,
 }
 
 fn conversation_to_dto(c: ConversationSummary) -> ConversationSummaryDto {
@@ -1605,6 +1612,11 @@ fn conversation_to_dto(c: ConversationSummary) -> ConversationSummaryDto {
         last_message_at: c.last_message_at.to_rfc3339(),
         latest_sender: c.latest_sender,
         sample_message_id: c.sample_message_id,
+        mailbox_ids: c.mailbox_ids,
+        tags: c.tags,
+        is_flagged: c.is_flagged,
+        has_attachments: c.has_attachments,
+        preview: c.preview,
     }
 }
 

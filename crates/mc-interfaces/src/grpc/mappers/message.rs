@@ -81,6 +81,7 @@ pub fn domain_message_to_summary(message: &Message) -> MessageSummary {
         has_attachments: message.has_attachments,
         received_at: Some(datetime_to_timestamp(&message.received_at)),
         tags: domain_tags(&message.flags),
+        preview: String::new(),
     }
 }
 
@@ -125,6 +126,7 @@ pub fn domain_summary_to_proto(summary: &DomainMessageSummary) -> MessageSummary
         has_attachments: summary.has_attachments,
         received_at: Some(date),
         tags: domain_tags(&summary.flags),
+        preview: summary.preview.clone(),
     }
 }
 

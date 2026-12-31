@@ -64,6 +64,7 @@ async fn marking_a_mailbox_read_continues_past_a_failing_message() {
         size_bytes: 0,
         has_attachments: false,
         received_at: chrono::Utc::now(),
+        preview: String::new(),
     };
     let provider = Arc::new(MockEmailProvider::new());
     let read_repo = MockMessageReadRepo {

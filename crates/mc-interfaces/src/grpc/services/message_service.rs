@@ -300,6 +300,11 @@ where
                 )),
                 latest_sender: c.latest_sender.clone(),
                 sample_message_id: c.sample_message_id.to_string(),
+                mailbox_ids: c.mailbox_ids.iter().map(ToString::to_string).collect(),
+                tags: crate::grpc::mappers::domain_tags(&c.flags),
+                is_flagged: c.flags.contains(&mc_domain::Flag::Flagged),
+                has_attachments: c.has_attachments,
+                preview: c.preview.clone(),
             })
             .collect();
 

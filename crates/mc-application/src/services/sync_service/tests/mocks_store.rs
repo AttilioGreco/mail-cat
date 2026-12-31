@@ -207,6 +207,7 @@ impl ReadModelProjector for MockProjector {
                     size_bytes: *size_bytes,
                     has_attachments: *has_attachments,
                     received_at: chrono::Utc::now(),
+                    preview: String::new(),
                 });
                 if let Some(rfc_id) = message_rfc_id {
                     self.rfc_ids
@@ -270,6 +271,13 @@ impl MailboxReadRepository for MockProjector {
 
 #[async_trait]
 impl MessageReadRepository for MockProjector {
+    async fn body_starts(
+        &self,
+        _ids: &[MessageId],
+    ) -> Result<std::collections::HashMap<MessageId, mc_domain::BodyStart>, DomainError> {
+        Ok(std::collections::HashMap::new())
+    }
+
     async fn get_message(&self, _id: &MessageId) -> Result<Option<Message>, DomainError> {
         Ok(None)
     }

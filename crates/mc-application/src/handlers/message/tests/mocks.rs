@@ -470,6 +470,13 @@ impl mc_domain::MailboxReadRepository for MockMessageReadRepo {
 
 #[async_trait]
 impl MessageReadRepository for MockMessageReadRepo {
+    async fn body_starts(
+        &self,
+        _ids: &[MessageId],
+    ) -> Result<std::collections::HashMap<MessageId, mc_domain::BodyStart>, DomainError> {
+        Ok(std::collections::HashMap::new())
+    }
+
     async fn get_message(&self, id: &MessageId) -> Result<Option<Message>, DomainError> {
         Ok(self.messages.iter().find(|m| m.id == *id).cloned())
     }

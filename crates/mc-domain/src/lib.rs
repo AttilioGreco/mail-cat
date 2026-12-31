@@ -61,7 +61,7 @@ pub use traits::provider_registry::ProviderRegistry;
 pub use traits::read_model_projector::ReadModelProjector;
 pub use traits::repository::{
     AccountReadRepository, AccountSummary, AccountSyncStats, AccountWriteRepository, BackfillEntry,
-    BodyBackfillQueue, ContactReadRepository, ContactSummary, ContactWriteRepository,
+    BodyBackfillQueue, BodyStart, ContactReadRepository, ContactSummary, ContactWriteRepository,
     ConversationReadRepository, ConversationSummary, MailboxReadRepository, MessageBodyStore,
     MessageReadRepository, MessageSummary, PendingRename, PendingRenameStore, ProjectionCheckpoint,
     SyncCursorStore,

@@ -63,6 +63,7 @@ async fn marking_a_mailbox_read_reaches_messages_without_uid() {
         size_bytes: 0,
         has_attachments: false,
         received_at: chrono::Utc::now(),
+        preview: String::new(),
     };
     let read_repo = Arc::new(MockMessageReadRepo {
         unread: vec![unread],

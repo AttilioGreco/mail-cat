@@ -87,6 +87,51 @@ macro_rules! conversations_conformance {
         }
 
         #[tokio::test]
+        async fn conversations_carry_labels_and_flags_of_the_messages_they_count() {
+            let (_guard, _es, repo) = $make;
+            let (account, inbox, archive) = (AccountId::new(), MailboxId::new(), MailboxId::new());
+            let (root, e_root) = received(account, archive, 1, Some("<root@x>"), &[], true, at(0));
+            let (reply, e_reply) = received(
+                account,
+                inbox,
+                2,
+                Some("<reply@x>"),
+                &["<root@x>"],
+                false,
+                at(10),
+            );
+            project_all(
+                &repo,
+                [
+                    e_root,
+                    e_reply,
+                    flagged(root, vec![Flag::Flagged], vec![]),
+                    flagged(reply, vec![Flag::Custom("work".into())], vec![]),
+                ],
+            )
+            .await;
+            let page = first_page();
+
+            let all = repo
+                .list_conversations(&account, None, &page)
+                .await
+                .unwrap();
+            let whole = &all.items[0];
+            assert_eq!(whole.mailbox_ids.len(), 2);
+            assert!(whole.flags.contains(&Flag::Flagged));
+
+            let scoped = repo
+                .list_conversations(&account, Some(&inbox), &page)
+                .await
+                .unwrap();
+            let in_inbox = &scoped.items[0];
+            assert_eq!(in_inbox.message_count, 1);
+            assert_eq!(in_inbox.mailbox_ids, [inbox]);
+            assert_eq!(in_inbox.flags, [Flag::Custom("work".into())]);
+            assert!(!in_inbox.has_attachments);
+        }
+
+        #[tokio::test]
         async fn rebuild_index_restores_conversations() {
             let (_guard, store, repo) = $make;
             let (account, inbox) = (AccountId::new(), MailboxId::new());

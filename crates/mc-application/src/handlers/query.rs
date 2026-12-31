@@ -2,16 +2,18 @@
 
 #[allow(unused_imports)]
 use async_trait::async_trait;
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
 use mc_domain::{
     AccountId, AccountReadRepository, ContactReadRepository, ContactSearchHit, ContactSource,
-    ConversationReadRepository, IndexHit, MailboxReadRepository, Message, MessageReadRepository,
-    SearchDirectory, SearchHit, SearchIndex, SearchResults,
+    ConversationReadRepository, IndexHit, MailboxReadRepository, Message, MessageId,
+    MessageReadRepository, MessageSummary, SearchDirectory, SearchHit, SearchIndex, SearchResults,
 };
 
+use crate::compose::html_to_text;
 use crate::error::ApplicationError;
 use crate::queries::{Query, QueryResult};
 
@@ -95,10 +97,14 @@ where
                 mailbox_id,
                 pagination,
             } => {
-                let messages = self
+                let mut messages = self
                     .message_repo
                     .list_messages(&mailbox_id, &pagination)
                     .await?;
+                let previews = self.previews(messages.items.iter().map(|m| m.id)).await?;
+                for message in &mut messages.items {
+                    message.preview = previews.get(&message.id).cloned().unwrap_or_default();
+                }
                 Ok(QueryResult::Messages(messages))
             }
             Query::GetThread { message_id } => {
@@ -175,10 +181,18 @@ where
                 mailbox_id,
                 pagination,
             } => {
-                let convs = self
+                let mut convs = self
                     .conversation_repo
                     .list_conversations(&account_id, mailbox_id.as_ref(), &pagination)
                     .await?;
+                let samples = convs.items.iter().map(|c| c.sample_message_id);
+                let previews = self.previews(samples).await?;
+                for conv in &mut convs.items {
+                    conv.preview = previews
+                        .get(&conv.sample_message_id)
+                        .cloned()
+                        .unwrap_or_default();
+                }
                 Ok(QueryResult::Conversations(convs))
             }
             Query::GetConversation {
@@ -196,6 +210,22 @@ where
                 Ok(QueryResult::IndexRebuilt(count))
             }
         }
+    }
+
+    // ponytail: unpacked at every listing; store the preview with the message
+    // if pages grow past the few hundred rows the UI asks for.
+    async fn previews(
+        &self,
+        ids: impl Iterator<Item = MessageId>,
+    ) -> Result<HashMap<MessageId, String>, ApplicationError> {
+        let starts = self
+            .message_repo
+            .body_starts(&ids.collect::<Vec<_>>())
+            .await?;
+        Ok(starts
+            .into_iter()
+            .map(|(id, start)| (id, preview(start.text.as_deref(), start.html.as_deref())))
+            .collect())
     }
 
     /// The names `in:` and `account:` can refer to.
@@ -262,6 +292,38 @@ where
     }
 }
 
+/// The first words of a body on one line, as a list row shows them.
+fn preview(text: Option<&str>, html: Option<&str>) -> String {
+    const CHARS: usize = 160;
+    let text = match text.filter(|t| !t.trim().is_empty()) {
+        Some(text) => Cow::Borrowed(text),
+        None => Cow::Owned(html.map(html_to_text).unwrap_or_default()),
+    };
+    let words = text
+        .lines()
+        .filter(|line| !line.starts_with('>'))
+        .flat_map(|line| line.split(|c: char| c.is_whitespace() || is_filler(c)));
+    let mut out = String::new();
+    for word in words.filter(|w| !w.is_empty()) {
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(word);
+        if out.chars().count() >= CHARS {
+            break;
+        }
+    }
+    out.chars().take(CHARS).collect()
+}
+
+/// Invisible characters newsletters pad their opening line with.
+fn is_filler(c: char) -> bool {
+    matches!(
+        c,
+        '\u{ad}' | '\u{34f}' | '\u{200b}' | '\u{200c}' | '\u{2060}' | '\u{feff}'
+    )
+}
+
 fn search_hit(message: Message, score: f32, snippet: Option<String>) -> SearchHit {
     let from = &message.envelope.from;
     let names: Vec<&str> = from.iter().filter_map(|a| a.name.as_deref()).collect();
@@ -278,7 +340,10 @@ fn search_hit(message: Message, score: f32, snippet: Option<String>) -> SearchHi
             .collect::<Vec<_>>()
             .join(" "),
         date: message.envelope.date.timestamp(),
-        message: message.into(),
+        message: MessageSummary {
+            preview: preview(message.body_text.as_deref(), message.body_html.as_deref()),
+            ..message.into()
+        },
     }
 }
 

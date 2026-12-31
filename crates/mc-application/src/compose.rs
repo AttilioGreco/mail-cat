@@ -504,6 +504,11 @@ pub fn html_to_text(html: &str) -> String {
     let mut rest = html.as_str();
     while let Some(lt) = rest.find('<') {
         text.push_str(&rest[..lt]);
+        // A comment can hold tags: Outlook's conditional blocks do.
+        if rest[lt..].starts_with("<!--") {
+            rest = rest[lt..].split_once("-->").map_or("", |(_, after)| after);
+            continue;
+        }
         let Some(gt) = rest[lt..].find('>') else {
             rest = "";
             break;

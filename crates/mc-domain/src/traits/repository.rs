@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use async_trait::async_trait;
 use mc_shared::pagination::{PagedResult, Pagination};
 use serde::{Deserialize, Serialize};
@@ -107,6 +109,9 @@ pub struct MessageSummary {
     pub size_bytes: u64,
     pub has_attachments: bool,
     pub received_at: chrono::DateTime<chrono::Utc>,
+    /// First words of the body. Repositories leave it empty: only list views need it.
+    #[serde(default)]
+    pub preview: String,
 }
 
 impl MessageSummary {
@@ -142,6 +147,7 @@ impl From<Message> for MessageSummary {
             size_bytes: m.size_bytes,
             has_attachments: m.has_attachments,
             received_at: m.received_at,
+            preview: String::new(),
         }
     }
 }
@@ -153,10 +159,24 @@ pub trait MailboxReadRepository: Send + Sync {
     async fn list_mailboxes(&self, account_id: &AccountId) -> Result<Vec<Mailbox>, DomainError>;
 }
 
+/// The beginning of a message body, see [`MessageReadRepository::body_starts`].
+#[derive(Debug, Clone, Default)]
+pub struct BodyStart {
+    pub text: Option<String>,
+    pub html: Option<String>,
+}
+
 /// Read-side repository for messages.
 #[async_trait]
 pub trait MessageReadRepository: Send + Sync {
     async fn get_message(&self, id: &MessageId) -> Result<Option<Message>, DomainError>;
+
+    /// The beginning of each body, cut at a fixed size: enough for a preview,
+    /// not for reading. Messages without a body are left out.
+    async fn body_starts(
+        &self,
+        ids: &[MessageId],
+    ) -> Result<HashMap<MessageId, BodyStart>, DomainError>;
 
     async fn list_messages(
         &self,
@@ -467,6 +487,17 @@ pub struct ConversationSummary {
     /// A representative domain message_id (UUID) usable to call get_thread.
     #[serde(default)]
     pub sample_message_id: MessageId,
+    /// Every mailbox its messages are in.
+    #[serde(default)]
+    pub mailbox_ids: Vec<MailboxId>,
+    /// Every flag any of its messages has.
+    #[serde(default)]
+    pub flags: Vec<Flag>,
+    #[serde(default)]
+    pub has_attachments: bool,
+    /// First words of the latest message, as in [`MessageSummary::preview`].
+    #[serde(default)]
+    pub preview: String,
 }
 
 /// Read-side repository for conversation (thread) summaries.

@@ -57,6 +57,7 @@ fn deleting_with(
             size_bytes: 10,
             has_attachments: false,
             received_at: message.received_at,
+            preview: String::new(),
         });
     }
     let repo = Arc::new(MockMessageReadRepo {

@@ -297,6 +297,14 @@ mod tests {
     }
     #[async_trait]
     impl MessageReadRepository for FakeRepo {
+        async fn body_starts(
+            &self,
+            _ids: &[MessageId],
+        ) -> Result<std::collections::HashMap<MessageId, mc_domain::BodyStart>, DomainError>
+        {
+            Ok(std::collections::HashMap::new())
+        }
+
         async fn get_message(&self, id: &MessageId) -> Result<Option<Message>, DomainError> {
             Ok(self.messages.lock().unwrap().get(&id.to_string()).cloned())
         }
@@ -324,6 +332,7 @@ mod tests {
                     size_bytes: 0,
                     has_attachments: false,
                     received_at: msg.received_at,
+                    preview: String::new(),
                 })
                 .collect();
             Ok(PagedResult {

@@ -102,6 +102,7 @@ fn archived(
         size_bytes: 0,
         has_attachments: false,
         received_at: chrono::Utc::now(),
+        preview: String::new(),
     }
 }
 

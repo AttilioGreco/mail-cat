@@ -104,6 +104,8 @@ message MessageSummary {
   Timestamp received_at = 8;
   // Keywords other than the standard flags.
   repeated string tags = 9;
+  // First words of the body; empty until the body is downloaded.
+  string preview = 10;
 }
 
 // A message's copy in one mailbox; remote_id is the provider's id there
@@ -178,6 +180,15 @@ message ConversationSummary {
   string latest_sender = 7;
   // A representative domain message UUID — use this to call GetThread.
   string sample_message_id = 8;
+  // The fields below cover the messages counted above.
+  // Every mailbox one of them is in.
+  repeated string mailbox_ids = 9;
+  // Keywords other than the standard flags.
+  repeated string tags = 10;
+  bool is_flagged = 11;
+  bool has_attachments = 12;
+  // First words of the latest message.
+  string preview = 13;
 }
 
 message ListConversationsRequest {
