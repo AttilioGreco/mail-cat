@@ -12,7 +12,8 @@ const BASE_CSS = `
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{overflow:hidden}
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
-       font-size:14px;line-height:1.6;word-break:break-word;padding:12px 16px}
+       font-size:14px;line-height:1.6;word-break:break-word;padding:16px 24px}
+  ul,ol{padding-left:2em}
   img,video{max-width:100%;height:auto}
   img{display:block}
   a{color:#1a73e8}

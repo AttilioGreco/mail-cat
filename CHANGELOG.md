@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Lists in HTML messages are indented, so numbers and bullets no longer touch or overrun the edge of the message, and the body has slightly wider margins.
 - Rebuilding the message index, as after a change of model, no longer applies labels to or archives recent mail that was already there. Neither does fetching the body of such mail, by opening it or in the background. Only newly arrived mail waits for its body or vector, for up to 24 hours. Restarting, changing the model or turning embeddings on or off ends the wait and leaves the message where it is.
 
 ## [0.3.0] - 2026-12-27
