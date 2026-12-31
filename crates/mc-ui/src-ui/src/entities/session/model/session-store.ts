@@ -3,6 +3,11 @@ import { persist } from 'zustand/middleware';
 
 export type ListFilter = 'all' | 'unread' | 'starred';
 
+/** Whether a message or a conversation passes the filter of the list. */
+export function matchesFilter(item: { isRead: boolean; isFlagged: boolean }, filter: ListFilter): boolean {
+  return filter === 'all' || (filter === 'unread' ? !item.isRead : item.isFlagged);
+}
+
 /** Ctrl-click on `id`: add it to the multi-selection `ids` or take it out.
  *  The first Ctrl-click keeps the row already open in the selection, as every
  *  mail client does; taking the open row out opens whatever is still selected.

@@ -1,3 +1,4 @@
+import { Kbd } from '@/shared/ui/kbd';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Search, X, Mail, User, FileText, AtSign, CircleHelp } from 'lucide-react';
 import { useSearchStore } from '../model/search-store';
@@ -255,11 +256,7 @@ export function SearchBar({ hint }: { hint?: string }) {
           placeholder="Cerca nella posta"
           className="h-[38px] w-full rounded-[10px] border border-muted-foreground/60 bg-surface-hover pl-[38px] pr-16 text-[13px] text-foreground placeholder:text-muted-foreground outline-none focus:border-accent"
         />
-        {hint && input.length === 0 && !focused && (
-          <kbd className="font-sans absolute right-8 rounded-[5px] border border-border bg-surface-active px-1.5 text-[11px] font-medium leading-[17px] text-muted-foreground">
-            {hint}
-          </kbd>
-        )}
+        {input.length === 0 && !focused && <Kbd hint={hint} className="absolute right-8" />}
         <SearchHelp hasClear={input.length > 0} />
         {input.length > 0 && (
           <button

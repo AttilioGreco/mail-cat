@@ -22,10 +22,10 @@ export const useSearchStore = create<SearchState>((set, get) => ({
     // The results are another list: nothing in it is open yet.
     session.selectMessage(null);
     if (query !== null || !before) return;
-    if (before.conversationMode === session.conversationMode) {
-      if (before.conversationMode) session.selectThread(before.selectedThreadMessageId);
-      else session.selectMessage(before.selectedMessageId);
-    }
+    // A conversation opens from any of its messages, so the id is good in both views.
+    const openId = before.selectedThreadMessageId ?? before.selectedMessageId;
+    if (session.conversationMode) session.selectThread(openId);
+    else session.selectMessage(openId);
     before = null;
   },
   focusSignal: 0,

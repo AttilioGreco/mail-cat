@@ -5,17 +5,37 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Calendar days from a date to today, whatever the clock changes in between. */
+function daysAgo(date: Date): number {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  return day(new Date()) - day(date);
+}
+
+const timeOf = (date: Date) => date.toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' });
+
+const dayOf = (date: Date, withYear: boolean) =>
+  date.toLocaleDateString('it', { day: 'numeric', month: 'short', ...(withYear && { year: 'numeric' }) });
+
+/** As short as a list row needs: the time today, then the day, then the date. */
 export function formatDate(isoDate: string): string {
   const date = new Date(isoDate);
-  const now = new Date();
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  const days = Math.floor((today - day) / 86_400_000);
-  if (days === 0) return date.toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' });
+  const days = daysAgo(date);
+  if (days === 0) return timeOf(date);
   if (days === 1) return 'ieri';
   if (days >= 2 && days <= 6) return date.toLocaleDateString('it', { weekday: 'short' });
-  const withYear = days >= 365;
-  return date.toLocaleDateString('it', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
+  return dayOf(date, days >= 365);
+}
+
+/** Day and time, for the mail being read. */
+export function formatDateTime(isoDate: string): string {
+  const date = new Date(isoDate);
+  const days = daysAgo(date);
+  const day =
+    days === 0 ? 'oggi'
+    : days === 1 ? 'ieri'
+    : days >= 2 && days <= 6 ? date.toLocaleDateString('it', { weekday: 'short', day: 'numeric' })
+    : dayOf(date, date.getFullYear() !== new Date().getFullYear());
+  return `${day}, ${timeOf(date)}`;
 }
 
 /** The mailbox to act on a message from, when all that is known is where it

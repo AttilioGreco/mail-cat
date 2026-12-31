@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A message and a conversation open in the same reader. A message that is part of a conversation says so and can show the rest; a search steps through the messages it found in a conversation.
+- Deleting for good asks first, from Trash too.
 - Search follows the selected message or conversation view and restores the open mail when closed.
 - The mail list is grouped by day and can be filtered by unread status or star.
 - Messages, conversations and search results now share the same row height, labels, attachment, star, preview and context menu.
@@ -27,7 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - With several messages or conversations selected, archive, spam, read, star and label act on all of them, not on the open one only.
-- Archiving a conversation from the list leaves its sent and already archived messages where they are.
+- Archiving a conversation leaves its sent and already archived messages where they are.
+- Acting on a conversation opened or found in Trash or Spam no longer reaches its messages that are still in other folders.
+- Under the unread filter, the open message stays in the list until another one is opened.
+- Opening a conversation downloads the message bodies that are still missing, and messages expanded in it stay expanded when it refreshes.
 - Lists in HTML messages are indented, so numbers and bullets no longer touch or overrun the edge of the message, and the body has slightly wider margins.
 - Rebuilding the message index, as after a change of model, no longer applies labels to or archives recent mail that was already there. Neither does fetching the body of such mail, by opening it or in the background. Only newly arrived mail waits for its body or vector, for up to 24 hours. Restarting, changing the model or turning embeddings on or off ends the wait and leaves the message where it is.
 

@@ -3,19 +3,13 @@ import { useAccounts } from '@/entities/account';
 import { useConversations, type ConversationSummary } from '@/entities/conversation';
 import { labelChips, useLabelColors, useMailboxes } from '@/entities/mailbox';
 import { useMessages, type MailRowData, type MessageEnvelope } from '@/entities/message';
-import { mailboxKey, useSessionStore, type ListFilter } from '@/entities/session';
+import { mailboxKey, matchesFilter, useSessionStore } from '@/entities/session';
 import { useSearchMessages, useSearchStore, type SearchHit } from '@/features/search-messages';
 import { conversationRow, messageRow, searchMatch } from './rows';
 
 const NO_CONVERSATIONS: ConversationSummary[] = [];
 const NO_MESSAGES: MessageEnvelope[] = [];
 const NO_HITS: SearchHit[] = [];
-
-const KEEP: Record<ListFilter, (row: MailRowData) => boolean> = {
-  all: () => true,
-  unread: (row) => row.isUnread,
-  starred: (row) => row.isFlagged,
-};
 
 /** The best hit of each conversation; the hits come best first. */
 function onePerConversation(hits: SearchHit[]): SearchHit[] {
@@ -31,7 +25,9 @@ function onePerConversation(hits: SearchHit[]): SearchHit[] {
 /** What the list shows: the mailbox or the search results, as messages or as
  *  conversations, always as the same rows. */
 export function useMailList() {
-  const { selectedAccountId, selectedMailboxId, conversationMode, listFilter } = useSessionStore();
+  const { selectedAccountId, selectedMailboxId, conversationMode, listFilter, ...session } = useSessionStore();
+  const openId = conversationMode ? session.selectedThreadMessageId : session.selectedMessageId;
+  const multiIds = conversationMode ? session.selectedThreadIds : session.selectedMessageIds;
   const searchQuery = useSearchStore((s) => s.searchQuery);
   const isSearching = searchQuery !== null;
 
@@ -73,10 +69,17 @@ export function useMailList() {
       : conversationMode
         ? listedConversations.map((c) => conversationRow(c, chips(c.mailboxIds)))
         : listedMessages.map((m) => messageRow(m, chips(m.mailboxIds)));
-    return all.filter(KEEP[listFilter]);
+    // Opening a mail marks it read: under "unread" it stays until another is
+    // opened, or the keys would act on a row that is no longer there.
+    return all.filter(
+      (row) =>
+        matchesFilter({ isRead: !row.isUnread, isFlagged: row.isFlagged }, listFilter) ||
+        row.id === openId ||
+        multiIds.includes(row.id),
+    );
   }, [
     colors, conversationMode, hits, isSearching, listFilter, listedConversations, listedMessages,
-    mailboxes, searchQuery, selectedMailboxId, showLabels,
+    mailboxes, multiIds, openId, searchQuery, selectedMailboxId, showLabels,
   ]);
 
   return {

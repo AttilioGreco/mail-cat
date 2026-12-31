@@ -1,10 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
-import { threadQuery, type ConversationSummary, type ThreadMessage } from '@/entities/conversation';
+import type { ConversationSummary, ThreadMessage } from '@/entities/conversation';
 import type { Mailbox } from '@/entities/mailbox';
 import type { MessageEnvelope } from '@/entities/message';
-import { useSessionStore, mailboxKey } from '@/entities/session';
-import { sourceMailbox } from '@/shared/lib/utils';
+import { useSessionStore, mailboxKey, matchesFilter } from '@/entities/session';
 
 // ── Optimistic removal ──────────────────────────────────────────────────────
 
@@ -58,24 +57,20 @@ function restoreLists(qc: ReturnType<typeof useQueryClient>, snapshot: ListSnaps
  * the next one down, or the previous one when the deleted message was last.
  *
  * Call this *before* the mutation invalidates the cache — it needs the list as
- * it still is to know what "next" was. Pass `list` when the visible list is
- * filtered (unread-only): the cache holds the unfiltered one, and picking a
- * neighbour out of that would select a row the user cannot see.
+ * it still is to know what "next" was. The cache holds the unfiltered list, so
+ * the filter is applied here: the neighbour must be a row the user can see.
  */
 export function useSelectNeighbour() {
   const qc = useQueryClient();
   const selectedAccountId = useSessionStore((s) => s.selectedAccountId);
   const selectedMailboxId = useSessionStore((s) => s.selectedMailboxId);
+  const listFilter = useSessionStore((s) => s.listFilter);
   const selectMessage = useSessionStore((s) => s.selectMessage);
 
-  return (messageId: string, list?: MessageEnvelope[]) => {
-    const messages =
-      list ??
-      qc.getQueryData<MessageEnvelope[]>([
-        'messages',
-        mailboxKey(selectedAccountId, selectedMailboxId),
-      ]) ??
-      [];
+  return (messageId: string) => {
+    const cached =
+      qc.getQueryData<MessageEnvelope[]>(['messages', mailboxKey(selectedAccountId, selectedMailboxId)]) ?? [];
+    const messages = cached.filter((m) => m.uid === messageId || matchesFilter(m, listFilter));
     const at = messages.findIndex((m) => m.uid === messageId);
     // Not in the list (stale view, filtered out): clearing beats keeping a
     // selection that points at a message about to disappear.
@@ -152,42 +147,6 @@ export function useSetFlags() {
   });
 }
 
-/** Convenience: mark message as read. */
-export function useMarkAsRead() {
-  const setFlags = useSetFlags();
-  return {
-    ...setFlags,
-    mutate: (messageId: string, mailboxKey?: string) =>
-      setFlags.mutate({ messageId, flagsToAdd: ['seen'], currentIsRead: false, mailboxKey }),
-    mutateAsync: (messageId: string, mailboxKey?: string) =>
-      setFlags.mutateAsync({ messageId, flagsToAdd: ['seen'], currentIsRead: false, mailboxKey }),
-  };
-}
-
-/** Convenience: mark message as unread. */
-export function useMarkAsUnread() {
-  const setFlags = useSetFlags();
-  return {
-    ...setFlags,
-    mutate: (messageId: string, mailboxKey?: string) =>
-      setFlags.mutate({ messageId, flagsToRemove: ['seen'], currentIsRead: true, mailboxKey }),
-    mutateAsync: (messageId: string, mailboxKey?: string) =>
-      setFlags.mutateAsync({ messageId, flagsToRemove: ['seen'], currentIsRead: true, mailboxKey }),
-  };
-}
-
-/** Convenience: toggle star (flagged). */
-export function useToggleStar() {
-  const setFlags = useSetFlags();
-  return {
-    ...setFlags,
-    star: (messageId: string) =>
-      setFlags.mutate({ messageId, flagsToAdd: ['flagged'] }),
-    unstar: (messageId: string) =>
-      setFlags.mutate({ messageId, flagsToRemove: ['flagged'] }),
-  };
-}
-
 // ── Mark Mailbox Read ───────────────────────────────────────────────────────
 
 export function useMarkMailboxRead() {
@@ -207,42 +166,6 @@ export function useMarkMailboxRead() {
       qc.invalidateQueries({ queryKey: ['thread'] });
       qc.invalidateQueries({ queryKey: ['conversations'] });
     },
-  });
-}
-
-// ── Trash Threads ───────────────────────────────────────────────────────────
-
-/** Trash whole conversations, given their sample message ids: every message
- *  of each thread goes, as when one open thread is deleted. */
-export function useTrashThreads() {
-  const qc = useQueryClient();
-  const deleteMany = useDeleteMessages();
-  const selectedMailboxId = useSessionStore((s) => s.selectedMailboxId);
-  const trash = async (sampleIds: string[], permanently = false): Promise<BulkResult> => {
-    const threads = await Promise.all(sampleIds.map((id) => qc.fetchQuery(threadQuery(id))));
-    const byId = new Map(
-      threads.flat().map((m) => [m.id, sourceMailbox(m.mailboxIds, selectedMailboxId)] as const),
-    );
-    const messages = [...byId].map(([messageId, mailboxId]) => ({ messageId, mailboxId }));
-    return deleteMany.mutateAsync({ messages, permanently });
-  };
-  return { trash, isPending: deleteMany.isPending };
-}
-
-// ── Move Message ────────────────────────────────────────────────────────────
-
-export function useMoveMessage() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (params: { messageId: string; fromMailboxId: string; toMailboxId: string }) =>
-      invoke('move_message', {
-        messageId: params.messageId,
-        fromMailboxId: params.fromMailboxId,
-        toMailboxId: params.toMailboxId,
-      }),
-    onMutate: (params) => removeFromLists(qc, [params.messageId]),
-    onError: (_e, _params, snapshot) => restoreLists(qc, snapshot),
-    onSettled: () => invalidateMessageViews(qc),
   });
 }
 
@@ -300,23 +223,6 @@ export function useMoveMessages() {
         toMailboxId: params.toMailboxId,
       }),
     onMutate: (params) => removeFromLists(qc, params.messages.map((m) => m.messageId)),
-    onError: (_e, _params, snapshot) => restoreLists(qc, snapshot),
-    onSettled: () => invalidateMessageViews(qc),
-  });
-}
-
-// ── Delete Message ──────────────────────────────────────────────────────────
-
-export function useDeleteMessage() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (params: { messageId: string; mailboxId: string; permanently?: boolean }) =>
-      invoke('delete_message', {
-        messageId: params.messageId,
-        mailboxId: params.mailboxId,
-        permanently: params.permanently ?? false,
-      }),
-    onMutate: (params) => removeFromLists(qc, [params.messageId]),
     onError: (_e, _params, snapshot) => restoreLists(qc, snapshot),
     onSettled: () => invalidateMessageViews(qc),
   });

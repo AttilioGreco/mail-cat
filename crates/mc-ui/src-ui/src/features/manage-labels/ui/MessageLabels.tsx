@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Tag } from 'lucide-react';
 import { LabelChip } from '@/shared/ui/label-chip';
 import { useAccounts } from '@/entities/account';
 import { useMailboxes, useLabelColors, labelChips } from '@/entities/mailbox';
@@ -28,16 +27,14 @@ export function MessageLabels({ accountId, messageId, mailboxIds, tags, viewedId
 
   const chips = account?.mailboxModel === 'labels' ? labelChips(mailboxes, mailboxIds, viewedId, colors) : [];
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       {chips.map((c) => <LabelChip key={c.name} name={c.name} color={c.color} />)}
       <button
         type="button"
-        aria-label="Modifica etichette"
         onClick={() => openPicker(accountId, [{ id: messageId, mailboxIds, tags: tags ?? [] }])}
-        className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-1.5 py-px text-[10px] leading-4 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+        className="text-xs leading-5 text-muted-foreground transition-colors hover:text-foreground"
       >
-        <Tag size={10} />
-        Etichette
+        {chips.length > 0 ? 'Modifica etichette' : 'Aggiungi etichetta'}
       </button>
       {tags && account?.supportsTags === true && <TagEditor messageId={messageId} tags={tags} />}
     </div>
@@ -69,7 +66,7 @@ function TagEditor({ messageId, tags }: { messageId: string; tags: string[] }) {
           e.preventDefault();
           add();
         }}
-        className="w-16 rounded border border-transparent bg-transparent px-1 text-[10px] leading-4 outline-none placeholder:text-muted focus:w-28 focus:border-border"
+        className="w-16 rounded border border-transparent bg-transparent px-1 text-xs leading-5 outline-none placeholder:text-muted-foreground focus:w-28 focus:border-border"
       />
       {modify.error && (
         <span role="alert" className="text-[10px] text-destructive">

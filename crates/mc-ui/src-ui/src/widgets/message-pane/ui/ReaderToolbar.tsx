@@ -1,159 +1,117 @@
 import { useState } from 'react';
 import {
-  Reply, ReplyAll, Forward, Trash2, Mail, MailOpen, MoreHorizontal, Archive, Ban, Star, Flame, Pencil,
+  Archive, Ban, Flame, Forward, Mail, MailOpen, Pencil,
+  Reply, ReplyAll, Star, Tag, Trash2, type LucideIcon,
 } from 'lucide-react';
-import { cn } from '@/shared/lib/utils';
 import { keyHint, useKeymap } from '@/features/keyboard-shortcuts';
-import type { ComposeMode } from '@/features/compose-message';
+import { cn } from '@/shared/lib/utils';
+import { Kbd } from '@/shared/ui/kbd';
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
+import type { useReaderActions } from '../model/useReaderActions';
 
 interface ReaderToolbarProps {
-  isRead: boolean;
-  isFlagged: boolean;
-  onCompose: (mode: ComposeMode) => void;
-  onToggleRead: () => void;
-  onArchive: () => void;
-  onDelete: () => void;
-  onToggleStar: () => void;
-  onDeletePermanently: () => void;
-  /** Omitted when the account has no spam folder. */
-  onSpam?: () => void;
-  /** Only for drafts. */
-  onEditDraft?: () => void;
+  actions: ReturnType<typeof useReaderActions>;
+  isDraft: boolean;
 }
 
-/** The one toolbar of the reading pane: a single message and a conversation
- *  show the same buttons, so switching view mode keeps muscle memory. */
-export function ReaderToolbar(p: ReaderToolbarProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const keymap = useKeymap();
-  const fromMenu = (fn: () => void) => () => {
-    fn();
-    setMenuOpen(false);
-  };
-
+/** The actions on the open mail, on one line at any width: the less used
+ *  ones lose their label first. */
+export function ReaderToolbar({ actions, isDraft }: ReaderToolbarProps) {
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-border px-4 py-2">
-      {p.onEditDraft && <ToolbarButton icon={<Pencil size={15} />} label="Modifica bozza" onClick={p.onEditDraft} />}
-      <ToolbarButton icon={<Reply size={15} />} label="Rispondi" onClick={() => p.onCompose('reply')} />
-      <ToolbarButton icon={<ReplyAll size={15} />} label="Rispondi a tutti" onClick={() => p.onCompose('replyAll')} />
-      <ToolbarButton icon={<Forward size={15} />} label="Inoltra" onClick={() => p.onCompose('forward')} />
-      <div className="mx-2 h-4 w-px bg-border" />
-      <ToolbarButton
-        icon={p.isRead ? <Mail size={15} /> : <MailOpen size={15} />}
-        label={p.isRead ? 'Segna come non letto' : 'Segna come letto'}
-        onClick={p.onToggleRead}
-      />
-      <ToolbarButton icon={<Archive size={15} />} label="Archivia" onClick={p.onArchive} />
-      <ToolbarButton icon={<Trash2 size={15} />} label="Sposta nel cestino" variant="destructive" onClick={p.onDelete} />
-      <div className="relative ml-auto">
-        <ToolbarButton icon={<MoreHorizontal size={15} />} label="Altre azioni" onClick={() => setMenuOpen((v) => !v)} />
-        {menuOpen && (
+    <div className="px-4 pt-3.5">
+      <div
+        role="toolbar"
+        aria-label="Azioni sulla mail"
+        className="flex h-[52px] items-center gap-[3px] rounded-[14px] border border-border bg-surface px-2 shadow-lg"
+      >
+        {isDraft ? (
+          <ToolbarButton icon={Pencil} label="Modifica bozza" show="always" primary onClick={() => actions.compose('draft')} />
+        ) : (
           <>
-            {/* Click-away layer: cheaper than a document listener for a menu
-                that only exists while open. */}
-            <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} aria-hidden />
-            <div className="absolute right-0 z-50 mt-1 w-64 overflow-hidden rounded-lg border border-border bg-background py-1 shadow-xl">
-              <MenuItem
-                icon={<Star size={13} />}
-                label={p.isFlagged ? 'Togli la stella' : 'Aggiungi la stella'}
-                hint={keyHint(keymap.toggleFlag)}
-                onClick={fromMenu(p.onToggleStar)}
-              />
-              {p.onSpam && (
-                <MenuItem
-                  icon={<Ban size={13} />}
-                  label="Segna come spam"
-                  hint={keyHint(keymap.markSpam)}
-                  onClick={fromMenu(p.onSpam)}
-                />
-              )}
-              <div className="my-1 h-px bg-border" />
-              <MenuItem
-                icon={<Flame size={13} />}
-                label="Elimina definitivamente"
-                hint={keyHint(keymap.deletePermanently)}
-                destructive
-                onClick={fromMenu(p.onDeletePermanently)}
-              />
-            </div>
+            <ToolbarButton icon={Reply} label="Rispondi" show="always" primary onClick={() => actions.compose('reply')} />
+            <ToolbarButton icon={ReplyAll} label="A tutti" title="Rispondi a tutti" show="wide" onClick={() => actions.compose('replyAll')} />
+            <ToolbarButton icon={Forward} label="Inoltra" show="wide" onClick={() => actions.compose('forward')} />
           </>
         )}
+        <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+        <ToolbarButton icon={Archive} label="Archivia" show="medium" onClick={actions.archive} />
+        <ToolbarButton icon={Tag} label="Etichetta" show="wide" onClick={actions.label} />
+        <ToolbarButton icon={Trash2} label="Cestina" title="Sposta nel cestino" show="medium" onClick={actions.trash} />
+        <MoreMenu actions={actions} />
       </div>
     </div>
   );
 }
 
-export function SenderAvatar({ name }: { name: string }) {
-  const initials = name.slice(0, 2).toUpperCase();
-  const hue = [...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
-  return (
-    <span
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-      style={{ backgroundColor: `hsl(${hue}, 55%, 40%)` }}
-    >
-      {initials}
-    </span>
-  );
+const BUTTON =
+  'flex h-9 shrink-0 items-center gap-1.5 rounded-[9px] px-1.5 text-[13px] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-surface-hover @[460px]:px-2.5';
+
+const LABEL = { always: '', medium: 'hidden @[460px]:inline', wide: 'hidden @[640px]:inline' };
+
+interface ToolbarButtonProps {
+  icon: LucideIcon;
+  label: string;
+  title?: string;
+  /** From which width of the reader the label is shown. */
+  show: keyof typeof LABEL;
+  primary?: boolean;
+  onClick: () => void;
 }
 
-function ToolbarButton({
-  icon,
-  label,
-  variant = 'default',
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  variant?: 'default' | 'destructive';
-  onClick?: () => void;
-}) {
+function ToolbarButton({ icon: Icon, label, title = label, show, primary, onClick }: ToolbarButtonProps) {
   return (
     <button
       type="button"
-      title={label}
+      title={title}
+      aria-label={title}
       onClick={onClick}
-      className={cn(
-        'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition-colors',
-        variant === 'destructive'
-          ? 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
-          : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground',
-      )}
+      className={cn(BUTTON, primary && 'bg-accent font-semibold text-accent-foreground hover:bg-accent/90')}
     >
-      {icon}
-      <span>{label}</span>
+      <Icon size={16} />
+      <span className={LABEL[show]}>{label}</span>
     </button>
   );
 }
 
-function MenuItem({
-  icon,
-  label,
-  hint,
-  destructive,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  hint: string | null;
-  destructive?: boolean;
-  onClick: () => void;
-}) {
-  return (
+function MoreMenu({ actions }: Pick<ReaderToolbarProps, 'actions'>) {
+  const [open, setOpen] = useState(false);
+  const keymap = useKeymap();
+  const item = (icon: React.ReactNode, label: string, hint: string | null, action: () => void, destructive = false) => (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        setOpen(false);
+        action();
+      }}
       className={cn(
-        'flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-surface-hover',
+        'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-surface-hover',
         destructive ? 'text-destructive' : 'text-foreground',
       )}
     >
       {icon}
       <span className="flex-1">{label}</span>
-      {hint && (
-        <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[10px] text-muted">
-          {hint}
-        </kbd>
-      )}
+      <Kbd hint={hint} />
     </button>
+  );
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger title="Altre azioni" className={cn(BUTTON, 'ml-auto')}>
+        Altro
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72">
+        {actions.isRead
+          ? item(<Mail size={16} />, 'Segna come non letto', keyHint(keymap.toggleRead), actions.toggleRead)
+          : item(<MailOpen size={16} />, 'Segna come letto', keyHint(keymap.toggleRead), actions.toggleRead)}
+        {item(
+          <Star size={16} />,
+          actions.isFlagged ? 'Togli la stella' : 'Aggiungi la stella',
+          keyHint(keymap.toggleFlag),
+          actions.toggleStar,
+        )}
+        {actions.hasSpam && item(<Ban size={16} />, 'Segna come spam', keyHint(keymap.markSpam), actions.markSpam)}
+        <div className="my-1 h-px bg-border" />
+        {item(<Flame size={16} />, 'Elimina definitivamente', keyHint(keymap.deletePermanently), actions.deletePermanently, true)}
+      </PopoverContent>
+    </Popover>
   );
 }

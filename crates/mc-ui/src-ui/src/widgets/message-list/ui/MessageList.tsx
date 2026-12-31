@@ -10,7 +10,7 @@ import { useMarkMailboxRead } from '@/features/message-actions';
 import { useSearchStore } from '@/features/search-messages';
 import { useMailboxWatcher } from '@/features/watch-mailbox';
 import { groupByDay, type ListItem } from '../model/dayGroups';
-import { useListActions, type ActionTarget } from '../model/useListActions';
+import { currentView, useListActions, type ActionTarget } from '../model/useListActions';
 import { useMailList } from '../model/useMailList';
 import { useRowSelection } from '../model/useRowSelection';
 import { ListHeader } from './ListHeader';
@@ -65,8 +65,9 @@ export function MessageList() {
     const inSelection = multiIds.includes(id);
     if (!inSelection) openRow(id);
     const ids = inSelection ? multiIds : [id];
+    const before = currentView();
     const targets = await actions.targetsOf(ids).catch(() => []);
-    if (targets.length) setMenu({ x, y, ids, targets });
+    if (targets.length && currentView() === before) setMenu({ x, y, ids, targets });
   };
 
   // ── Keyboard shortcuts ────────────────────────────────────────────────
@@ -117,10 +118,10 @@ export function MessageList() {
     markFolderRead: isSearching ? undefined : () => {
       if (selectedMailboxId) markFolderRead.mutate(selectedMailboxId);
     },
-    toggleRead: onTargets(actions.toggleRead),
+    toggleRead: onTargets((ids) => actions.setRead(ids)),
     toggleFlag: onTargets(actions.toggleStar),
     deleteMessage: onTargets((ids) => actions.trash(ids)),
-    deletePermanently: onTargets((ids) => actions.trash(ids, true)),
+    deletePermanently: onTargets((ids) => actions.trash(ids, { permanently: true })),
     markSpam: onTargets(actions.markSpam),
     labelMessage: onTargets(actions.label),
     archiveMessage: onTargets(actions.archive),
@@ -143,7 +144,7 @@ export function MessageList() {
         selectedCount={multiSelected ? multiIds.length : 0}
         onTrashSelected={() => void actions.trash(multiIds)}
         onClearSelection={() => openRow(openId)}
-        onTrashAll={isSearching && rows.length > 0 ? () => void actions.trash(rowIds) : undefined}
+        onTrashAll={isSearching && rows.length > 0 ? () => void actions.trash(rowIds, { ask: true }) : undefined}
       />
       {!selectedAccountId && !isSearching ? (
         <EmptyState icon={<Inbox size={32} />} text="Scegli un account" />
@@ -174,7 +175,7 @@ export function MessageList() {
           y={menu.y}
           targets={menu.targets}
           onArchive={() => void actions.archive(menu.ids)}
-          onToggleRead={() => void actions.toggleRead(menu.ids)}
+          onSetRead={(read) => void actions.setRead(menu.ids, read)}
           onClose={() => setMenu(null)}
         />
       )}

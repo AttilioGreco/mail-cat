@@ -1,16 +1,3 @@
-export {
-  useSetFlags,
-  useMarkAsRead,
-  useMarkAsUnread,
-  useToggleStar,
-  useMarkMailboxRead,
-  useMoveMessage,
-  useDeleteMessage,
-  useSelectNeighbour,
-  useDeleteMessages,
-  useMoveMessages,
-  useArchiveMessages,
-  useTrashThreads,
-} from './model/useMessageMutations';
-export type { BulkResult, MessageRef } from './model/useMessageMutations';
-export { archivable } from './lib/archivable';
+export { useMarkMailboxRead, useSelectNeighbour } from './model/useMessageMutations';
+export { useMailActions, type MailTarget } from './model/useMailActions';
+export { conversationScope } from './lib/scope';

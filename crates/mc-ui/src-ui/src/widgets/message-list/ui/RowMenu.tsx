@@ -12,12 +12,14 @@ interface RowMenuProps {
   /** What the menu acts on, at least one. */
   targets: ActionTarget[];
   onArchive: () => void;
-  onToggleRead: () => void;
+  onSetRead: (read: boolean) => void;
   onClose: () => void;
 }
 
-export function RowMenu({ x, y, targets, onArchive, onToggleRead, onClose }: RowMenuProps) {
+export function RowMenu({ x, y, targets, onArchive, onSetRead, onClose }: RowMenuProps) {
   const senders = new Set(targets.map((m) => m.fromEmail));
+  // Opening the row marks it read meanwhile: do what the menu says, not the opposite of what is now.
+  const allRead = targets.every((m) => m.isRead);
   const thenClose = (action: () => void) => () => {
     action();
     onClose();
@@ -34,9 +36,9 @@ export function RowMenu({ x, y, targets, onArchive, onToggleRead, onClose }: Row
         <Archive size={14} className="shrink-0" />
         Archivia
       </button>
-      <button type="button" className={MENU_ITEM} onClick={thenClose(onToggleRead)}>
+      <button type="button" className={MENU_ITEM} onClick={thenClose(() => onSetRead(!allRead))}>
         <MailOpen size={14} className="shrink-0" />
-        {targets.every((m) => m.isRead) ? 'Segna come non letto' : 'Segna come letto'}
+        {allRead ? 'Segna come non letto' : 'Segna come letto'}
       </button>
     </ContextMenu>
   );
