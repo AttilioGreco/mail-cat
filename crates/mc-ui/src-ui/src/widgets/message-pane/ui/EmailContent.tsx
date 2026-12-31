@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { useThemeStore } from '@/entities/theme';
+import { Highlight } from '@/shared/ui/highlight';
+import { markWords } from '../lib/markWords';
 
 interface EmailContentProps {
   htmlBody?: string | null;
   textBody?: string | null;
+  /** Words to mark: those of the search that found the message. */
+  words?: readonly string[];
   className?: string;
 }
 
@@ -17,6 +21,7 @@ const BASE_CSS = `
   img,video{max-width:100%;height:auto}
   img{display:block}
   a{color:#1a73e8}
+  mark{background:#c9defc;color:inherit;border-radius:3px}
   blockquote{border-left:3px solid #dadce0;margin:8px 0;padding-left:12px;color:#555}
   pre,code{font-family:monospace;font-size:13px;background:#f5f5f5;border-radius:3px;padding:2px 4px}
   pre{padding:10px;overflow-x:auto;white-space:pre-wrap}
@@ -37,7 +42,7 @@ function buildSrcDoc(cleanHtml: string, mode: 'auto' | 'light' | 'invert'): stri
   return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}${modeCss}</style></head><body>${cleanHtml}</body></html>`;
 }
 
-export function EmailContent({ htmlBody, textBody, className }: EmailContentProps) {
+export function EmailContent({ htmlBody, textBody, words = [], className }: EmailContentProps) {
   const mailContentMode = useThemeStore((s) => s.mailContentMode);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const observerRef = useRef<ResizeObserver | null>(null);
@@ -65,11 +70,11 @@ export function EmailContent({ htmlBody, textBody, className }: EmailContentProp
   useEffect(() => () => observerRef.current?.disconnect(), []);
 
   if (htmlBody) {
-    const clean = DOMPurify.sanitize(htmlBody, {
+    const clean = DOMPurify.sanitize(markWords(htmlBody, words), {
       ALLOWED_TAGS: [
         'p', 'br', 'b', 'i', 'em', 'strong', 'a', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4',
         'blockquote', 'pre', 'code', 'div', 'span', 'table', 'tr', 'td', 'th', 'thead', 'tbody',
-        'img', 'hr'
+        'img', 'hr', 'mark'
       ],
       ALLOWED_ATTR: ['href', 'target', 'rel', 'style', 'class', 'src', 'alt', 'width', 'height'],
       FORCE_BODY: true,
@@ -90,7 +95,7 @@ export function EmailContent({ htmlBody, textBody, className }: EmailContentProp
 
   return (
     <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-foreground">
-      {textBody ?? '(No content)'}
+      <Highlight text={textBody ?? ''} words={words} />
     </pre>
   );
 }

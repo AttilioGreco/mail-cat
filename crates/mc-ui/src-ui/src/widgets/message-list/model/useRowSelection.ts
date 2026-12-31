@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useSessionStore } from '@/entities/session';
 
 /** The open row and the multi-selection, on messages or conversations alike. */
-export function useRowSelection(rowIds: string[]) {
+export function useRowSelection(rowIds: string[], isLoading: boolean) {
   const session = useSessionStore();
   const { conversationMode } = session;
   const openId = conversationMode ? session.selectedThreadMessageId : session.selectedMessageId;
@@ -10,6 +10,16 @@ export function useRowSelection(rowIds: string[]) {
   const openRow = conversationMode ? session.selectThread : session.selectMessage;
   const toggleRow = conversationMode ? session.toggleThreadInSelection : session.toggleMessageInSelection;
   const selectRange = conversationMode ? session.selectThreadRange : session.selectMessageRange;
+
+  // Rows can go on their own, moved elsewhere or no longer found: an action on
+  // the selection must not reach what is not on screen any more.
+  const left = multiIds.filter((id) => rowIds.includes(id));
+  const lost = !isLoading && left.length < multiIds.length;
+  useEffect(() => {
+    if (!lost) return;
+    if (left.length) selectRange(left, openId && left.includes(openId) ? openId : left[left.length - 1]);
+    else openRow(null);
+  });
 
   // Shift-click spans from the last row clicked without Shift, so a second
   // Shift-click re-spans from the same row instead of from the previous end.

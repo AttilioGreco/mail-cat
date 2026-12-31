@@ -16,11 +16,13 @@ interface ExpandedMessageProps {
   ownEmail: string | undefined;
   /** Found by the search, or the one opened among its context. */
   marked: boolean;
+  /** Words of the search, to mark in the text. */
+  words: readonly string[];
   /** Absent when the message is alone. */
   onCollapse?: () => void;
 }
 
-export function ExpandedMessage({ message, accountId, ownEmail, marked, onCollapse }: ExpandedMessageProps) {
+export function ExpandedMessage({ message, accountId, ownEmail, marked, words, onCollapse }: ExpandedMessageProps) {
   const selectedMailboxId = useSessionStore((s) => s.selectedMailboxId);
   // The thread brings the bodies already stored; this downloads a missing or cut one.
   const { data: body, isLoading, error } = useMessageBody(message.id, sourceMailbox(message.mailboxIds, selectedMailboxId));
@@ -60,7 +62,7 @@ export function ExpandedMessage({ message, accountId, ownEmail, marked, onCollap
         <MessageTags messageId={message.id} accountId={accountId} />
         <div className="mt-3">
           {htmlBody || textBody ? (
-            <EmailContent htmlBody={htmlBody} textBody={textBody} />
+            <EmailContent htmlBody={htmlBody} textBody={textBody} words={words} />
           ) : (
             <p className="text-sm text-muted-foreground">
               {isLoading ? 'Caricamento messaggio…' : error ? 'Impossibile scaricare il messaggio.' : 'Nessun testo.'}

@@ -17,21 +17,22 @@ interface ReaderActionsOptions {
 }
 
 export function useReaderActions({ accountId, openId, thread, own, focus, mailboxes, isSearching }: ReaderActionsOptions) {
-  const { conversationMode, selectThread } = useSessionStore();
+  const { conversationMode, selectMessage, selectThread } = useSessionStore();
   const openCompose = useComposeStore((s) => s.openCompose);
   const openPicker = useLabelDialogs((s) => s.openPicker);
   const selectNeighbour = useSelectNeighbour();
   const mail = useMailActions(mailboxes);
 
   const targets = (messages: ThreadMessage[]) => messages.map((m) => ({ ...m, accountId }));
-  const leave = () => (conversationMode ? selectThread(null) : selectNeighbour(openId));
+  const leaveMessage = () => (isSearching ? selectMessage(null) : selectNeighbour(openId)); // the folder's next is not a result
+  const leave = () => (conversationMode ? selectThread(null) : leaveMessage());
   const isRead = own.every((m) => m.isRead);
   const isFlagged = own.some((m) => m.isFlagged);
 
   /** Trashing one message leaves the rest of its conversation open. */
   const leaveOne = (message: ThreadMessage) => () => {
     if (message.id !== openId) return;
-    if (!conversationMode) selectNeighbour(openId);
+    if (!conversationMode) leaveMessage();
     else selectThread(thread.filter((m) => m.id !== openId).pop()?.id ?? null);
   };
 
@@ -48,7 +49,7 @@ export function useReaderActions({ accountId, openId, thread, own, focus, mailbo
     label: () => openPicker(accountId, own),
     markRead: (message: ThreadMessage) => mail.setRead(targets([message]), true),
     toggleRead: () => mail.setRead(targets(own), !isRead),
-    // A star marks one message, the newest; taking it off clears the conversation.
-    toggleStar: () => mail.setStar(targets(isFlagged ? own : own.slice(-1)), !isFlagged),
+    // A star marks one message, the one the row stands for; taking it off clears the conversation.
+    toggleStar: () => mail.setStar(targets(isFlagged ? own : own.filter((m) => m.id === openId)), !isFlagged),
   };
 }

@@ -5,6 +5,7 @@ import type { Mailbox } from '@/entities/mailbox';
 import type { MailRowData, MessageEnvelope } from '@/entities/message';
 import { useSessionStore } from '@/entities/session';
 import { useLabelDialogs, type LabelTarget } from '@/features/manage-labels';
+import { useSearchStore } from '@/features/search-messages';
 import { conversationScope, useMailActions, type MailTarget } from '@/features/message-actions';
 
 /** A message an action is about: a row's own, or each one of its conversation. */
@@ -26,6 +27,7 @@ interface ListActionsOptions {
 export function currentView() {
   const { selectedAccountId, selectedMailboxId, conversationMode, listFilter, ...s } = useSessionStore.getState();
   return JSON.stringify([
+    useSearchStore.getState().searchQuery,
     selectedAccountId, selectedMailboxId, conversationMode, listFilter,
     s.selectedMessageId, s.selectedMessageIds, s.selectedThreadMessageId, s.selectedThreadIds,
   ]);

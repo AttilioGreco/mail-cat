@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A message and a conversation open in the same reader. A message that is part of a conversation says so and can show the rest; a search steps through the messages it found in a conversation.
 - Deleting for good asks first, from Trash too.
+- The words of a search are marked in the open mail too.
 - Search follows the selected message or conversation view and restores the open mail when closed.
 - The mail list is grouped by day and can be filtered by unread status or star.
 - Messages, conversations and search results now share the same row height, labels, attachment, star, preview and context menu.

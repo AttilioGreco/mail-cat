@@ -14,7 +14,8 @@ export function SenderAvatar({ name, size }: { name: string; size: 28 | 36 }) {
     <span
       aria-hidden
       className={`flex ${dimensions} shrink-0 items-center justify-center rounded-full bg-surface-active text-xs font-bold`}
-      style={{ color: `hsl(var(--label-${hue}))` }}
+      // Towards the text colour, to stay readable in both themes.
+      style={{ color: `color-mix(in oklab, hsl(var(--label-${hue})) 55%, hsl(var(--foreground)))` }}
     >
       {initials.toUpperCase()}
     </span>

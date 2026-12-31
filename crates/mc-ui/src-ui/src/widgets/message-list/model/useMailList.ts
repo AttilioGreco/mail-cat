@@ -4,8 +4,8 @@ import { useConversations, type ConversationSummary } from '@/entities/conversat
 import { labelChips, useLabelColors, useMailboxes } from '@/entities/mailbox';
 import { useMessages, type MailRowData, type MessageEnvelope } from '@/entities/message';
 import { mailboxKey, matchesFilter, useSessionStore } from '@/entities/session';
-import { useSearchMessages, useSearchStore, type SearchHit } from '@/features/search-messages';
-import { conversationRow, messageRow, searchMatch } from './rows';
+import { searchMatch, useSearchMessages, useSearchStore, type SearchHit } from '@/features/search-messages';
+import { conversationRow, messageRow } from './rows';
 
 const NO_CONVERSATIONS: ConversationSummary[] = [];
 const NO_MESSAGES: MessageEnvelope[] = [];

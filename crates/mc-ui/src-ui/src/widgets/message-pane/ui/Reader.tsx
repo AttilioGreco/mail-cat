@@ -39,7 +39,7 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
   const { data: accounts = [] } = useAccounts();
   const { data: mailboxes = [] } = useMailboxes(accountId);
   const ownEmail = accounts.find((a) => a.id === accountId)?.email;
-  const { focus, own, foundIds, isSearching } = useOpenMail(thread, openId, mailboxes);
+  const { focus, own, foundIds, words, isSearching } = useOpenMail(thread, openId, mailboxes);
   const actions = useReaderActions({ accountId, openId, thread, own, focus, mailboxes, isSearching });
   const isDraft = mailboxes.some((m) => m.kind === 'drafts' && focus.mailboxIds.includes(m.id));
 
@@ -103,7 +103,7 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
       <div className="@container flex h-full min-h-0 flex-col bg-background">
         <ReaderToolbar actions={actions} isDraft={isDraft} />
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6 @[640px]:px-10 @[640px]:pt-[26px]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-5 pb-6 *:shrink-0 @[640px]:px-10 @[640px]:pt-[26px]">
           <h1 className="text-2xl leading-9 font-semibold break-words text-foreground">
             {focus.subject || '(senza oggetto)'}
           </h1>
@@ -149,11 +149,12 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
                     message={message}
                     accountId={accountId}
                     ownEmail={ownEmail}
+                    words={words}
                     marked={foundIds.includes(message.id) || (contextShown && message.id === focus.id)}
                     onCollapse={shown.length > 1 ? () => collapse(message.id) : undefined}
                   />
                 ) : (
-                  <CollapsedMessage message={message} ownEmail={ownEmail} onExpand={() => expand(message)} />
+                  <CollapsedMessage message={message} ownEmail={ownEmail} words={words} onExpand={() => expand(message)} />
                 )}
               </div>
             ))}

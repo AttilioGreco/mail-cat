@@ -34,7 +34,7 @@ export function MessageList() {
   useMailboxWatcher(selectedMailboxId, mailboxKey(selectedAccountId, selectedMailboxId), selectedAccountId);
 
   const rowIds = rows.map((row) => row.id);
-  const { openId, multiIds, multiSelected, openRow, toggleRow, clickRow, openNextAfter } = useRowSelection(rowIds);
+  const { openId, multiIds, multiSelected, openRow, toggleRow, clickRow, openNextAfter } = useRowSelection(rowIds, isLoading);
   const actions = useListActions({ rows, messages, mailboxes, isSearching, onLeave: openNextAfter });
 
   const items = useMemo((): ListItem[] => {

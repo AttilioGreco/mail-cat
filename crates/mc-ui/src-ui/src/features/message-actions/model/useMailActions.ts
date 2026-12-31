@@ -47,7 +47,8 @@ export function useMailActions(mailboxes: Mailbox[]) {
   const source = (m: MailTarget) => sourceMailbox(m.mailboxIds, shownMailboxId);
   const refs = (targets: MailTarget[]) => targets.map((m) => ({ messageId: m.id, mailboxId: source(m) }));
   const spamId = mailboxes.find((m) => m.kind === 'spam')?.id;
-  const trashId = mailboxes.find((m) => m.kind === 'trash')?.id;
+  // Some servers have two, as Trash and Deleted Items.
+  const trashIds = mailboxes.filter((m) => m.kind === 'trash').map((m) => m.id);
 
   /** Says what did not work; true when everything did. */
   async function report(work: Promise<BulkResult>): Promise<boolean> {
@@ -64,7 +65,7 @@ export function useMailActions(mailboxes: Mailbox[]) {
   async function trash(targets: MailTarget[], onLeave: () => void, { permanently = false, ask = false }: TrashOptions = {}) {
     if (!targets.length) return;
     // The server expunges what is already in Trash, and everything when there is no Trash.
-    const lost = permanently || !trashId ? targets.length : targets.filter((m) => source(m) === trashId).length;
+    const lost = permanently || !trashIds.length ? targets.length : targets.filter((m) => trashIds.includes(source(m))).length;
     // ponytail: a question until moving to Trash can be undone.
     const question = trashQuestion(targets.length, lost, ask);
     if (question && !window.confirm(question)) return;
