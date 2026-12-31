@@ -10,6 +10,11 @@ export interface ConversationSummary {
   latestSender: string;
   /** Domain message UUID — pass this to get_thread, NOT threadId. */
   sampleMessageId: string;
+  mailboxIds: string[];
+  tags: string[];
+  isFlagged: boolean;
+  hasAttachment: boolean;
+  preview: string;
 }
 
 export interface ThreadMessage {

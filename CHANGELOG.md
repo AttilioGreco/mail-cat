@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Messages, conversations and search results now share the same row height, labels, attachment, star, preview and context menu.
 - Adding an account no longer applies labels to or archives the mail it already had: that mail gets suggestions only. Automatic labels start with mail received after the account was added.
 - Label suggestions can use consistent sender and List-ID histories within each training group. Word scoring discounts quoted replies and signatures and limits predictions based only on label prevalence or broad headers.
 

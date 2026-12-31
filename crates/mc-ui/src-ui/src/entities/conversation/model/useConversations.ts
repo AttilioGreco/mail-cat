@@ -13,6 +13,11 @@ function toConversation(raw: Record<string, unknown>): ConversationSummary {
     lastMessageAt: raw.last_message_at as string,
     latestSender: raw.latest_sender as string,
     sampleMessageId: raw.sample_message_id as string,
+    mailboxIds: (raw.mailbox_ids as string[] | null) ?? [],
+    tags: (raw.tags as string[] | null) ?? [],
+    isFlagged: (raw.is_flagged as boolean | null) ?? false,
+    hasAttachment: (raw.has_attachments as boolean | null) ?? false,
+    preview: (raw.preview as string | null) ?? '',
   };
 }
 

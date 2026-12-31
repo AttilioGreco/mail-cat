@@ -17,6 +17,7 @@ export interface MessageSummaryDto {
   is_flagged: boolean;
   has_attachments: boolean;
   tags: string[];
+  preview?: string;
 }
 
 interface MessageBodyDto {
@@ -44,7 +45,7 @@ export function messageSummaryToEnvelope(d: MessageSummaryDto): MessageEnvelope 
     isRead: d.is_read,
     isFlagged: d.is_flagged,
     hasAttachment: d.has_attachments,
-    preview: '',
+    preview: d.preview ?? '',
   };
 }
 

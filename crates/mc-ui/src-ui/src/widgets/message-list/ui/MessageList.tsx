@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { List, useListRef, type RowComponentProps } from 'react-window';
 import { Archive, CalendarDays, RefreshCw, Inbox, MailOpen, MessageSquare, List as ListIcon, SearchX, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSessionStore, mailboxKey } from '@/entities/session';
-import { useMessages, MessageRow, type MessageEnvelope } from '@/entities/message';
+import { useMessages, MailRow, MAIL_ROW_HEIGHT, type MailRowData } from '@/entities/message';
 import { useAccounts } from '@/entities/account';
 import { useAgendaPane } from '@/entities/calendar';
 import { useMailboxes, useLabelColors, labelChips, type Mailbox } from '@/entities/mailbox';
-import { useConversations, ConversationRow, type ConversationSummary } from '@/entities/conversation';
+import { useConversations, threadQuery } from '@/entities/conversation';
 import { useMailboxWatcher } from '@/features/watch-mailbox';
 import { SearchBar, useSearchMessages, useSearchStore } from '@/features/search-messages';
 import { useShortcuts } from '@/features/keyboard-shortcuts';
@@ -15,6 +16,7 @@ import { useComposeStore } from '@/features/compose-message';
 import { LabelMenuItems, useLabelDialogs, type LabelTarget } from '@/features/manage-labels';
 import { ContextMenu } from '@/shared/ui/ContextMenu';
 import { sourceMailbox } from '@/shared/lib/utils';
+import { conversationRow, messageRow, searchMatch } from '../model/rows';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import {
   useMarkAsRead,
@@ -29,13 +31,15 @@ import {
   useTrashThreads,
 } from '@/features/message-actions';
 
-const MESSAGE_ROW_HEIGHT = 76;
-/** Room for the chip line under the subject. */
-const LABEL_ROW_EXTRA = 20;
-const SNIPPET_ROW_EXTRA = 20;
-const CONV_ROW_HEIGHT = 64;
+/** A message the context menu acts on: a row's own, or each one of its conversation. */
+interface MenuMessage extends LabelTarget {
+  accountId: string;
+  isRead: boolean;
+  fromEmail: string;
+}
 
 export function MessageList() {
+  const qc = useQueryClient();
   const agendaOpen = useAgendaPane((s) => s.open);
   const toggleAgenda = useAgendaPane((s) => s.toggle);
   const {
@@ -78,7 +82,6 @@ export function MessageList() {
   const allMessages = isSearching ? hits.flatMap((hit) => hit.message ? [hit.message] : []) : rawMessages;
   const unreadMessages = allMessages.filter((m) => !m.isRead);
   const messages = showUnreadOnly ? unreadMessages : allMessages;
-  const snippets = isSearching ? new Map(hits.map((hit) => [hit.messageId, hit.snippet])) : undefined;
   // A thread counts as unread while any message in it is unread — same rule the
   // unread badge already uses.
   const conversations = showUnreadOnly
@@ -109,7 +112,7 @@ export function MessageList() {
   const selected = messages.find((m) => m.uid === selectedMessageId) ?? null;
   const selectedSource = isSearching && selected ? sourceMailbox(selected.mailboxIds, selectedMailboxId) : selectedMailboxId;
   const openLabelPicker = useLabelDialogs((s) => s.openPicker);
-  const [menu, setMenu] = useState<{ x: number; y: number; ids: string[] } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; ids: string[]; messages: MenuMessage[]; conversations: boolean } | null>(null);
 
   // ── Multi-selection ───────────────────────────────────────────────────
   // Shift-click spans from the last row clicked without Shift, so a second
@@ -190,6 +193,18 @@ export function MessageList() {
   };
   const multiSelected = multiIds.length > 1;
 
+  const chips = (mailboxIds: string[], viewedId: string | null) =>
+    showLabels ? labelChips(mailboxes, mailboxIds, viewedId, colors) : [];
+  const snippets = new Map(isSearching ? hits.map((hit) => [hit.messageId, hit.snippet]) : []);
+  const rows: MailRowData[] = showConversations
+    ? conversations.map((c) => conversationRow(c, chips(c.mailboxIds, selectedMailboxId)))
+    : messages.map((m) => {
+        if (!isSearching) return messageRow(m, chips(m.mailboxIds, selectedMailboxId));
+        const { preview = m.preview, matches } = searchMatch(snippets.get(m.uid) ?? null, searchQuery);
+        const place = mailboxes.find((mb) => mb.kind !== 'custom' && m.mailboxIds.includes(mb.id))?.name;
+        return { ...messageRow(m, chips(m.mailboxIds, null)), preview, matches, place };
+      });
+
   const trashAllResults = () => {
     if (!window.confirm(`Sposti nel cestino ${messages.length} messaggi?`)) return;
     if (rowIds.includes(openId ?? '')) openRow(null);
@@ -205,14 +220,26 @@ export function MessageList() {
   };
 
   /** Right-click acts on the whole selection when the row belongs to it, else on that row alone. */
-  const openMenu = (id: string, x: number, y: number) => {
+  const openMenu = async (id: string, x: number, y: number) => {
     const inSelection = multiSelected && multiIds.includes(id);
     if (!inSelection) openRow(id);
-    setMenu({ x, y, ids: inSelection ? multiIds : [id] });
+    const ids = inSelection ? multiIds : [id];
+    try {
+      const selectedRows = showConversations
+        ? (await Promise.all(ids.map(async (threadId) => {
+            const thread = await qc.fetchQuery(threadQuery(threadId));
+            const accountId = conversations.find((c) => c.sampleMessageId === threadId)?.accountId ?? selectedAccountId!;
+            return thread.map((m) => ({ id: m.id, accountId, mailboxIds: m.mailboxIds, tags: m.tags, isRead: m.isRead, fromEmail: m.fromEmail }));
+          }))).flat()
+        : messages.filter((m) => ids.includes(m.uid)).map((m) => ({ id: m.uid, accountId: m.accountId, mailboxIds: m.mailboxIds, tags: m.tags, isRead: m.isRead, fromEmail: m.fromEmail }));
+      setMenu({ x, y, ids, messages: selectedRows, conversations: showConversations });
+    } catch (e) {
+      toast.error(`Impossibile caricare la conversazione: ${String(e)}`);
+    }
   };
-  const menuMessages = messages.filter((m) => menu?.ids.includes(m.uid));
+  const menuMessages = menu?.messages ?? [];
   const menuAccountId = menuMessages[0]?.accountId;
-  const labelTargets = (list: MessageEnvelope[]): LabelTarget[] => list.map((m) => ({ id: m.uid, mailboxIds: m.mailboxIds, tags: m.tags }));
+  const labelTargets = (list: MenuMessage[]): LabelTarget[] => list.map((m) => ({ id: m.id, mailboxIds: m.mailboxIds, tags: m.tags }));
   const confirmPermanent = () => {
     if (window.confirm(`Elimini definitivamente ${multiIds.length} ${showConversations ? 'conversazioni' : 'messaggi'}?`)) {
       trashSelection(true);
@@ -308,7 +335,7 @@ export function MessageList() {
     },
     labelMessage: conversationMode || !selectedAccountId ? undefined : () => {
       const targets = multiSelected ? messages.filter((m) => multiIds.includes(m.uid)) : selected ? [selected] : [];
-      openLabelPicker(selectedAccountId, labelTargets(targets));
+      openLabelPicker(selectedAccountId, targets.map((m) => ({ id: m.uid, mailboxIds: m.mailboxIds, tags: m.tags })));
     },
     archiveMessage: conversationMode ? undefined : () => {
       if (!selected) return;
@@ -417,25 +444,8 @@ export function MessageList() {
         />
       ) : isSearching && searchError ? (
         <EmptyState icon={<SearchX size={32} className="text-muted" />} text={String(searchError)} />
-      ) : showConversations ? (
-        conversations.length === 0 ? (
-          <EmptyState
-            icon={<MessageSquare size={32} className="text-muted" />}
-            text={showUnreadOnly ? 'No unread conversations' : 'No conversations'}
-          />
-        ) : (
-          <div className="flex-1 overflow-hidden">
-            <List
-              style={{ height: '100%', width: '100%' }}
-              rowComponent={ConvRow}
-              rowCount={conversations.length}
-              rowHeight={CONV_ROW_HEIGHT}
-              rowProps={{ conversations, selectedThreadMessageId, selectedThreadIds, clickRow }}
-            />
-          </div>
-        )
       ) : (
-        messages.length === 0 ? (
+        rows.length === 0 ? (
           <EmptyState
             icon={isSearching ? <SearchX size={32} className="text-muted" /> : <Inbox size={32} className="text-muted" />}
             text={isSearching
@@ -448,14 +458,10 @@ export function MessageList() {
               key={isSearching ? searchQuery : null}
               listRef={messageListRef}
               style={{ height: '100%', width: '100%' }}
-              rowComponent={MsgRow}
-              rowCount={messages.length}
-              rowHeight={isSearching
-                ? (index) => MESSAGE_ROW_HEIGHT
-                  + (showLabels || messages[index].tags.length ? LABEL_ROW_EXTRA : 0)
-                  + (snippets?.get(messages[index].uid) ? SNIPPET_ROW_EXTRA : 0)
-                : MESSAGE_ROW_HEIGHT + (showLabels ? LABEL_ROW_EXTRA : 0)}
-              rowProps={{ messages, openId, multiIds, clickRow, openMenu, openDraft, mailboxes: showLabels ? mailboxes : null, colors, viewedId: isSearching ? null : selectedMailboxId, snippets }}
+              rowComponent={VirtualMailRow}
+              rowCount={rows.length}
+              rowHeight={MAIL_ROW_HEIGHT}
+              rowProps={{ rows, openId, multiIds, clickRow, openMenu, openDraft, showConversations }}
             />
           </div>
         )
@@ -471,7 +477,7 @@ export function MessageList() {
             />
           )}
           <button type="button" className={MENU_ITEM} onClick={() => {
-            archiveMessages.mutate(menu.ids);
+            archiveMessages.mutate(menuMessages.map((m) => m.id));
             setMenu(null);
           }}>
             <Archive size={14} className="shrink-0" />
@@ -480,8 +486,8 @@ export function MessageList() {
           <button type="button" className={MENU_ITEM} onClick={() => {
             const allRead = menuMessages.every((m) => m.isRead);
             for (const m of menuMessages) {
-              const from = isSearching ? sourceMailbox(m.mailboxIds, selectedMailboxId) : selectedMailboxId;
-              (allRead ? markAsUnread : markAsRead).mutate(m.uid, mailboxKey(m.accountId, from) ?? undefined);
+              const from = isSearching || menu.conversations ? sourceMailbox(m.mailboxIds, selectedMailboxId) : selectedMailboxId;
+              (allRead ? markAsUnread : markAsRead).mutate(m.id, mailboxKey(m.accountId, from) ?? undefined);
             }
             setMenu(null);
           }}>
@@ -497,62 +503,30 @@ export function MessageList() {
 const MENU_ITEM =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-surface-hover';
 
-// ── Conversation virtual row ──────────────────────────────────────────────────
-
-interface ConvRowData {
-  conversations: ConversationSummary[];
-  selectedThreadMessageId: string | null;
-  selectedThreadIds: string[];
-  clickRow: (id: string, e: React.MouseEvent | React.KeyboardEvent) => void;
-}
-
-function ConvRow({ index, style, conversations, selectedThreadMessageId, selectedThreadIds, clickRow }: RowComponentProps<ConvRowData>) {
-  const conv = conversations[index];
-  return (
-    <div style={style}>
-      <ConversationRow
-        conversation={conv}
-        isSelected={selectedThreadMessageId === conv.sampleMessageId || selectedThreadIds.includes(conv.sampleMessageId)}
-        onSelect={(e) => clickRow(conv.sampleMessageId, e)}
-      />
-    </div>
-  );
-}
-
-// ── Message virtual row ───────────────────────────────────────────────────────
-
 interface MsgRowData {
-  messages: MessageEnvelope[];
+  rows: MailRowData[];
   openId: string | null;
   multiIds: string[];
   clickRow: (id: string, e: React.MouseEvent | React.KeyboardEvent) => void;
   openMenu: (id: string, x: number, y: number) => void;
   openDraft?: (id: string) => void;
-  /** Set on Labels accounts only. */
-  mailboxes: Mailbox[] | null;
-  colors: Readonly<Record<string, string>>;
-  viewedId: string | null;
-  snippets?: ReadonlyMap<string, string | null>;
+  showConversations: boolean;
 }
 
-function MsgRow({ index, style, messages, openId, multiIds, clickRow, openMenu, openDraft, mailboxes, colors, viewedId, snippets }: RowComponentProps<MsgRowData>) {
-  const message = messages[index];
-  const snippet = snippets?.get(message.uid);
+function VirtualMailRow({ index, style, rows, openId, multiIds, clickRow, openMenu, openDraft, showConversations }: RowComponentProps<MsgRowData>) {
+  const row = rows[index];
+  const isOpen = openId === row.id;
+  const isSelected = isOpen || multiIds.includes(row.id);
   return (
-    <MessageRow
-      message={message}
-      isSelected={openId === message.uid || multiIds.includes(message.uid)}
-      onSelect={(e) => clickRow(message.uid, e)}
-      onOpen={openDraft && (() => openDraft(message.uid))}
-      onContextMenu={(x, y) => openMenu(message.uid, x, y)}
-      labels={mailboxes ? labelChips(mailboxes, message.mailboxIds, viewedId, colors) : undefined}
-      preview={snippet && (
-        <p
-          className="truncate text-xs text-muted [&_b]:font-semibold [&_b]:text-accent"
-          dangerouslySetInnerHTML={{ __html: snippet }}
-        />
-      )}
-      tabIndex={snippets ? 0 : undefined}
+    <MailRow
+      row={row}
+      isOpen={isOpen}
+      isSelected={isSelected}
+      multi={multiIds.length > 0}
+      onToggle={() => clickRow(row.id, { ctrlKey: true, metaKey: false, shiftKey: false } as React.MouseEvent)}
+      onSelect={(e) => clickRow(row.id, e)}
+      onOpen={openDraft && !showConversations ? () => openDraft(row.id) : undefined}
+      onContextMenu={(x, y) => openMenu(row.id, x, y)}
       style={style}
     />
   );

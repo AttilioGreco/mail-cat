@@ -15,11 +15,11 @@ export function LabelChip({ name, tag = false, color, onRemove }: LabelChipProps
   return (
     <span
       className={cn(
-        'inline-flex max-w-[10rem] shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[10px] leading-4',
-        tag ? 'border border-border text-muted-foreground' : 'bg-accent/15 text-accent',
+        'inline-flex max-w-[10rem] shrink-0 items-center gap-1.5 rounded-full px-2 text-[11px] font-medium text-foreground',
+        tag ? 'border border-border leading-[18px]' : 'bg-surface-active leading-5',
       )}
     >
-      <LabelDot color={color} />
+      <LabelDot color={color} className="h-[7px] w-[7px]" />
       <span className="truncate">{name}</span>
       {onRemove && (
         <button
