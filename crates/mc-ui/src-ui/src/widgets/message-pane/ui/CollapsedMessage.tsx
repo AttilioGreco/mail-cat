@@ -4,7 +4,7 @@ import { cn, formatDateTime } from '@/shared/lib/utils';
 import { Highlight } from '@/shared/ui/highlight';
 import { senderName } from '../lib/people';
 import { previewOf } from '../lib/preview';
-import { SenderAvatar } from './SenderAvatar';
+import { SenderAvatar } from '@/shared/ui/sender-avatar';
 
 interface CollapsedMessageProps {
   message: ThreadMessage;

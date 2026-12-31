@@ -8,7 +8,7 @@ import { AttachmentList } from './AttachmentList';
 import { ContactHover } from './ContactHover';
 import { EmailContent } from './EmailContent';
 import { RecipientLine } from './RecipientLine';
-import { SenderAvatar } from './SenderAvatar';
+import { SenderAvatar } from '@/shared/ui/sender-avatar';
 
 interface ExpandedMessageProps {
   message: ThreadMessage;

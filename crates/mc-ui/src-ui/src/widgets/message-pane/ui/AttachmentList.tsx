@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { type Attachment } from '@/shared/lib/attachments';
+import { formatSize, type Attachment } from '@/shared/lib/attachments';
 
 interface AttachmentListProps {
   messageId: string;
@@ -62,11 +62,4 @@ function AttachmentButton({ messageId, attachment }: { messageId: string; attach
 function describe({ filename, size }: Attachment): string {
   const extension = /\.(\w{1,5})$/.exec(filename)?.[1].toUpperCase();
   return [extension, formatSize(size)].filter(Boolean).join(', ');
-}
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const mega = bytes >= 1024 * 1024;
-  const value = bytes / (mega ? 1024 * 1024 : 1024);
-  return `${value.toLocaleString('it', { maximumFractionDigits: mega ? 1 : 0 })} ${mega ? 'MB' : 'KB'}`;
 }
