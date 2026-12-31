@@ -131,18 +131,45 @@ macro_rules! conversations_conformance {
             assert!(!in_inbox.has_attachments);
 
             // A search result shows the whole conversation, whichever message matched.
-            let of_root = repo.conversation_of(&root).await.unwrap().unwrap();
-            assert_eq!(
-                (of_root.thread_id, of_root.message_count),
-                (whole.thread_id, 2)
+            let found = repo
+                .conversations_of(&[root, reply, MessageId::new()])
+                .await
+                .unwrap();
+            assert_eq!(found.len(), 2);
+            for id in [root, reply] {
+                assert_eq!(
+                    (found[&id].thread_id, found[&id].message_count),
+                    (whole.thread_id, 2)
+                );
+                assert_eq!(found[&id].mailbox_ids.len(), 2);
+            }
+        }
+
+        #[tokio::test]
+        async fn trashed_mail_is_not_found_as_the_conversation_it_left() {
+            let (_guard, _es, repo) = $make;
+            let (account, inbox, trash) = (AccountId::new(), MailboxId::new(), MailboxId::new());
+            let e_trash = DomainEvent::MailboxDiscovered {
+                mailbox_id: trash,
+                account_id: account,
+                path: MailboxPath::parse("Trash", '/').unwrap(),
+                display_path: "Trash".into(),
+                mailbox_type: MailboxType::Trash,
+            };
+            let (kept, e_kept) = received(account, inbox, 1, Some("<root@x>"), &[], true, at(0));
+            let (trashed, e_trashed) = received(
+                account,
+                trash,
+                2,
+                Some("<reply@x>"),
+                &["<root@x>"],
+                true,
+                at(10),
             );
-            assert_eq!(of_root.mailbox_ids.len(), 2);
-            assert!(
-                repo.conversation_of(&MessageId::new())
-                    .await
-                    .unwrap()
-                    .is_none()
-            );
+            project_all(&repo, [e_trash, e_kept, e_trashed]).await;
+
+            let found = repo.conversations_of(&[trashed, kept]).await.unwrap();
+            assert_eq!(found.keys().collect::<Vec<_>>(), [&kept]);
         }
 
         #[tokio::test]

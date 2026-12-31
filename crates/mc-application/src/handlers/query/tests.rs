@@ -297,11 +297,11 @@ struct MockConversationRepo;
 
 #[async_trait]
 impl ConversationReadRepository for MockConversationRepo {
-    async fn conversation_of(
+    async fn conversations_of(
         &self,
-        _message_id: &MessageId,
-    ) -> Result<Option<mc_domain::ConversationSummary>, DomainError> {
-        Ok(None)
+        _message_ids: &[MessageId],
+    ) -> Result<HashMap<MessageId, mc_domain::ConversationSummary>, DomainError> {
+        Ok(HashMap::new())
     }
 
     async fn get_conversation(

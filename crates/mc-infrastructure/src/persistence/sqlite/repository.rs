@@ -2,6 +2,7 @@
 //! the body store and the backfill queue. Projection arms live in
 //! `projector.rs`.
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::sync::Arc;
@@ -501,7 +502,8 @@ fn add_conversation_details(
     let messages = query_all(
         conn,
         &select_messages(&format!(
-            "WHERE m.account_id = ?1 AND m.thread_id = ?2 AND CASE WHEN ?5 IS NULL THEN {COUNTED}              ELSE EXISTS (SELECT 1 FROM message_mailboxes s WHERE s.message_id = m.id AND s.mailbox_id = ?5) END"
+            "WHERE m.account_id = ?1 AND m.thread_id = ?2 AND CASE WHEN ?5 IS NULL THEN {COUNTED} \
+             ELSE EXISTS (SELECT 1 FROM message_mailboxes s WHERE s.message_id = m.id AND s.mailbox_id = ?5) END"
         )),
         params![
             conversation.account_id.as_uuid(),
@@ -1457,24 +1459,52 @@ impl ConversationReadRepository for SqliteRepository {
             .await
     }
 
-    async fn conversation_of(
+    async fn conversations_of(
         &self,
-        message_id: &MessageId,
-    ) -> Result<Option<ConversationSummary>, DomainError> {
-        let id = *message_id.as_uuid();
+        message_ids: &[MessageId],
+    ) -> Result<HashMap<MessageId, ConversationSummary>, DomainError> {
+        let ids = message_ids.to_vec();
         self.db
             .read(move |conn| {
-                let mut found = query_one(
-                    conn,
-                    &format!(
-                        "{SELECT_CONVERSATION} WHERE (account_id, thread_id) = \
-                         (SELECT account_id, thread_id FROM messages WHERE id = ?1)"
-                    ),
-                    [id],
-                    conversation_from_row,
-                )?;
-                if let Some(conversation) = &mut found {
-                    add_conversation_details(conn, None, conversation)?;
+                let mut threads: HashMap<(Uuid, Uuid), Option<ConversationSummary>> =
+                    HashMap::new();
+                let mut found = HashMap::new();
+                for id in ids {
+                    let Some(thread) = query_one(
+                        conn,
+                        &format!(
+                            "SELECT account_id, thread_id FROM messages m \
+                             WHERE id = ?1 AND thread_id IS NOT NULL AND {COUNTED}"
+                        ),
+                        params![
+                            id.as_uuid(),
+                            None::<Uuid>, // ?2 is not used: COUNTED takes ?3 and ?4
+                            json(&MailboxType::Trash)?,
+                            json(&MailboxType::Spam)?
+                        ],
+                        |r| Ok((r.get::<_, Uuid>(0)?, r.get::<_, Uuid>(1)?)),
+                    )?
+                    else {
+                        continue;
+                    };
+                    // Many results can sit in one long thread: read it once.
+                    if let Entry::Vacant(unread) = threads.entry(thread) {
+                        let mut conversation = query_one(
+                            conn,
+                            &format!(
+                                "{SELECT_CONVERSATION} WHERE account_id = ?1 AND thread_id = ?2"
+                            ),
+                            params![thread.0, thread.1],
+                            conversation_from_row,
+                        )?;
+                        if let Some(conversation) = &mut conversation {
+                            add_conversation_details(conn, None, conversation)?;
+                        }
+                        unread.insert(conversation);
+                    }
+                    if let Some(conversation) = &threads[&thread] {
+                        found.insert(id, conversation.clone());
+                    }
                 }
                 Ok(found)
             })

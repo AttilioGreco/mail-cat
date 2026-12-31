@@ -128,6 +128,8 @@ where
                         &pagination,
                     )
                     .await?;
+                let ids: Vec<_> = found.hits.iter().map(|hit| hit.message_id).collect();
+                let conversations = self.conversation_repo.conversations_of(&ids).await?;
                 let mut hits = Vec::with_capacity(found.hits.len());
                 for IndexHit { message_id, score } in found.hits {
                     // The index lags the read model; a message deleted since is skipped.
@@ -135,9 +137,8 @@ where
                         continue;
                     };
                     let snippet = self.search_index.snippet(&query, &message);
-                    let conversation = self.conversation_repo.conversation_of(&message_id).await?;
                     hits.push(SearchHit {
-                        conversation,
+                        conversation: conversations.get(&message_id).cloned(),
                         ..search_hit(message, score, snippet)
                     });
                 }
