@@ -263,3 +263,23 @@ pub fn compose_view_to_proto(view: ComposeView) -> proto::ComposeView {
         source_message_id: view.source_message_id.map(|id| id.to_string()),
     }
 }
+
+pub fn domain_conversation_to_proto(
+    c: &mc_domain::ConversationSummary,
+) -> proto::ConversationSummary {
+    proto::ConversationSummary {
+        thread_id: c.thread_id.to_string(),
+        account_id: c.account_id.to_string(),
+        subject: c.subject.clone(),
+        message_count: c.message_count,
+        unread_count: c.unread_count,
+        last_message_at: Some(datetime_to_timestamp(&c.last_message_at)),
+        latest_sender: c.latest_sender.clone(),
+        sample_message_id: c.sample_message_id.to_string(),
+        mailbox_ids: c.mailbox_ids.iter().map(ToString::to_string).collect(),
+        tags: domain_tags(&c.flags),
+        is_flagged: c.flags.contains(&mc_domain::Flag::Flagged),
+        has_attachments: c.has_attachments,
+        preview: c.preview.clone(),
+    }
+}

@@ -28,6 +28,9 @@ message SearchHit {
   int64 date = 7;               // Unix timestamp
   repeated string mailbox_ids = 8;  // Every mailbox the message is in
   MessageSummary message = 9;
+  // The conversation the message is part of, without its preview; absent for
+  // mail that sits only in Trash or Spam.
+  ConversationSummary conversation = 10;
 }
 
 // === Requests/Responses ===

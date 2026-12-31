@@ -259,6 +259,7 @@ pub fn search_hit_from_proto(h: pb::SearchHit) -> SearchHit {
         from_email: h.from_email,
         date: h.date,
         message: h.message.map(message_summary_from_proto),
+        conversation: h.conversation.map(conversation_summary_from_proto),
     }
 }
 

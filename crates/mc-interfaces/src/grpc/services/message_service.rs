@@ -289,23 +289,7 @@ where
         let conversations = paged
             .items
             .iter()
-            .map(|c| crate::grpc::proto::ConversationSummary {
-                thread_id: c.thread_id.to_string(),
-                account_id: c.account_id.to_string(),
-                subject: c.subject.clone(),
-                message_count: c.message_count,
-                unread_count: c.unread_count,
-                last_message_at: Some(crate::grpc::mappers::datetime_to_timestamp(
-                    &c.last_message_at,
-                )),
-                latest_sender: c.latest_sender.clone(),
-                sample_message_id: c.sample_message_id.to_string(),
-                mailbox_ids: c.mailbox_ids.iter().map(ToString::to_string).collect(),
-                tags: crate::grpc::mappers::domain_tags(&c.flags),
-                is_flagged: c.flags.contains(&mc_domain::Flag::Flagged),
-                has_attachments: c.has_attachments,
-                preview: c.preview.clone(),
-            })
+            .map(crate::grpc::mappers::domain_conversation_to_proto)
             .collect();
 
         Ok(Response::new(ListConversationsResponse {

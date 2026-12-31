@@ -77,6 +77,10 @@ impl<Q: QueryBus + 'static> SearchService for SearchServiceImpl<Q> {
                 from_email: hit.from_email.clone(),
                 date: hit.date,
                 message: Some(domain_summary_to_proto(&hit.message)),
+                conversation: hit
+                    .conversation
+                    .as_ref()
+                    .map(crate::grpc::mappers::domain_conversation_to_proto),
             })
             .collect();
 

@@ -396,6 +396,8 @@ pub struct SearchHit {
     pub from_email: String,
     pub date: i64,
     pub message: Option<MessageSummary>,
+    /// The conversation the message is part of, without its preview.
+    pub conversation: Option<ConversationSummary>,
 }
 
 /// A contact autocomplete result.

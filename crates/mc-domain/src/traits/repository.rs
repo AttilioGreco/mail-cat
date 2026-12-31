@@ -523,6 +523,13 @@ pub trait ConversationReadRepository: Send + Sync {
         pagination: &Pagination,
     ) -> Result<PagedResult<ConversationSummary>, DomainError>;
 
+    /// The conversation a message belongs to, across every mailbox. `None`
+    /// when it has none, as for mail that sits only in Trash or Spam.
+    async fn conversation_of(
+        &self,
+        message_id: &MessageId,
+    ) -> Result<Option<ConversationSummary>, DomainError>;
+
     /// Wipe and rebuild the conversation + thread index by replaying all stored events.
     /// Returns the number of events replayed.
     async fn rebuild_index(&self) -> Result<u64, DomainError>;

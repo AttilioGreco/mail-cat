@@ -135,7 +135,11 @@ where
                         continue;
                     };
                     let snippet = self.search_index.snippet(&query, &message);
-                    hits.push(search_hit(message, score, snippet));
+                    let conversation = self.conversation_repo.conversation_of(&message_id).await?;
+                    hits.push(SearchHit {
+                        conversation,
+                        ..search_hit(message, score, snippet)
+                    });
                 }
                 Ok(QueryResult::SearchResults(SearchResults {
                     hits,
@@ -344,6 +348,7 @@ fn search_hit(message: Message, score: f32, snippet: Option<String>) -> SearchHi
             preview: preview(message.body_text.as_deref(), message.body_html.as_deref()),
             ..message.into()
         },
+        conversation: None,
     }
 }
 

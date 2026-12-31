@@ -1061,6 +1061,7 @@ pub struct SearchHitDto {
     pub from_email: String,
     pub date: i64,
     pub message: Option<MessageSummaryDto>,
+    pub conversation: Option<ConversationSummaryDto>,
 }
 
 fn search_hit_to_dto(h: SearchHit) -> SearchHitDto {
@@ -1074,6 +1075,7 @@ fn search_hit_to_dto(h: SearchHit) -> SearchHitDto {
         from_email: h.from_email,
         date: h.date,
         message: h.message.map(message_to_dto),
+        conversation: h.conversation.map(conversation_to_dto),
     }
 }
 

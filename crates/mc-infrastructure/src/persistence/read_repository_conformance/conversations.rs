@@ -129,6 +129,20 @@ macro_rules! conversations_conformance {
             assert_eq!(in_inbox.mailbox_ids, [inbox]);
             assert_eq!(in_inbox.flags, [Flag::Custom("work".into())]);
             assert!(!in_inbox.has_attachments);
+
+            // A search result shows the whole conversation, whichever message matched.
+            let of_root = repo.conversation_of(&root).await.unwrap().unwrap();
+            assert_eq!(
+                (of_root.thread_id, of_root.message_count),
+                (whole.thread_id, 2)
+            );
+            assert_eq!(of_root.mailbox_ids.len(), 2);
+            assert!(
+                repo.conversation_of(&MessageId::new())
+                    .await
+                    .unwrap()
+                    .is_none()
+            );
         }
 
         #[tokio::test]

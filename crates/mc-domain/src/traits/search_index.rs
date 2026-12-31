@@ -6,7 +6,7 @@ use crate::error::DomainError;
 use crate::model::account::AccountId;
 use crate::model::mailbox::{Mailbox, MailboxId};
 use crate::model::message::Message;
-use crate::traits::repository::{AccountSummary, MessageSummary};
+use crate::traits::repository::{AccountSummary, ConversationSummary, MessageSummary};
 use crate::value_objects::message_id::MessageId;
 
 /// Full-text search index for email messages.
@@ -147,6 +147,9 @@ pub struct SearchHit {
     pub from_email: String,
     pub date: i64,
     pub message: MessageSummary,
+    /// The conversation the message is part of; its `preview` is left empty.
+    #[serde(default)]
+    pub conversation: Option<ConversationSummary>,
 }
 
 /// A search-as-you-type completion drawn from stored messages.

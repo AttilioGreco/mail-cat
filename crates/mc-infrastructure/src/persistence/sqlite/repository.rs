@@ -1457,6 +1457,30 @@ impl ConversationReadRepository for SqliteRepository {
             .await
     }
 
+    async fn conversation_of(
+        &self,
+        message_id: &MessageId,
+    ) -> Result<Option<ConversationSummary>, DomainError> {
+        let id = *message_id.as_uuid();
+        self.db
+            .read(move |conn| {
+                let mut found = query_one(
+                    conn,
+                    &format!(
+                        "{SELECT_CONVERSATION} WHERE (account_id, thread_id) = \
+                         (SELECT account_id, thread_id FROM messages WHERE id = ?1)"
+                    ),
+                    [id],
+                    conversation_from_row,
+                )?;
+                if let Some(conversation) = &mut found {
+                    add_conversation_details(conn, None, conversation)?;
+                }
+                Ok(found)
+            })
+            .await
+    }
+
     /// Recomputes every conversation from `messages`; returns how many there are.
     async fn rebuild_index(&self) -> Result<u64, DomainError> {
         self.db

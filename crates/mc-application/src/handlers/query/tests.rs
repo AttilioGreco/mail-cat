@@ -297,6 +297,13 @@ struct MockConversationRepo;
 
 #[async_trait]
 impl ConversationReadRepository for MockConversationRepo {
+    async fn conversation_of(
+        &self,
+        _message_id: &MessageId,
+    ) -> Result<Option<mc_domain::ConversationSummary>, DomainError> {
+        Ok(None)
+    }
+
     async fn get_conversation(
         &self,
         _thread_id: &mc_domain::ThreadId,
