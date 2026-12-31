@@ -66,9 +66,10 @@ function ViewMenu() {
     <Popover>
       <PopoverTrigger
         title="Scegli come vedere la posta"
+        aria-label="Vista"
         className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
       >
-        {views.find((v) => v.on)?.label}
+        <span className="hidden @[300px]:inline">{views.find((v) => v.on)?.label}</span>
         <ChevronDown size={14} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-44 gap-0 p-1">

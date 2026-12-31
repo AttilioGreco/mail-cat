@@ -1,5 +1,6 @@
 import { Mail } from 'lucide-react';
 import { useSessionStore } from '@/entities/session';
+import { ComposeSlot, useComposeStore } from '@/features/compose-message';
 import { useSearchStore } from '@/features/search-messages';
 import { Reader } from './Reader';
 
@@ -9,6 +10,9 @@ export function MessagePane() {
   const openId = conversationMode ? session.selectedThreadMessageId : session.selectedMessageId;
   const selected = (conversationMode ? session.selectedThreadIds : session.selectedMessageIds).length;
 
+  const composing = useComposeStore((s) => s.request !== null && s.inPane);
+
+  if (composing) return <ComposeSlot className="h-full bg-background" />;
   // With several rows selected the list owns every action: a toolbar for the
   // open one only would do something else than the same key.
   if (selected > 1) {

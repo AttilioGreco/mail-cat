@@ -4,7 +4,7 @@ import { FolderBar } from '@/widgets/folder-bar';
 import { MessageList } from '@/widgets/message-list';
 import { MessagePane } from '@/widgets/message-pane';
 import { AgendaPane } from '@/widgets/agenda-pane';
-import { ComposeWindow } from '@/features/compose-message';
+import { useComposeStore } from '@/features/compose-message';
 import { LabelDialogs } from '@/features/manage-labels';
 import { EventDialog } from '@/features/edit-event';
 import { ContactDialog } from '@/features/edit-contact';
@@ -36,6 +36,11 @@ export function MainPage({ calendar, contacts, openCalendarDay }: MainPageProps)
   const agendaOpen = useAgendaPane((s) => s.open);
   const agenda = useResizableWidth('mc.agendaWidth', 288, 220, 480);
 
+  // More room to write: the columns shrink, none goes away.
+  const expanded = useComposeStore((s) => s.expanded);
+  const sidebarWidth = expanded ? Math.min(sidebar.width, 160) : sidebar.width;
+  const listWidth = expanded ? Math.min(list.width, 260) : list.width;
+
   return (
     <div className="flex h-full overflow-hidden bg-background">
       <AccountRail />
@@ -45,21 +50,21 @@ export function MainPage({ calendar, contacts, openCalendarDay }: MainPageProps)
         contacts
       ) : (
         <>
-          <div className="shrink-0 overflow-hidden" style={{ width: sidebar.width }}>
+          <div className="shrink-0 overflow-hidden" style={{ width: sidebarWidth }}>
             <FolderBar />
           </div>
           <ResizeHandle
-            width={sidebar.width}
+            width={sidebarWidth}
             onResize={sidebar.resize}
             onCommit={sidebar.commit}
             onReset={sidebar.reset}
           />
           <div className="flex flex-1 overflow-hidden">
-            <div className="shrink-0 overflow-hidden" style={{ width: list.width }}>
+            <div className="shrink-0 overflow-hidden" style={{ width: listWidth }}>
               <MessageList />
             </div>
             <ResizeHandle
-              width={list.width}
+              width={listWidth}
               onResize={list.resize}
               onCommit={list.commit}
               onReset={list.reset}
@@ -87,7 +92,6 @@ export function MainPage({ calendar, contacts, openCalendarDay }: MainPageProps)
 
       <EventDialog />
       <ContactDialog />
-      <ComposeWindow />
       <LabelDialogs />
     </div>
   );

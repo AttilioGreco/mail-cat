@@ -15,9 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A label you take off two of the last five messages it was applied to automatically is paused: it is only suggested until you resume it in the label settings.
 - The message list shows the first words of each message; conversations also show their labels, star and attachments.
 - Open messages and conversations list their attachments. Clicking one downloads it from the mail server and saves it to the downloads folder.
+- While you write, Mail Cat points out an attachment you mention but did not add, and recipients outside your contacts when there are several.
+- A forward can leave out the original's text and keep its files. A reply can add the other recipients of the original with one click.
 
 ### Changed
 
+- Writing no longer covers the mail. A reply opens under the message it answers, a new mail and a forward take the reading column, and "Espandi" gives them more room.
+- Opening another mail puts the one being written aside, under "Scrivi", ready to be resumed. Starting a second one saves the first to Drafts.
+- Closing the composer keeps the draft without asking; "Elimina" deletes it, after a confirmation.
+- Formatting appears on the selected text, or in a bar opened with "Formato".
 - A message and a conversation open in the same reader. A message that is part of a conversation says so and can show the rest; a search steps through the messages it found in a conversation.
 - Deleting for good asks first, from Trash too.
 - The words of a search are marked in the open mail too.
@@ -29,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Backspace in an empty recipient field selects the last recipient, and a second one removes it.
 - With several messages or conversations selected, archive, spam, read, star and label act on all of them, not on the open one only.
 - Archiving a conversation leaves its sent and already archived messages where they are.
 - Acting on a conversation opened or found in Trash or Spam no longer reaches its messages that are still in other folders.

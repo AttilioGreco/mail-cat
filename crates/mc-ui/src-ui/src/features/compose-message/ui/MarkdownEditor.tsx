@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { markdown } from '@codemirror/lang-markdown';
 import { Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
-import { Bold, Italic, Code, Link, List, Minus, Paperclip, CommandIcon, Eye, FileCode } from 'lucide-react';
+import { Bold, Italic, Code, Link, List, Minus, Eye, FileCode } from 'lucide-react';
 import { markdownToPreviewHtml } from '@/shared/lib/markdownPreview';
 import { extractImageFiles, toInlineImages } from '../lib/inlineImages';
-import {
-  CommandPalette, EditorFooter, ToolBtn, ToolbarDivider, sanitize, usePaletteShortcut,
-  type EditorProps,
-} from './editorParts';
+import { sanitize } from '../lib/sanitize';
+import { CommandPalette, FormatBar, ToolBtn, type EditorProps } from './editorParts';
 
 type ViewMode = 'write' | 'preview';
 
@@ -26,21 +24,19 @@ const mailCatTheme = EditorView.theme({
   '&': {
     color: 'hsl(var(--foreground))',
     backgroundColor: 'transparent',
-    fontSize: '0.875rem',
+    fontSize: '15px',
     fontFamily: 'inherit',
-    height: '100%',
   },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': {
     fontFamily: 'inherit',
-    lineHeight: '1.625',
-    overflow: 'auto',
+    lineHeight: '26px',
   },
   '.cm-content': {
-    padding: '1rem 1.5rem',
+    padding: '0',
     caretColor: 'hsl(var(--foreground))',
-    minHeight: '100%',
   },
+  '.cm-line': { padding: '0' },
   '.cm-cursor, .cm-dropCursor': {
     borderLeftColor: 'hsl(var(--foreground))',
   },
@@ -62,7 +58,7 @@ const mailCatTheme = EditorView.theme({
 
 // CodeMirror's default drop handler pastes dropped files in as text. Claim
 // file drops so they reach React instead: images become inline images here,
-// anything else bubbles up to ComposeWindow as an attachment.
+// anything else bubbles up to the composer as an attachment.
 const fileDrops = EditorView.domEventHandlers({
   drop: (e) => !!e.dataTransfer?.files.length,
 });
@@ -110,18 +106,15 @@ const EXTENSIONS = [
 
 function Toolbar({
   viewMode, onViewMode,
-  onAttach, onOpenPalette,
   onBold, onItalic, onCode, onLink, onList, onHr,
 }: {
   viewMode: ViewMode;
   onViewMode: (m: ViewMode) => void;
-  onAttach: () => void;
-  onOpenPalette: () => void;
   onBold: () => void; onItalic: () => void; onCode: () => void;
   onLink: () => void; onList: () => void;  onHr: () => void;
 }) {
   return (
-    <div className="flex items-center gap-0.5 border-b border-border px-3 py-1.5 shrink-0">
+    <FormatBar>
       <div className="flex items-center rounded-md border border-border mr-2">
         <ToolBtn icon={<FileCode size={13} />} label="Modifica (MD)"
           active={viewMode === 'write'} onClick={() => onViewMode('write')}
@@ -140,14 +133,9 @@ function Toolbar({
           <ToolBtn icon={<Link size={14} />}   label="Link (Ctrl+K)"      onClick={onLink} />
           <ToolBtn icon={<List size={14} />}   label="Lista"               onClick={onList} />
           <ToolBtn icon={<Minus size={14} />}  label="Separatore"          onClick={onHr} />
-          <ToolbarDivider />
         </>
       )}
-
-      <ToolBtn icon={<Paperclip size={14} />} label="Allega file" onClick={onAttach} />
-      <ToolBtn icon={<CommandIcon size={14} />} label="Command palette (Ctrl+Shift+K)"
-        onClick={onOpenPalette} />
-    </div>
+    </FormatBar>
   );
 }
 
@@ -173,7 +161,7 @@ function PreviewPane({ markdown: md, quotedHtml, signatureHtml }: {
   }, [md, quotedHtml, signatureHtml]);
   return (
     <div
-      className="mc-prose flex-1 overflow-y-auto px-6 py-5 text-sm text-foreground"
+      className="mc-prose text-[15px] text-foreground"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -182,11 +170,10 @@ function PreviewPane({ markdown: md, quotedHtml, signatureHtml }: {
 // ── MarkdownEditor (root) ─────────────────────────────────────────────────────
 
 export function MarkdownEditor({
-  initialBody, onBodyChange, onImageAdd, onSend, onSaveDraft, onAttach, onError,
-  signatureHtml, quotedHtml, autoFocus,
+  ref, initialBody, onBodyChange, onImageAdd, onSend, onSaveDraft, onAttach, onError,
+  formatShown, paletteOpen, onPaletteChange, signatureHtml, quotedHtml, autoFocus,
 }: EditorProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('write');
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [currentMd, setCurrentMd] = useState(initialBody);
   // The latest text, readable between renders: images are appended in a loop.
   const mdRef = useRef(initialBody);
@@ -211,16 +198,21 @@ export function MarkdownEditor({
     hr: () => insert(...WRAPS.hr),
   };
 
-  // Send and save shortcuts live in ComposeWindow: they must work before this
-  // lazy chunk has loaded and outside the editor too.
-  usePaletteShortcut(() => setPaletteOpen((p) => !p));
-
   const addImages = (files: File[]) => {
     for (const image of toInlineImages(files, onError)) {
       onImageAdd(image);
       setMd(`${mdRef.current}\n![${image.blob instanceof File ? image.blob.name : ''}](${image.url})\n`);
     }
   };
+
+  const insertTable = () =>
+    insert('\n| Colonna 1 | Colonna 2 |\n|-----------|----------|\n| cella     | cella     |\n', '', '');
+
+  useImperativeHandle(ref, () => ({
+    focus: () => cmRef.current?.view?.focus(),
+    insertImages: addImages,
+    insertTable,
+  }));
 
   const handleDrop = (e: React.DragEvent) => {
     const files = extractImageFiles(e.dataTransfer);
@@ -230,69 +222,62 @@ export function MarkdownEditor({
   };
 
   const handlePaletteSelect = (item: string) => {
-    setPaletteOpen(false);
+    onPaletteChange(false);
     if (item === 'Invia') onSend();
     else if (item === 'Salva bozza') onSaveDraft();
     else if (item === 'Allega file') onAttach();
     else if (item === 'Inserisci blocco codice') insert('```\n', '\n```', 'codice');
-    else if (item === 'Inserisci tabella') {
-      insert('\n| Colonna 1 | Colonna 2 |\n|-----------|----------|\n| cella     | cella     |\n', '', '');
-    }
+    else if (item === 'Inserisci tabella') insertTable();
     requestAnimationFrame(() => cmRef.current?.view?.focus());
   };
 
   return (
     <div
-      className="relative flex flex-1 flex-col overflow-hidden"
+      className="relative flex flex-1 shrink-0 flex-col"
       onDrop={handleDrop}
       onDragOver={(e) => e.preventDefault()}
     >
-      <Toolbar
-        viewMode={viewMode} onViewMode={setViewMode}
-        onAttach={onAttach} onOpenPalette={() => setPaletteOpen((p) => !p)}
-        onBold={actions.bold} onItalic={actions.italic} onCode={actions.code}
-        onLink={actions.link} onList={actions.list} onHr={actions.hr}
-      />
+      {(formatShown || viewMode === 'preview') && (
+        <Toolbar
+          viewMode={viewMode} onViewMode={setViewMode}
+          onBold={actions.bold} onItalic={actions.italic} onCode={actions.code}
+          onLink={actions.link} onList={actions.list} onHr={actions.hr}
+        />
+      )}
 
       {paletteOpen && (
         <CommandPalette
           items={PALETTE_ITEMS}
-          onClose={() => { setPaletteOpen(false); cmRef.current?.view?.focus(); }}
+          onClose={() => { onPaletteChange(false); cmRef.current?.view?.focus(); }}
           onSelect={handlePaletteSelect}
         />
       )}
 
       {viewMode === 'write' ? (
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <CodeMirror
-              ref={cmRef}
-              value={currentMd}
-              onChange={setMd}
-              extensions={EXTENSIONS}
-              placeholder="Scrivi il tuo messaggio..."
-              autoFocus={autoFocus}
-              height="100%"
-              basicSetup={{
-                lineNumbers: false,
-                foldGutter: false,
-                dropCursor: true,
-                allowMultipleSelections: false,
-                indentOnInput: false,
-                bracketMatching: false,
-                closeBrackets: false,
-                autocompletion: false,
-                rectangularSelection: false,
-                highlightActiveLine: false,
-                highlightSelectionMatches: false,
-                closeBracketsKeymap: false,
-                searchKeymap: false,
-              }}
-              style={{ height: '100%' }}
-            />
-          </div>
-          <EditorFooter signatureHtml={signatureHtml} quotedHtml={quotedHtml} />
-        </div>
+        <CodeMirror
+          ref={cmRef}
+          value={currentMd}
+          onChange={setMd}
+          extensions={EXTENSIONS}
+          placeholder="Scrivi il tuo messaggio..."
+          autoFocus={autoFocus}
+          className="flex-1"
+          basicSetup={{
+            lineNumbers: false,
+            foldGutter: false,
+            dropCursor: true,
+            allowMultipleSelections: false,
+            indentOnInput: false,
+            bracketMatching: false,
+            closeBrackets: false,
+            autocompletion: false,
+            rectangularSelection: false,
+            highlightActiveLine: false,
+            highlightSelectionMatches: false,
+            closeBracketsKeymap: false,
+            searchKeymap: false,
+          }}
+        />
       ) : (
         <PreviewPane markdown={currentMd} quotedHtml={quotedHtml} signatureHtml={signatureHtml} />
       )}

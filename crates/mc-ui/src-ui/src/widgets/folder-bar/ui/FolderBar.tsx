@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react';
 import { useSessionStore } from '@/entities/session';
 import { useAccounts } from '@/entities/account';
-import { useComposeStore } from '@/features/compose-message';
+import { ParkedDraft, useComposeStore } from '@/features/compose-message';
 import { useSearchStore } from '@/features/search-messages';
 import { AccountAlerts } from './AccountAlerts';
 import { FolderTree } from './FolderTree';
@@ -28,6 +28,7 @@ export function FolderBar() {
           <Pencil size={14} />
           Scrivi
         </button>
+        <ParkedDraft />
         {account && <AccountAlerts account={account} />}
       </div>
 

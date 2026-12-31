@@ -1,7 +1,7 @@
 import type { ThreadMessage } from '@/entities/conversation';
 import type { Mailbox } from '@/entities/mailbox';
 import { useSessionStore } from '@/entities/session';
-import { useComposeStore, type ComposeMode } from '@/features/compose-message';
+import { isReply, useComposeStore, type ComposeMode } from '@/features/compose-message';
 import { useLabelDialogs } from '@/features/manage-labels';
 import { useMailActions, useSelectNeighbour } from '@/features/message-actions';
 
@@ -40,7 +40,10 @@ export function useReaderActions({ accountId, openId, thread, own, focus, mailbo
     isRead,
     isFlagged,
     hasSpam: mail.hasSpam,
-    compose: (mode: ComposeMode, message = focus) => openCompose({ mode, messageId: message.id, accountId }),
+    compose: (mode: ComposeMode, message = focus) => openCompose({
+      mode, messageId: message.id, accountId,
+      people: isReply(mode) ? { to: message.to, cc: message.cc } : undefined,
+    }),
     archive: () => void mail.archive(targets(own), leave),
     trash: () => void mail.trash(targets(own), leave, { ask: isSearching && own.length > 1 }),
     trashOne: (message: ThreadMessage) => void mail.trash(targets([message]), leaveOne(message)),

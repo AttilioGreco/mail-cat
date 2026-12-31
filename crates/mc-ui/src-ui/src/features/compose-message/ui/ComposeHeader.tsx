@@ -1,98 +1,114 @@
 import { useState } from 'react';
-import { Input } from '@/shared/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import { SenderAvatar } from '@/shared/ui/sender-avatar';
+import { cn } from '@/shared/lib/utils';
+import { addressKey, mergeAddresses, parseAddress } from '../lib/addresses';
+import type { BodyKind, Identity } from '../model/composeTypes';
+import type { ComposeForm, Recipients } from '../model/useComposeForm';
 import { RecipientField } from './RecipientField';
-import type { Identity } from '../model/composeTypes';
 
-export interface Recipients {
-  to: string[];
-  cc: string[];
-  bcc: string[];
-}
+const KINDS: { value: BodyKind; label: string }[] = [
+  { value: 'html', label: 'Testo formattato' },
+  { value: 'markdown', label: 'Markdown' },
+];
 
-/** Text typed in each recipient field but not yet a chip. */
-export type PendingRecipients = Record<keyof Recipients, string>;
+const TRIGGER =
+  'h-7 gap-2 border-0 bg-transparent px-0 text-[13px] shadow-none dark:bg-transparent dark:hover:bg-transparent';
 
 interface ComposeHeaderProps {
+  form: ComposeForm;
   identities: Identity[];
-  accountId: string;
-  onAccountChange: (accountId: string) => void;
-  recipients: Recipients;
-  onRecipientsChange: (recipients: Recipients) => void;
-  pending: PendingRecipients;
-  onPendingChange: (update: (prev: PendingRecipients) => PendingRecipients) => void;
-  subject: string;
-  onSubjectChange: (subject: string) => void;
+  /** Who else the answered message went to. */
+  people: { to: string[]; cc: string[] };
+  /** Recipients to look at twice. */
+  flagged: string[];
+  /** In the panel under the answered mail, where the fields have no rules. */
+  inline: boolean;
   focusRecipients: boolean;
 }
 
-const identityLabel = (i: Identity) => `${i.displayName} <${i.email}>`;
+/** Who it goes to and who it comes from. */
+export function ComposeHeader({ form, identities, people, flagged, inline, focusRecipients }: ComposeHeaderProps) {
+  const { recipients, setRecipients, pending, setPending, accountId } = form;
+  const [shown, setShown] = useState({ cc: false, bcc: false });
 
-export function ComposeHeader({
-  identities, accountId, onAccountChange,
-  recipients, onRecipientsChange, pending, onPendingChange,
-  subject, onSubjectChange, focusRecipients,
-}: ComposeHeaderProps) {
-  const [showCcBcc, setShowCcBcc] = useState(recipients.cc.length > 0 || recipients.bcc.length > 0);
-  const set = (field: keyof Recipients) => (values: string[]) =>
-    onRecipientsChange({ ...recipients, [field]: values });
-  const field = (name: keyof Recipients) => ({
+  const field = (label: string, name: keyof Recipients) => ({
+    label,
     values: recipients[name],
-    onChange: set(name),
+    onChange: (values: string[]) => setRecipients({ ...recipients, [name]: values }),
     query: pending[name],
-    onQueryChange: (query: string) => onPendingChange((prev) => ({ ...prev, [name]: query })),
+    onQueryChange: (query: string) => setPending((prev) => ({ ...prev, [name]: query })),
     accountId,
+    flagged,
+    ruled: !inline,
   });
 
+  // Text still being typed counts too: it is sent, so it must be seen.
+  const inUse = (name: 'cc' | 'bcc') => shown[name] || recipients[name].length > 0 || pending[name] !== '';
+
+  const taken = new Set([...form.addresses, ...identities.map((i) => i.email)].map(addressKey));
+  const left = (addresses: string[]) => mergeAddresses([], addresses.filter((a) => !taken.has(addressKey(a))));
+  const missing = { to: left(people.to), cc: left(people.cc) };
+  const missingNames = [...missing.to, ...missing.cc].map((a) => {
+    const { name, email } = parseAddress(a);
+    return name?.split(' ')[0] ?? email;
+  });
+
+  const link = (label: string, onClick: () => void) => (
+    <button type="button" onClick={onClick} className="text-[13px] font-medium whitespace-nowrap text-accent hover:underline">
+      {label}
+    </button>
+  );
+
+  const identity = identities.find((i) => i.accountId === accountId);
+
   return (
-    <div className="flex shrink-0 flex-col border-b border-border">
-      <div className="flex items-center gap-2 border-b border-border px-4 py-1">
-        <span className="w-14 shrink-0 text-xs text-muted">Da</span>
+    <div className="shrink-0">
+      <RecipientField {...field('A', 'to')} autoFocus={focusRecipients}>
+        {missingNames.length > 0 && link(
+          missingNames.length > 1 ? `Aggiungi ${missingNames[0]} e altri ${missingNames.length - 1}` : `Aggiungi ${missingNames[0]}`,
+          () => setRecipients({ ...recipients, to: [...recipients.to, ...missing.to], cc: [...recipients.cc, ...missing.cc] }),
+        )}
+        {!inUse('cc') && link('Cc', () => setShown({ ...shown, cc: true }))}
+        {!inUse('bcc') && link('Ccn', () => setShown({ ...shown, bcc: true }))}
+      </RecipientField>
+      {inUse('cc') && <RecipientField {...field('Cc', 'cc')} autoFocus={shown.cc} />}
+      {inUse('bcc') && <RecipientField {...field('Ccn', 'bcc')} autoFocus={shown.bcc} />}
+
+      <div className={cn('flex items-center', inline ? 'h-8 gap-2' : 'h-[42px] border-b border-border')}>
+        <span className={cn('shrink-0 text-[13px] text-muted-foreground', !inline && 'w-[68px]')}>Da</span>
         <Select
           value={accountId}
-          onValueChange={(v: string | null) => v && onAccountChange(v)}
-          items={identities.map((i) => ({ value: i.accountId, label: identityLabel(i) }))}
+          onValueChange={(v: string | null) => v && form.setAccountId(v)}
+          items={identities.map((i) => ({ value: i.accountId, label: i.email }))}
         >
-          <SelectTrigger size="sm" className="h-7 border-0 bg-transparent px-0 text-xs shadow-none focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent">
-            <SelectValue />
+          <SelectTrigger size="sm" aria-label="Da" className={cn(TRIGGER, 'min-w-0')}>
+            {identity && (
+              <span className="flex min-w-0 items-center gap-2">
+                <SenderAvatar name={identity.displayName} size={22} />
+                <span className="truncate font-semibold text-foreground">{identity.displayName}</span>
+                <span className="truncate text-muted-foreground">{identity.email}</span>
+              </span>
+            )}
           </SelectTrigger>
           <SelectContent>
             {identities.map((i) => (
-              <SelectItem key={i.accountId} value={i.accountId} className="text-xs">
-                {identityLabel(i)}
+              <SelectItem key={i.accountId} value={i.accountId} className="text-[13px]">
+                {i.displayName} · {i.email}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-      </div>
-
-      <RecipientField label="A" {...field('to')} autoFocus={focusRecipients} />
-
-      {showCcBcc ? (
-        <>
-          <RecipientField label="Cc" {...field('cc')} />
-          <RecipientField label="Ccn" {...field('bcc')} />
-        </>
-      ) : (
-        <div className="border-b border-border px-4 py-1.5">
-          <button
-            type="button"
-            onClick={() => setShowCcBcc(true)}
-            className="text-xs text-muted transition-colors hover:text-foreground"
-          >
-            + Cc / Ccn
-          </button>
-        </div>
-      )}
-
-      <div className="flex items-center gap-2 px-4 py-1">
-        <span className="w-14 shrink-0 text-xs text-muted">Oggetto</span>
-        <Input
-          value={subject}
-          onChange={(e) => onSubjectChange(e.target.value)}
-          placeholder="Oggetto..."
-          className="h-7 border-0 bg-transparent px-0 text-sm font-medium shadow-none focus-visible:ring-0 placeholder:text-muted dark:bg-transparent"
-        />
+        {form.chooseKind && (
+          <Select value={form.bodyKind} onValueChange={(v: BodyKind | null) => v && form.chooseKind?.(v)} items={KINDS}>
+            <SelectTrigger size="sm" aria-label="Formato del testo" className={cn(TRIGGER, 'ml-auto text-muted-foreground')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {KINDS.map((k) => <SelectItem key={k.value} value={k.value} className="text-[13px]">{k.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
       </div>
     </div>
   );

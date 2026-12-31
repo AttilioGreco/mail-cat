@@ -11,9 +11,8 @@ import {
   ComboboxList,
   useComboboxAnchor,
 } from '@/shared/ui/combobox';
+import { addressKey, isValidAddress, mergeAddresses, parseAddress, scanAddresses, splitAddresses } from '../lib/addresses';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface ContactHit {
   id: string;
@@ -33,59 +32,6 @@ interface Suggestion {
   crossAccount: boolean;
 }
 
-export function parseAddress(value: string): { name: string | null; email: string } {
-  const match = value.match(/^(.*?)\s*<([^>]+)>\s*$/);
-  if (!match) return { name: null, email: value.trim() };
-  const raw = match[1].trim();
-  const name = /^".*"$/.test(raw) ? raw.slice(1, -1).replace(/\\(.)/g, '$1') : raw;
-  return { name: name || null, email: match[2].trim() };
-}
-
-export const isValidAddress = (value: string) => EMAIL_RE.test(parseAddress(value).email);
-
-const addressKey = (value: string) => parseAddress(value).email.toLowerCase();
-
-/** Cuts "a@x.it, B <b@y.it>; c@z" at , ; and newlines, but not inside quotes
- *  or angle brackets ("Rossi, Mario" <m@x.it> stays one address). `open` is
- *  whether the text ends inside one, so a separator typed next belongs to it. */
-function scanAddresses(text: string): { parts: string[]; open: boolean } {
-  const parts: string[] = [];
-  let current = '';
-  let quoted = false;
-  let escaped = false;
-  let angled = false;
-  for (const ch of text) {
-    if (escaped) escaped = false;
-    else if (ch === '\\' && quoted) escaped = true;
-    else if (ch === '"') quoted = !quoted;
-    else if (ch === '<' && !quoted) angled = true;
-    else if (ch === '>' && !quoted) angled = false;
-    else if (!quoted && !angled && (ch === ',' || ch === ';' || ch === '\n')) {
-      parts.push(current.trim());
-      current = '';
-      continue;
-    }
-    current += ch;
-  }
-  parts.push(current.trim());
-  return { parts, open: quoted || angled };
-}
-
-export const splitAddresses = (text: string): string[] => scanAddresses(text).parts.filter(Boolean);
-
-/** Appends `added`, skipping addresses (case-insensitive) already present. */
-export function mergeAddresses(values: string[], added: string[]): string[] {
-  const seen = new Set(values.map(addressKey));
-  const next = [...values];
-  for (const value of added) {
-    const key = addressKey(value);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    next.push(value);
-  }
-  return next;
-}
-
 interface RecipientFieldProps {
   label: string;
   values: string[];
@@ -96,10 +42,16 @@ interface RecipientFieldProps {
   /** Scopes the contact search to the sending account. */
   accountId: string;
   autoFocus?: boolean;
+  /** Chips to look at twice. */
+  flagged: string[];
+  /** Fields sit in ruled rows in the column, bare in the panel under a mail. */
+  ruled: boolean;
+  /** Shown at the end of the row. */
+  children?: React.ReactNode;
 }
 
 export function RecipientField({
-  label, values, onChange, query, onQueryChange, accountId, autoFocus,
+  label, values, onChange, query, onQueryChange, accountId, autoFocus, flagged, ruled, children,
 }: RecipientFieldProps) {
   const [open, setOpen] = useState(false);
   // Tagged with the query they answer: Enter must not pick a suggestion that
@@ -138,8 +90,8 @@ export function RecipientField({
   };
 
   return (
-    <div className="flex items-start gap-2 border-b border-border px-4 py-1.5">
-      <span className="w-14 shrink-0 pt-1.5 text-xs text-muted">{label}</span>
+    <div className={cn('flex items-start', ruled ? 'min-h-[50px] border-b border-border py-[9px]' : 'gap-x-2 @max-[500px]:flex-wrap')}>
+      <span className={cn('shrink-0 text-[13px] leading-8 text-muted-foreground', ruled && 'w-[68px]')}>{label}</span>
       <Combobox
         multiple
         items={items.map((s) => s.value)}
@@ -164,14 +116,15 @@ export function RecipientField({
       >
         <ComboboxChips
           ref={anchor}
-          className="min-h-7 flex-1 gap-1 rounded-none border-0 bg-transparent px-0 py-0.5 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent"
+          className="max-h-[70px] min-h-8 min-w-0 flex-1 gap-1.5 overflow-y-auto rounded-none border-0 bg-transparent px-0 py-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent"
         >
           {values.map((value) => (
-            <AddressChip key={value} value={value} />
+            <AddressChip key={value} value={value} flagged={flagged.includes(value)} />
           ))}
           <ComboboxChipsInput
             autoFocus={autoFocus}
-            className="h-6 min-w-[120px] bg-transparent text-xs text-foreground placeholder:text-muted"
+            aria-label={label}
+            className="h-8 min-w-[80px] bg-transparent text-[13px] text-foreground"
             onKeyDown={(e) => {
               const text = query.trim();
               // Base UI clears every chip on Escape; here Escape belongs to the window.
@@ -231,21 +184,23 @@ export function RecipientField({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
+      {children && <div className={cn('flex h-8 shrink-0 items-center gap-2.5 pl-2', !ruled && '@max-[500px]:h-6 @max-[500px]:basis-full')}>{children}</div>}
     </div>
   );
 }
 
-function AddressChip({ value }: { value: string }) {
+function AddressChip({ value, flagged }: { value: string; flagged: boolean }) {
   const { name, email } = parseAddress(value);
-  const valid = EMAIL_RE.test(email);
+  const valid = isValidAddress(value);
   return (
     <Tooltip>
       <TooltipTrigger
+        data-slot="combobox-chip" // or the trigger's own would hide it from who looks for chips
         render={
           <ComboboxChip
             className={cn(
-              'h-5 rounded-full px-2 text-xs font-normal outline-none focus:bg-accent focus:text-accent-foreground',
-              valid ? 'bg-surface-active' : 'bg-destructive/10 text-destructive ring-1 ring-destructive',
+              'h-7 rounded-lg pr-1 pl-2.5 text-[13px] font-medium outline-none focus:bg-accent focus:text-accent-foreground',
+              valid ? cn('bg-surface-active', flagged && 'ring-1 ring-[hsl(var(--label-orange))]') : 'bg-destructive/10 text-destructive ring-1 ring-destructive',
             )}
           />
         }

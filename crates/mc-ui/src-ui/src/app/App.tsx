@@ -9,7 +9,7 @@ import { useShortcuts, useShortcutsStore, ShortcutsOverlay } from '@/features/ke
 import { useAppUpdate } from '@/features/app-update';
 import { useServerAutostartError } from '@/features/server-autostart';
 import { useLabelsPage } from '@/features/manage-labels';
-import { useComposeStore } from '@/features/compose-message';
+import { ComposeHost, useComposeStore } from '@/features/compose-message';
 import { useSyncNow } from '@/features/manage-accounts';
 import { useSyncDav } from '@/features/sync-dav';
 import { useSectionStore, useSessionStore } from '@/entities/session';
@@ -86,9 +86,12 @@ function Router() {
       ) : (
         <MainPage calendar={<CalendarPage />} contacts={<ContactsPage />} openCalendarDay={openCalendarDay} />
       )}
+      {/* Above every screen: what is being written outlives a trip to the settings. */}
+      <ComposeHost />
       {/* Above both screens: the list of what's bound must be reachable anywhere. */}
       <ShortcutsOverlay />
-      <Toaster position="bottom-right" />
+      {/* Clear of the commands at the bottom of the reading column. */}
+      <Toaster position="bottom-right" offset={{ bottom: 92, right: 24 }} />
     </>
   );
 }

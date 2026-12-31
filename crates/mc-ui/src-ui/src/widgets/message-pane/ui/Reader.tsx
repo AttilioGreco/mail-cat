@@ -3,8 +3,10 @@ import { useAccounts } from '@/entities/account';
 import { useThread, type ThreadMessage } from '@/entities/conversation';
 import { useMailboxes } from '@/entities/mailbox';
 import { useSessionStore } from '@/entities/session';
+import { ComposeSlot, isReply, useComposeStore } from '@/features/compose-message';
 import { useShortcuts } from '@/features/keyboard-shortcuts';
 import { LabelMenuItems, MessageLabels } from '@/features/manage-labels';
+import { cn } from '@/shared/lib/utils';
 import { ContextMenu } from '@/shared/ui/ContextMenu';
 import { useOpenMail } from '../model/useOpenMail';
 import { useReaderActions } from '../model/useReaderActions';
@@ -46,7 +48,24 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
   const [expandedIds, setExpandedIds] = useState(() => new Set([focus.id]));
   const [contextShown, setContextShown] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; message: ThreadMessage } | null>(null);
-  const shown = conversationMode || contextShown ? thread : [focus];
+
+  // The mail being answered stays above the answer. In the message view only
+  // when it is the open one, or in sight with it: the actions are about that.
+  const answeredId = useComposeStore((s) =>
+    s.request && !s.inPane && isReply(s.request.mode) ? s.request.messageId : null);
+  const answered = conversationMode || contextShown || answeredId === openId
+    ? thread.find((m) => m.id === answeredId)
+    : undefined;
+  const [earlierShown, setEarlierShown] = useState(false);
+  // Where the window is too low for both, the answer has the room until asked otherwise.
+  const [mailShown, setMailShown] = useState(false);
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    page.current?.scrollTo(0, 0);
+  }, [answered?.id]);
+  const shown = answered
+    ? (earlierShown || (!conversationMode && answered.id !== openId) ? thread : [answered])
+    : (conversationMode || contextShown ? thread : [focus]);
 
   const elements = useRef(new Map<string, HTMLElement>());
   const reveal = (id: string) => elements.current.get(id)?.scrollIntoView({ block: 'start' });
@@ -101,13 +120,42 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
   return (
     <>
       <div className="@container flex h-full min-h-0 flex-col bg-background">
-        <ReaderToolbar actions={actions} isDraft={isDraft} />
+        {!answered && <ReaderToolbar actions={actions} isDraft={isDraft} />}
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-5 pb-6 *:shrink-0 @[640px]:px-10 @[640px]:pt-[26px]">
-          <h1 className="text-2xl leading-9 font-semibold break-words text-foreground">
-            {focus.subject || '(senza oggetto)'}
-          </h1>
-          <div className="mt-2 flex min-h-5 items-center justify-between gap-3">
+        <div
+          ref={page}
+          className={cn(
+            'flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-5 pb-6 *:shrink-0 @[640px]:px-10 @[640px]:pt-[26px]',
+            answered && '[@media(max-height:700px)]:pt-4',
+          )}
+        >
+          <div className={cn('flex items-center justify-between gap-4', answered && 'border-b border-border pb-3')}>
+            <h1 className={cn('min-w-0 font-semibold text-foreground', answered ? 'truncate text-xl leading-7' : 'text-2xl leading-9 break-words')}>
+              {focus.subject || '(senza oggetto)'}
+            </h1>
+            {answered && (
+              <button
+                type="button"
+                onClick={() => setMailShown(!mailShown)}
+                className="hidden shrink-0 text-xs font-medium text-accent hover:underline [@media(max-height:700px)]:block"
+              >
+                {mailShown ? 'Riduci la mail' : 'Mostra la mail'}
+              </button>
+            )}
+            {answered && thread.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setEarlierShown(!earlierShown)}
+                className={cn(
+                  'shrink-0 text-xs font-medium text-accent hover:underline',
+                  !mailShown && '[@media(max-height:700px)]:hidden',
+                )}
+              >
+                {earlierShown ? 'Mostra solo questo' : `Altri ${thread.length - 1} messaggi`}
+              </button>
+            )}
+          </div>
+          <div className={cn('mt-2 flex min-h-5 items-center justify-between gap-3', answered && 'hidden')}>
             <MessageLabels
               accountId={accountId}
               messageId={focus.id}
@@ -130,7 +178,7 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
             )}
           </div>
 
-          <div className={expandedIds.has(shown[0].id) ? 'mt-1' : 'mt-3'}>
+          <div className={answered || expandedIds.has(shown[0].id) ? 'mt-1' : 'mt-3'}>
             {shown.map((message, i) => (
               <div
                 key={message.id}
@@ -144,7 +192,7 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
                 }}
                 className={i < shown.length - 1 ? 'border-b border-border' : undefined}
               >
-                {expandedIds.has(message.id) ? (
+                {message.id === answered?.id || expandedIds.has(message.id) ? (
                   <ExpandedMessage
                     message={message}
                     accountId={accountId}
@@ -160,12 +208,20 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
             ))}
           </div>
 
-          {!conversationMode && thread.length > 1 && (
+          {!answered && !conversationMode && thread.length > 1 && (
             <ContextBar count={thread.length} shown={contextShown} onToggle={() => setContextShown(!contextShown)} />
           )}
         </div>
 
-        {!isDraft && <QuickReply message={focus} ownEmail={ownEmail} onCompose={actions.compose} />}
+        {answered && (
+          <ComposeSlot
+            className={cn(
+              'mx-2 mb-2 h-[566px] max-h-[63%] shrink-0 overflow-hidden rounded-2xl border border-muted-foreground/60 bg-surface-hover @[640px]:mx-6 @[640px]:mb-6 [@media(max-height:700px)]:mb-2!',
+              !mailShown && '[@media(max-height:700px)]:max-h-[87%]',
+            )}
+          />
+        )}
+        {!answered && !isDraft && <QuickReply message={focus} ownEmail={ownEmail} onCompose={actions.compose} />}
       </div>
 
       {/* Outside the container, which would become the origin of its fixed position. */}
