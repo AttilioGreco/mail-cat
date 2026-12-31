@@ -1,0 +1,43 @@
+import { Archive, MailOpen } from 'lucide-react';
+import { LabelMenuItems } from '@/features/manage-labels';
+import { ContextMenu } from '@/shared/ui/ContextMenu';
+import type { ActionTarget } from '../model/useListActions';
+
+const MENU_ITEM =
+  'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-surface-hover';
+
+interface RowMenuProps {
+  x: number;
+  y: number;
+  /** What the menu acts on, at least one. */
+  targets: ActionTarget[];
+  onArchive: () => void;
+  onToggleRead: () => void;
+  onClose: () => void;
+}
+
+export function RowMenu({ x, y, targets, onArchive, onToggleRead, onClose }: RowMenuProps) {
+  const senders = new Set(targets.map((m) => m.fromEmail));
+  const thenClose = (action: () => void) => () => {
+    action();
+    onClose();
+  };
+  return (
+    <ContextMenu x={x} y={y} onClose={onClose}>
+      <LabelMenuItems
+        accountId={targets[0].accountId}
+        messages={targets}
+        senderEmail={senders.size === 1 ? targets[0].fromEmail : undefined}
+        onDone={onClose}
+      />
+      <button type="button" className={MENU_ITEM} onClick={thenClose(onArchive)}>
+        <Archive size={14} className="shrink-0" />
+        Archivia
+      </button>
+      <button type="button" className={MENU_ITEM} onClick={thenClose(onToggleRead)}>
+        <MailOpen size={14} className="shrink-0" />
+        {targets.every((m) => m.isRead) ? 'Segna come non letto' : 'Segna come letto'}
+      </button>
+    </ContextMenu>
+  );
+}

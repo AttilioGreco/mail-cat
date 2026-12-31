@@ -71,11 +71,12 @@ function FieldIcon({ field }: { field: string }) {
   }
 }
 
-export function SearchBar() {
+export function SearchBar({ hint }: { hint?: string }) {
   const { searchQuery, setSearchQuery } = useSearchStore();
   const focusSignal = useSearchStore((s) => s.focusSignal);
   const [input, setInput] = useState(searchQuery ?? '');
   const [showDropdown, setShowDropdown] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -239,17 +240,26 @@ export function SearchBar() {
   return (
     <div className="relative">
       <form onSubmit={handleSubmit} className="relative flex items-center">
-        <Search size={14} className="absolute left-2.5 text-muted" />
+        <Search size={16} className="absolute left-3 text-muted-foreground" />
         <input
           ref={inputRef}
           type="text"
           value={input}
           onChange={(e) => handleChange(e.target.value)}
-          onFocus={() => setShowDropdown(true)}
+          onFocus={() => {
+            setFocused(true);
+            setShowDropdown(true);
+          }}
+          onBlur={() => setFocused(false)}
           onKeyDown={handleKeyDown}
-          placeholder="Cerca… (from: label: in: is:)"
-          className="h-8 w-full rounded-md border border-border bg-background pl-8 pr-8 text-xs text-foreground placeholder:text-muted outline-none focus:border-accent focus:ring-1 focus:ring-accent/30"
+          placeholder="Cerca nella posta"
+          className="h-[38px] w-full rounded-[10px] border border-muted-foreground/60 bg-surface-hover pl-[38px] pr-16 text-[13px] text-foreground placeholder:text-muted-foreground outline-none focus:border-accent"
         />
+        {hint && input.length === 0 && !focused && (
+          <kbd className="font-sans absolute right-8 rounded-[5px] border border-border bg-surface-active px-1.5 text-[11px] font-medium leading-[17px] text-muted-foreground">
+            {hint}
+          </kbd>
+        )}
         <SearchHelp hasClear={input.length > 0} />
         {input.length > 0 && (
           <button
@@ -257,7 +267,7 @@ export function SearchBar() {
             onClick={handleClear}
             className="absolute right-2 text-muted hover:text-foreground"
           >
-            <X size={13} />
+            <X size={16} />
           </button>
         )}
       </form>
@@ -322,7 +332,7 @@ function SearchHelp({ hasClear }: { hasClear: boolean }) {
         aria-label="Operatori di ricerca"
         className={cn('absolute text-muted hover:text-foreground', hasClear ? 'right-7' : 'right-2')}
       >
-        <CircleHelp size={13} />
+        <CircleHelp size={16} />
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-96 w-96 overflow-y-auto p-3">
         <div className="mb-2 text-xs font-semibold">Operatori di ricerca</div>

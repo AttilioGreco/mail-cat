@@ -18,12 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Search follows the selected message or conversation view and restores the open mail when closed.
+- The mail list is grouped by day and can be filtered by unread status or star.
 - Messages, conversations and search results now share the same row height, labels, attachment, star, preview and context menu.
 - Adding an account no longer applies labels to or archives the mail it already had: that mail gets suggestions only. Automatic labels start with mail received after the account was added.
 - Label suggestions can use consistent sender and List-ID histories within each training group. Word scoring discounts quoted replies and signatures and limits predictions based only on label prevalence or broad headers.
 
 ### Fixed
 
+- With several messages or conversations selected, archive, spam, read, star and label act on all of them, not on the open one only.
+- Archiving a conversation from the list leaves its sent and already archived messages where they are.
 - Lists in HTML messages are indented, so numbers and bullets no longer touch or overrun the edge of the message, and the body has slightly wider margins.
 - Rebuilding the message index, as after a change of model, no longer applies labels to or archives recent mail that was already there. Neither does fetching the body of such mail, by opening it or in the background. Only newly arrived mail waits for its body or vector, for up to 24 hours. Restarting, changing the model or turning embeddings on or off ends the wait and leaves the message where it is.
 

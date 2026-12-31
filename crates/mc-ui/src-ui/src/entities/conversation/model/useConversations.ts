@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { toAttachment, type AttachmentDto } from '@/shared/lib/attachments';
 import type { ConversationSummary, ThreadMessage } from './types';
 
-function toConversation(raw: Record<string, unknown>): ConversationSummary {
+export function toConversation(raw: Record<string, unknown>): ConversationSummary {
   return {
     threadId: raw.thread_id as string,
     accountId: raw.account_id as string,

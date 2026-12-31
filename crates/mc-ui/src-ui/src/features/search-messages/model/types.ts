@@ -1,4 +1,5 @@
 import type { MessageEnvelope } from '@/entities/message';
+import type { ConversationSummary } from '@/entities/conversation';
 
 export interface SearchHit {
   messageId: string;
@@ -11,6 +12,7 @@ export interface SearchHit {
   fromEmail: string;
   date: number;
   message: MessageEnvelope | null;
+  conversation: ConversationSummary | null;
 }
 
 export interface Suggestion {

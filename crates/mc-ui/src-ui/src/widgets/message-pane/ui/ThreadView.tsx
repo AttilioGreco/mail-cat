@@ -127,17 +127,17 @@ export function ThreadView() {
   // action here applies to the whole conversation — the labels say so too.
   const thread = messages ?? [];
   const hasUnread = !!messages?.some((m) => !m.isRead);
-  // With several threads selected the list binds the delete keys, on all of them.
+  // With several threads selected the list binds these keys, on all of them.
   const multiSelected = selectedThreadIds.length > 1;
   useShortcuts({
     deleteMessage: multiSelected ? undefined : () => void deleteMessages(thread),
     deletePermanently: multiSelected ? undefined : () => void deleteMessages(thread, true),
     labelMessage: multiSelected || !selectedAccountId ? undefined : () =>
       openLabelPicker(selectedAccountId, thread.map((m) => ({ id: m.id, mailboxIds: m.mailboxIds, tags: m.tags }))),
-    archiveMessage: () => void archiveThread(),
-    markSpam: () => void moveThreadToSpam(),
-    toggleRead: () => void markConversation(hasUnread),
-    toggleFlag: toggleStarNewest,
+    archiveMessage: multiSelected ? undefined : () => void archiveThread(),
+    markSpam: multiSelected ? undefined : () => void moveThreadToSpam(),
+    toggleRead: multiSelected ? undefined : () => void markConversation(hasUnread),
+    toggleFlag: multiSelected ? undefined : toggleStarNewest,
     reply: () => openOnNewest('reply'),
     replyAll: () => openOnNewest('replyAll'),
     forward: () => openOnNewest('forward'),

@@ -13,3 +13,4 @@ export {
   useTrashThreads,
 } from './model/useMessageMutations';
 export type { BulkResult, MessageRef } from './model/useMessageMutations';
+export { archivable } from './lib/archivable';

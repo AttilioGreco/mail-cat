@@ -3,6 +3,7 @@ import { cn } from "@/shared/lib/utils"
 
 const Popover = PopoverPrimitive.Root
 const PopoverTrigger = PopoverPrimitive.Trigger
+const PopoverClose = PopoverPrimitive.Close
 
 function PopoverContent({
   className,
@@ -27,4 +28,4 @@ function PopoverContent({
   )
 }
 
-export { Popover, PopoverTrigger, PopoverContent }
+export { Popover, PopoverTrigger, PopoverClose, PopoverContent }

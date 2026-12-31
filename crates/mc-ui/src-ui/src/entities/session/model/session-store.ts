@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+export type ListFilter = 'all' | 'unread' | 'starred';
+
 /** Ctrl-click on `id`: add it to the multi-selection `ids` or take it out.
  *  The first Ctrl-click keeps the row already open in the selection, as every
  *  mail client does; taking the open row out opens whatever is still selected.
@@ -28,8 +30,7 @@ interface SessionState {
   selectedThreadIds: string[];
   /** When true, the middle panel shows conversations instead of individual messages */
   conversationMode: boolean;
-  /** When true, MessageList shows only unread messages */
-  showUnreadOnly: boolean;
+  listFilter: ListFilter;
 
   selectAccount: (id: string) => void;
   selectMailbox: (mailboxId: string) => void;
@@ -45,6 +46,7 @@ interface SessionState {
   selectThreadRange: (range: string[], focusId: string) => void;
   setConversationMode: (on: boolean) => void;
   toggleUnreadOnly: () => void;
+  setListFilter: (filter: ListFilter) => void;
 }
 
 export const useSessionStore = create<SessionState>()(
@@ -57,7 +59,7 @@ export const useSessionStore = create<SessionState>()(
       selectedThreadMessageId: null,
       selectedThreadIds: [],
       conversationMode: false,
-      showUnreadOnly: false,
+      listFilter: 'all',
 
       selectAccount: (id) =>
         set({ selectedAccountId: id, selectedMailboxId: null, selectedMessageId: null, selectedMessageIds: [], selectedThreadMessageId: null, selectedThreadIds: [] }),
@@ -89,7 +91,7 @@ export const useSessionStore = create<SessionState>()(
           selectedThreadMessageId: null,
           selectedThreadIds: [],
           conversationMode: false,
-          showUnreadOnly: false,
+          listFilter: 'all',
         }),
 
       selectThread: (messageId) =>
@@ -110,12 +112,21 @@ export const useSessionStore = create<SessionState>()(
       // list, which would leave the reading pane showing something no longer listed.
       toggleUnreadOnly: () =>
         set((s) => ({
-          showUnreadOnly: !s.showUnreadOnly,
+          listFilter: s.listFilter === 'unread' ? 'all' : 'unread',
           selectedMessageId: null,
           selectedMessageIds: [],
           selectedThreadMessageId: null,
           selectedThreadIds: [],
         })),
+
+      setListFilter: (listFilter) =>
+        set({
+          listFilter,
+          selectedMessageId: null,
+          selectedMessageIds: [],
+          selectedThreadMessageId: null,
+          selectedThreadIds: [],
+        }),
     }),
     {
       name: 'mail-cat.session',

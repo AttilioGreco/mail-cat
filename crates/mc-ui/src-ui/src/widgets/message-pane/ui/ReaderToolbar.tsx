@@ -2,9 +2,8 @@ import { useState } from 'react';
 import {
   Reply, ReplyAll, Forward, Trash2, Mail, MailOpen, MoreHorizontal, Archive, Ban, Star, Flame, Pencil,
 } from 'lucide-react';
-import { formatForDisplay } from '@tanstack/react-hotkeys';
 import { cn } from '@/shared/lib/utils';
-import { useKeymap, type ShortcutBinding } from '@/features/keyboard-shortcuts';
+import { keyHint, useKeymap } from '@/features/keyboard-shortcuts';
 import type { ComposeMode } from '@/features/compose-message';
 
 interface ReaderToolbarProps {
@@ -124,14 +123,6 @@ function ToolbarButton({
       <span>{label}</span>
     </button>
   );
-}
-
-/** First chord of a binding, for the key hint next to a menu entry. */
-function keyHint(binding: ShortcutBinding | undefined): string | null {
-  if (!binding) return null;
-  if (typeof binding === 'string') return formatForDisplay(binding);
-  if (Array.isArray(binding)) return formatForDisplay(binding[0]);
-  return binding.sequence.map((step) => formatForDisplay(step)).join(' ');
 }
 
 function MenuItem({
