@@ -27,6 +27,8 @@ A tag `vX.Y.Z` makes GitHub Actions (`.github/workflows/release.yml`) build inst
 
 A `screenshots` job also attaches pictures of the UI on invented mail to the release, for the website (`tools/screenshots/README.md`); if it fails, the release is published without them. When the release is out, `site.yml` rebuilds the website (`docs-site/`) with the new version and pictures.
 
+The compiled dependencies come from a cache that `release-cache.yml` fills on `main` when `Cargo.lock` changes, since GitHub does not let a tag read a cache saved by another tag. Right after a dependency update, let that workflow finish before tagging, or the release compiles everything again.
+
 The release body links to `docs/install.md` (first launch without code signing).
 
 ## How the pieces fit

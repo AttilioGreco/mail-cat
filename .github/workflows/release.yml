@@ -58,9 +58,16 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: taiki-e/install-action@v2
         with:
-          tool: protoc
+          # Prebuilt: compiling the Tauri CLI took 4 to 7 minutes per system. At least
+          # 2.12, which brought `bundleVCRuntime` (tauri.windows.conf.json).
+          tool: protoc,tauri-cli@2.13.1
       - uses: dtolnay/rust-toolchain@stable
+      # Filled on main by release-cache.yml: a cache saved by a tag is visible to that
+      # tag only, so saving one here would never help the next release.
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
+          save-if: false
 
       - name: System libraries (Linux)
         if: runner.os == 'Linux'
@@ -90,16 +97,6 @@ jobs:
       - name: Frontend dependencies
         working-directory: crates/mc-ui/src-ui
         run: bun install --frozen-lockfile
-
-      - name: Tauri CLI
-        uses: actions/cache@v6
-        id: tauri-cli
-        with:
-          path: ~/.cargo/bin/cargo-tauri${{ runner.os == 'Windows' && '.exe' || '' }}
-          key: tauri-cli-2.12-${{ runner.os }}
-      # 2.12 brought `bundleVCRuntime`; an older one rejects tauri.windows.conf.json.
-      - if: steps.tauri-cli.outputs.cache-hit != 'true'
-        run: cargo install tauri-cli --version "^2.12" --locked
 
       - uses: tauri-apps/tauri-action@v1
         env:
