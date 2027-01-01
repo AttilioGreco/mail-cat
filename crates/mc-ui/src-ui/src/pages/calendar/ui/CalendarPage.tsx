@@ -10,9 +10,11 @@ import { CalendarSidebar } from './CalendarSidebar';
 import { MonthGrid } from './MonthGrid';
 import { TimeGrid } from './TimeGrid';
 import { Toolbar } from './Toolbar';
+import { useTranslation } from 'react-i18next';
 
 /** The Calendario section: it fills the space beside the account rail. */
 export function CalendarPage() {
+  const { t } = useTranslation('calendar');
   const { view, date, setDate, setView } = useCalendarView();
   const { data: accounts = [] } = useAccounts();
   const days = useMemo(() => viewDays(view, date), [view, date]);
@@ -55,7 +57,7 @@ export function CalendarPage() {
         <Toolbar days={days} />
         {failed.length > 0 && (
           <p className="border-b border-border px-3 py-1 text-xs text-destructive">
-            Alcuni eventi non sono stati caricati: gli altri calendari restano visibili.
+            {t('partialFailure')}
           </p>
         )}
         {view === 'month' ? (

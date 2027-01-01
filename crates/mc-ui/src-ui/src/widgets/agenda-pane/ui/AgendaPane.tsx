@@ -64,7 +64,7 @@ export function AgendaPane({ onOpenDay }: { onOpenDay: (day: Date) => void }) {
 }
 
 function EventRow({ event, day, calendar }: { event: AccountEvent; day: Date; calendar: string }) {
-  const { t } = useTranslation('agenda-pane');
+  const { t } = useTranslation(['agenda-pane', 'common']);
   const open = useEventEditor((s) => s.open);
   const hhmm = (d: Date) => format(d, 'HH:mm');
   const time = event.allDay
@@ -78,7 +78,7 @@ function EventRow({ event, day, calendar }: { event: AccountEvent; day: Date; ca
       <button type="button" onClick={() => open({ mode: 'edit', event })} className="flex min-w-0 flex-1 gap-2 text-left">
         <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: event.color }} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm text-foreground">{event.summary || t('untitled')}</span>
+          <span className="block truncate text-sm text-foreground">{event.summary || t('common:untitled')}</span>
           <span className="block truncate text-xs text-muted-foreground">
             {time}
             {calendar && ` · ${calendar}`}

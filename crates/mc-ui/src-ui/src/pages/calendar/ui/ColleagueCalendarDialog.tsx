@@ -6,6 +6,7 @@ import {
 } from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
 import { useSubscribeCalendar } from '@/entities/calendar';
+import { useTranslation } from 'react-i18next';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,13 +15,9 @@ interface ContactHit {
   all_emails: string[];
 }
 
-const MESSAGES: Record<string, string> = {
-  not_found: 'Nessun calendario trovato per questo indirizzo',
-  forbidden: 'Il collega non ha condiviso il calendario con te',
-};
-
 /** One address, with the contacts the account knows offered as suggestions. */
 export function ColleagueCalendarDialog({ accountId, onClose }: { accountId: string | null; onClose: () => void }) {
+  const { t } = useTranslation(['calendar', 'common']);
   const [email, setEmail] = useState('');
   const [hits, setHits] = useState<ContactHit[]>([]);
   const subscribe = useSubscribeCalendar();
@@ -52,14 +49,16 @@ export function ColleagueCalendarDialog({ accountId, onClose }: { accountId: str
     subscribe.mutate({ accountId, email: address }, { onSuccess: close });
   };
 
-  const failure = subscribe.error == null ? null : (MESSAGES[String(subscribe.error)] ?? String(subscribe.error));
+  const code = subscribe.error == null ? null : String(subscribe.error);
+  const failure =
+    code === 'not_found' ? t('colleague.notFound') : code === 'forbidden' ? t('colleague.forbidden') : code;
 
   return (
     <Dialog open={accountId !== null} onOpenChange={(open) => !open && close()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Aggiungi calendario di un collega</DialogTitle>
-          <DialogDescription>Indirizzo email del collega che ha condiviso il suo calendario con te.</DialogDescription>
+          <DialogTitle>{t('addColleague')}</DialogTitle>
+          <DialogDescription>{t('colleague.description')}</DialogDescription>
         </DialogHeader>
         <form
           id={listId}
@@ -72,7 +71,7 @@ export function ColleagueCalendarDialog({ accountId, onClose }: { accountId: str
             type="email"
             autoFocus
             list={`${listId}-contacts`}
-            placeholder="collega@azienda.it"
+            placeholder={t('colleague.placeholder')}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -89,9 +88,9 @@ export function ColleagueCalendarDialog({ accountId, onClose }: { accountId: str
           {failure && <p className="mt-2 text-xs text-destructive">{failure}</p>}
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={close}>Annulla</Button>
+          <Button variant="outline" onClick={close}>{t('common:cancel')}</Button>
           <Button form={listId} type="submit" disabled={!EMAIL_RE.test(address) || subscribe.isPending}>
-            {subscribe.isPending ? 'Aggiungo…' : 'Aggiungi'}
+            {subscribe.isPending ? t('colleague.adding') : t('common:add')}
           </Button>
         </DialogFooter>
       </DialogContent>

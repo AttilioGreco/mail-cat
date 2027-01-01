@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { MailFrame } from '@/shared/ui/mail-frame';
 import { sanitize } from '../lib/sanitize';
 import { ComposeButton } from './ComposeButton';
+import { useTranslation } from 'react-i18next';
 
 interface QuotedTextProps {
   signatureHtml: string | null;
@@ -15,16 +16,18 @@ interface QuotedTextProps {
 
 /** What goes out under the text written here: signature, then the original; both read-only. */
 export function QuotedText({ signatureHtml, quotedHtml, onDrop, status }: QuotedTextProps) {
+  const { t } = useTranslation('compose-message');
   const [shown, setShown] = useState(false);
   const folded = onDrop ? null : quotedHtml;
-  const parts = [signatureHtml && 'firma', folded && 'testo citato'].filter(Boolean).join(' e ');
+  // What the one button unfolds.
+  const parts = signatureHtml && folded ? 'Both' : signatureHtml ? 'Signature' : folded ? 'Quote' : null;
   return (
     <div className="shrink-0">
       {(parts || status) && (
         <div className="flex min-h-5 items-center justify-between gap-3 text-xs">
           {parts && (
             <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)} className="font-medium text-accent hover:underline">
-              {shown ? 'Nascondi' : 'Mostra'} {parts}
+              {t(`quoted.${shown ? 'hide' : 'show'}${parts}`)}
             </button>
           )}
           <span className="ml-auto text-muted-foreground">{status}</span>
@@ -40,8 +43,8 @@ export function QuotedText({ signatureHtml, quotedHtml, onDrop, status }: Quoted
       {onDrop && quotedHtml && (
         <section className="mt-6 rounded-xl border border-border bg-surface px-[18px] pb-[18px]">
           <div className="flex h-[52px] items-center justify-between border-b border-border">
-            <h3 className="text-[13px] font-semibold text-foreground">Messaggio inoltrato</h3>
-            <ComposeButton icon={X} label="Togli il testo" className="-mr-2.5" onClick={onDrop} />
+            <h3 className="text-[13px] font-semibold text-foreground">{t('quoted.forwarded')}</h3>
+            <ComposeButton icon={X} label={t('quoted.drop')} className="-mr-2.5" onClick={onDrop} />
           </div>
           <Original html={quotedHtml} />
         </section>
@@ -55,5 +58,6 @@ const ORIGINAL_CSS =
 
 /** On the white it was written for. */
 function Original({ html }: { html: string }) {
-  return <MailFrame title="Testo del messaggio originale" html={sanitize(html)} css={ORIGINAL_CSS} className="mt-3 h-52 w-full rounded-lg border-0 bg-white" />;
+  const { t } = useTranslation('compose-message');
+  return <MailFrame title={t('quoted.originalFrame')} html={sanitize(html)} css={ORIGINAL_CSS} className="mt-3 h-52 w-full rounded-lg border-0 bg-white" />;
 }

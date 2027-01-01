@@ -1,4 +1,50 @@
 {
   "joinCall": "Join the call",
-  "join": "Join"
+  "join": "Join",
+  "syncing": "Syncing",
+  "notSent": "Not sent: {{reason}}",
+  "more_one": "+{{count, number}} more",
+  "more_other": "+{{count, number}} more",
+  "allDay": "all day",
+  "view": {
+    "day": "Day",
+    "workweek": "Work week",
+    "week": "Week",
+    "month": "Month"
+  },
+  "today": "Today",
+  "previous": "Previous",
+  "next": "Next",
+  "partialFailure": "Some events were not loaded: the other calendars are still shown.",
+  "none": "No calendars: the connected accounts have none, or don't support calendars.",
+  "addColleague": "Add a colleague's calendar",
+  "loadFailed": "Calendars not loaded.",
+  "readOnly": "Read-only",
+  "unsubscribe": "Unsubscribe",
+  "unsubscribeFailed": "Could not unsubscribe: {{error}}",
+  "missingPermission": "Calendar permission missing.",
+  "colleague": {
+    "description": "Email address of the colleague who shared their calendar with you.",
+    "placeholder": "colleague@example.com",
+    "adding": "Adding…",
+    "notFound": "No calendar found for this address",
+    "forbidden": "Your colleague hasn't shared the calendar with you"
+  },
+  "menu": {
+    "newEvent": "New event",
+    "newAllDay": "New all-day event",
+    "goToToday": "Go to today",
+    "open": "Open",
+    "duplicate": "Duplicate",
+    "moveTo": "Move to calendar"
+  },
+  "delete": {
+    "title": "Delete the event?",
+    "series": "The whole series will be deleted.",
+    "irreversible": "This cannot be undone."
+  },
+  "duplicateFailed": "Could not duplicate the event: {{error}}",
+  "moveFailed": "Could not move the event: {{error}}",
+  "sourceNotRemoved": "Event copied but not removed from the original calendar: {{error}}",
+  "deleteFailed": "Could not delete the event: {{error}}"
 }

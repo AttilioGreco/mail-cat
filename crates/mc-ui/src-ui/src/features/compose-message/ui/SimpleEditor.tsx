@@ -14,8 +14,8 @@ import { extractImageFiles, toInlineImages } from '../lib/inlineImages';
 import { sanitize } from '../lib/sanitize';
 import { ComposeButton } from './ComposeButton';
 import { CommandPalette, FormatBar, ToolBtn, ToolbarDivider, type EditorProps } from './editorParts';
-
-const PALETTE_ITEMS = ['Invia', 'Salva bozza', 'Allega file', 'Inserisci tabella'] as const;
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/shared/i18n';
 
 // Tiptap's schema already drops anything it has no node for (scripts, forms,
 // iframes, unknown attributes); DOMPurify on the way in is the second belt.
@@ -28,10 +28,12 @@ const EXTENSIONS = [
   TableCell,
   TextStyle,
   Color,
-  Placeholder.configure({ placeholder: 'Scrivi il tuo messaggio...' }),
+  // Asked for at every redraw, so it follows the language of an open editor.
+  Placeholder.configure({ placeholder: () => i18n.t('compose-message:editor.placeholder') }),
 ];
 
 function LinkBar({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+  const { t } = useTranslation('compose-message');
   const [url, setUrl] = useState(() => (editor.getAttributes('link').href as string | undefined) ?? '');
   const apply = () => {
     const href = url.trim();
@@ -50,10 +52,10 @@ function LinkBar({ editor, onClose }: { editor: Editor; onClose: () => void }) {
           // Stopped here so Escape closes the bar alone.
           else if (e.key === 'Escape') { e.stopPropagation(); onClose(); editor.commands.focus(); }
         }}
-        placeholder="https://… (vuoto per rimuovere il link)"
+        placeholder={t('editor.linkPlaceholder')}
         className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted"
       />
-      <button type="button" onClick={apply} className="text-xs text-accent hover:underline">Applica</button>
+      <button type="button" onClick={apply} className="text-xs text-accent hover:underline">{t('editor.applyLink')}</button>
     </div>
   );
 }
@@ -62,6 +64,7 @@ export function SimpleEditor({
   ref, initialBody, onBodyChange, onImageAdd, onSend, onSaveDraft, onAttach, onError,
   formatShown, paletteOpen, onPaletteChange, autoFocus,
 }: EditorProps) {
+  const { t } = useTranslation('compose-message');
   const [linkOpen, setLinkOpen] = useState(false);
 
   const insertImages = (view: EditorView, files: File[]) => {
@@ -128,12 +131,19 @@ export function SimpleEditor({
     insertTable: () => insertTable(),
   }));
 
-  const handlePaletteSelect = (item: string) => {
+  const commands = [
+    { id: 'send', label: t('palette.send') },
+    { id: 'saveDraft', label: t('palette.saveDraft') },
+    { id: 'attach', label: t('palette.attach') },
+    { id: 'table', label: t('palette.table') },
+  ] as const;
+
+  const handlePaletteSelect = (id: (typeof commands)[number]['id']) => {
     onPaletteChange(false);
-    if (item === 'Invia') onSend();
-    else if (item === 'Salva bozza') onSaveDraft();
-    else if (item === 'Allega file') onAttach();
-    else if (item === 'Inserisci tabella') insertTable();
+    if (id === 'send') onSend();
+    else if (id === 'saveDraft') onSaveDraft();
+    else if (id === 'attach') onAttach();
+    else if (id === 'table') insertTable();
     requestAnimationFrame(() => editor?.commands.focus());
   };
 
@@ -144,21 +154,21 @@ export function SimpleEditor({
     <div className="relative flex flex-1 shrink-0 flex-col">
       {formatShown && (
         <FormatBar>
-          <ToolBtn icon={<Bold size={14} />} label="Grassetto (Ctrl+B)" active={active.bold}
+          <ToolBtn icon={<Bold size={14} />} label={t('format.boldShortcut')} active={active.bold}
             onClick={() => chain().toggleBold().run()} />
-          <ToolBtn icon={<Italic size={14} />} label="Corsivo (Ctrl+I)" active={active.italic}
+          <ToolBtn icon={<Italic size={14} />} label={t('format.italicShortcut')} active={active.italic}
             onClick={() => chain().toggleItalic().run()} />
-          <ToolBtn icon={<Underline size={14} />} label="Sottolineato (Ctrl+U)" active={active.underline}
+          <ToolBtn icon={<Underline size={14} />} label={t('format.underlineShortcut')} active={active.underline}
             onClick={() => chain().toggleUnderline().run()} />
           <ToolbarDivider />
-          <ToolBtn icon={<List size={14} />} label="Elenco puntato" active={active.bulletList}
+          <ToolBtn icon={<List size={14} />} label={t('format.bulletList')} active={active.bulletList}
             onClick={() => chain().toggleBulletList().run()} />
-          <ToolBtn icon={<ListOrdered size={14} />} label="Elenco numerato" active={active.orderedList}
+          <ToolBtn icon={<ListOrdered size={14} />} label={t('format.numberedList')} active={active.orderedList}
             onClick={() => chain().toggleOrderedList().run()} />
-          <ToolBtn icon={<Quote size={14} />} label="Citazione" active={active.blockquote}
+          <ToolBtn icon={<Quote size={14} />} label={t('format.quote')} active={active.blockquote}
             onClick={() => chain().toggleBlockquote().run()} />
           <ToolbarDivider />
-          <ToolBtn icon={<Link size={14} />} label="Link (Ctrl+K)" active={active.link || linkOpen}
+          <ToolBtn icon={<Link size={14} />} label={t('format.linkShortcut')} active={active.link || linkOpen}
             onClick={() => setLinkOpen((o) => !o)} />
         </FormatBar>
       )}
@@ -167,7 +177,7 @@ export function SimpleEditor({
 
       {paletteOpen && (
         <CommandPalette
-          items={PALETTE_ITEMS}
+          items={commands}
           onClose={() => { onPaletteChange(false); editor.commands.focus(); }}
           onSelect={handlePaletteSelect}
         />
@@ -179,10 +189,10 @@ export function SimpleEditor({
         className="z-20 flex items-center gap-0.5 rounded-xl border border-muted-foreground/40 bg-surface p-1.5 shadow-lg"
         onMouseDown={(e) => e.preventDefault()} // keeps the selection it is about
       >
-        <ComposeButton icon={Bold} label="Grassetto" pressed={active.bold} onClick={() => chain().toggleBold().run()} />
-        <ComposeButton icon={Italic} label="Corsivo" pressed={active.italic} onClick={() => chain().toggleItalic().run()} />
-        <ComposeButton icon={Link} label="Link" pressed={active.link} onClick={() => setLinkOpen(true)} />
-        <ComposeButton icon={List} label="Elenco" pressed={active.bulletList} onClick={() => chain().toggleBulletList().run()} />
+        <ComposeButton icon={Bold} label={t('format.bold')} pressed={active.bold} onClick={() => chain().toggleBold().run()} />
+        <ComposeButton icon={Italic} label={t('format.italic')} pressed={active.italic} onClick={() => chain().toggleItalic().run()} />
+        <ComposeButton icon={Link} label={t('format.link')} pressed={active.link} onClick={() => setLinkOpen(true)} />
+        <ComposeButton icon={List} label={t('format.list')} pressed={active.bulletList} onClick={() => chain().toggleBulletList().run()} />
       </BubbleMenu>
 
       <EditorContent editor={editor} className="flex-1" />

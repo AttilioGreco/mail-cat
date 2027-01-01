@@ -13,6 +13,7 @@ import {
 } from '@/shared/ui/combobox';
 import { addressKey, isValidAddress, mergeAddresses, parseAddress, scanAddresses, splitAddresses } from '../lib/addresses';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
+import { useTranslation } from 'react-i18next';
 
 interface ContactHit {
   id: string;
@@ -53,6 +54,7 @@ interface RecipientFieldProps {
 export function RecipientField({
   label, values, onChange, query, onQueryChange, accountId, autoFocus, flagged, ruled, children,
 }: RecipientFieldProps) {
+  const { t } = useTranslation('compose-message');
   const [open, setOpen] = useState(false);
   // Tagged with the query they answer: Enter must not pick a suggestion that
   // belongs to what was typed 150ms ago.
@@ -174,7 +176,7 @@ export function RecipientField({
                 <ComboboxItem key={value} value={value} className={cn('flex-col items-start gap-0 pr-2 text-xs', s.crossAccount && 'opacity-60')}>
                   <span className="flex w-full items-center gap-1.5">
                     <span className="truncate font-medium">{s.name || s.email}</span>
-                    {s.crossAccount && <span className="shrink-0 text-[10px]">altra casella</span>}
+                    {s.crossAccount && <span className="shrink-0 text-[10px]">{t('recipients.otherMailbox')}</span>}
                     {s.organization && <span className="ml-auto shrink-0 truncate text-[10px] opacity-70">{s.organization}</span>}
                   </span>
                   {s.name && <span className="truncate opacity-70">{s.email}</span>}
@@ -190,6 +192,7 @@ export function RecipientField({
 }
 
 function AddressChip({ value, flagged }: { value: string; flagged: boolean }) {
+  const { t } = useTranslation('compose-message');
   const { name, email } = parseAddress(value);
   const valid = isValidAddress(value);
   return (
@@ -207,7 +210,7 @@ function AddressChip({ value, flagged }: { value: string; flagged: boolean }) {
       >
         {name ?? email}
       </TooltipTrigger>
-      <TooltipContent>{valid ? (name ? `${name} <${email}>` : email) : `Indirizzo non valido: ${email}`}</TooltipContent>
+      <TooltipContent>{valid ? (name ? `${name} <${email}>` : email) : t('recipients.invalid', { email })}</TooltipContent>
     </Tooltip>
   );
 }

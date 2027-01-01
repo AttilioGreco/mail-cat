@@ -23,6 +23,7 @@ import {
   addReminder, ALL_DAY_REMINDERS, formatReminder, remindersChanged, TIMED_REMINDERS, timesChanged, wireTimes, withAllDay,
   withStart, type EventForm,
 } from '../lib/form';
+import { useTranslation } from 'react-i18next';
 
 const TEXTAREA =
   'min-h-16 w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30';
@@ -37,6 +38,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function ReminderRow({ form, onChange }: { form: EventForm; onChange: (reminders: number[]) => void }) {
+  const { t } = useTranslation(['edit-event', 'common']);
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState('');
   const offered = (form.allDay ? ALL_DAY_REMINDERS : TIMED_REMINDERS).filter((r) => !form.reminders.includes(r));
@@ -47,14 +49,14 @@ function ReminderRow({ form, onChange }: { form: EventForm; onChange: (reminders
   const minutes = Number(custom);
   return (
     <div className="grid gap-1 text-xs text-muted-foreground">
-      Promemoria
+      {t('reminders')}
       <div className="flex flex-wrap items-center gap-1.5">
         {form.reminders.map((r) => (
           <span key={r} className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pr-1 pl-2.5 text-sm text-foreground">
             {formatReminder(r, form.allDay)}
             <button
               type="button"
-              aria-label="Rimuovi promemoria"
+              aria-label={t('removeReminder')}
               className="rounded-full p-0.5 hover:bg-foreground/10"
               onClick={() => onChange(form.reminders.filter((x) => x !== r))}
             >
@@ -64,7 +66,7 @@ function ReminderRow({ form, onChange }: { form: EventForm; onChange: (reminders
         ))}
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger render={<Button type="button" variant="ghost" size="sm" />}>
-            <PlusIcon /> Aggiungi
+            <PlusIcon /> {t('common:add')}
           </PopoverTrigger>
           <PopoverContent className="max-h-72 overflow-y-auto">
             {offered.map((r) => (
@@ -76,7 +78,7 @@ function ReminderRow({ form, onChange }: { form: EventForm; onChange: (reminders
               <Input
                 type="number"
                 min={1}
-                placeholder="Personalizzato…"
+                placeholder={t('custom')}
                 value={custom}
                 onChange={(e) => setCustom(e.target.value)}
                 onKeyDown={(e) => {
@@ -85,9 +87,9 @@ function ReminderRow({ form, onChange }: { form: EventForm; onChange: (reminders
                   if (minutes >= 1) add(-Math.round(minutes) * 60);
                 }}
               />
-              <span className="shrink-0">min prima</span>
+              <span className="shrink-0">{t('minutesBeforeUnit')}</span>
               <Button type="button" size="sm" disabled={!(minutes >= 1)} onClick={() => add(-Math.round(minutes) * 60)}>
-                OK
+                {t('ok')}
               </Button>
             </div>
           </PopoverContent>
@@ -105,6 +107,7 @@ interface Props {
 }
 
 export function EventEditor({ initial, event, onClose }: Props) {
+  const { t } = useTranslation(['edit-event', 'common']);
   const selected = useSessionStore((s) => s.selectedAccountId);
   const groups = useCalendarGroups(selectedFirst(useAccounts().data ?? [], selected));
   const lastCalendar = useCalendarVisibility((s) => s.lastCalendar);
@@ -160,7 +163,7 @@ export function EventEditor({ initial, event, onClose }: Props) {
           accountId: target.accountId,
           event: {
             calendar: target.collection,
-            summary: form.summary.trim() || 'Senza titolo',
+            summary: form.summary.trim() || t('common:untitled'),
             location: form.location.trim() || undefined,
             description: form.description || undefined,
             reminders: form.reminders,
@@ -171,7 +174,7 @@ export function EventEditor({ initial, event, onClose }: Props) {
       }
       onClose();
     } catch (e) {
-      toast.error(`Impossibile salvare l'evento: ${String(e)}`);
+      toast.error(t('saveFailed', { error: String(e) }));
     }
   };
 
@@ -181,7 +184,7 @@ export function EventEditor({ initial, event, onClose }: Props) {
       await remove.mutateAsync({ accountId: event.accountId, href: event.href });
       onClose();
     } catch (e) {
-      toast.error(`Impossibile eliminare l'evento: ${String(e)}`);
+      toast.error(t('deleteFailed', { error: String(e) }));
     }
   };
 
@@ -197,21 +200,21 @@ export function EventEditor({ initial, event, onClose }: Props) {
     >
       <Input
         autoFocus
-        placeholder="Titolo"
+        placeholder={t('summary')}
         value={form.summary}
         disabled={readOnly}
         onChange={(e) => set('summary', e.target.value)}
       />
       {event?.recurring && (
-        <p className="text-xs text-muted-foreground">Evento ricorrente: modifica l'intera serie.</p>
+        <p className="text-xs text-muted-foreground">{t('series')}</p>
       )}
-      {readOnly && <p className="text-xs text-muted-foreground">Calendario in sola lettura.</p>}
+      {readOnly && <p className="text-xs text-muted-foreground">{t('readOnly')}</p>}
 
-      <Field label="Calendario">
+      <Field label={t('calendar')}>
         <SimpleSelect
           value={calendar}
           onChange={(v) => set('calendar', v)}
-          items={choices.length > 0 ? choices : [{ value: '', label: 'Nessun calendario scrivibile' }]}
+          items={choices.length > 0 ? choices : [{ value: '', label: t('noWritable') }]}
           disabled={event !== undefined}
           className="min-w-0"
         />
@@ -225,35 +228,35 @@ export function EventEditor({ initial, event, onClose }: Props) {
           disabled={readOnly}
           onChange={(e) => setForm((f) => withAllDay(f, e.target.checked, event === undefined))}
         />
-        Tutto il giorno
+        {t('allDay')}
       </label>
 
       <div className="grid grid-cols-[1fr_auto] gap-2">
-        <Field label="Inizio">
+        <Field label={t('start')}>
           <DatePicker value={form.startDate} disabled={readOnly} onChange={(v) => setForm((f) => withStart(f, { startDate: v }))} />
         </Field>
         {!form.allDay && (
-          <Field label="Ora">
+          <Field label={t('time')}>
             <TimePicker value={form.startTime} disabled={readOnly} onChange={(v) => setForm((f) => withStart(f, { startTime: v }))} />
           </Field>
         )}
-        <Field label="Fine">
+        <Field label={t('end')}>
           <DatePicker value={form.endDate} disabled={readOnly} onChange={(v) => set('endDate', v)} />
         </Field>
         {!form.allDay && (
-          <Field label="Ora">
+          <Field label={t('time')}>
             <TimePicker value={form.endTime} disabled={readOnly} durationOf={durationFromStart} onChange={(v) => set('endTime', v)} />
           </Field>
         )}
       </div>
       {!readOnly && times === null && (
-        <p className="text-xs text-destructive">La fine deve essere successiva all'inizio.</p>
+        <p className="text-xs text-destructive">{t('endBeforeStart')}</p>
       )}
 
-      <Field label="Luogo">
+      <Field label={t('location')}>
         <Input value={form.location} disabled={readOnly} onChange={(e) => set('location', e.target.value)} />
       </Field>
-      <Field label="Descrizione">
+      <Field label={t('description')}>
         <textarea className={TEXTAREA} value={form.description} disabled={readOnly} onChange={(e) => set('description', e.target.value)} />
       </Field>
 
@@ -263,15 +266,15 @@ export function EventEditor({ initial, event, onClose }: Props) {
         {event?.conferenceUrl && <JoinButton url={event.conferenceUrl} />}
         {event && !readOnly && (
           <Button type="button" variant="destructive" className="sm:mr-auto" disabled={busy} onClick={() => setConfirmDelete(true)}>
-            Elimina
+            {t('common:delete')}
           </Button>
         )}
         <Button type="button" variant="outline" onClick={onClose}>
-          {readOnly ? 'Chiudi' : 'Annulla'}
+          {readOnly ? t('common:close') : t('common:cancel')}
         </Button>
         {!readOnly && (
           <Button type="submit" disabled={!canSave}>
-            Salva
+            {t('common:save')}
           </Button>
         )}
       </DialogFooter>
@@ -279,15 +282,15 @@ export function EventEditor({ initial, event, onClose }: Props) {
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Eliminare l'evento?</AlertDialogTitle>
+            <AlertDialogTitle>{t('delete.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {event?.recurring ? 'Verrà eliminata l\'intera serie.' : 'L\'operazione non si può annullare.'}
+              {event?.recurring ? t('delete.series') : t('delete.irreversible')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annulla</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={() => void doDelete()}>
-              Elimina
+              {t('common:delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

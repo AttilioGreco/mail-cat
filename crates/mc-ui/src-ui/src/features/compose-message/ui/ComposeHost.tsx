@@ -5,6 +5,7 @@ import { useSessionStore } from '@/entities/session';
 import { useComposeStore, type ComposeRequest } from '../model/compose-store';
 import { usePrepareCompose } from '../model/compose-api';
 import { Composer } from './Composer';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Keeps the message being written alive wherever the user goes: it is rendered
@@ -65,6 +66,7 @@ function keepKeys(e: React.KeyboardEvent) {
 }
 
 function ComposeSession({ request }: { request: ComposeRequest }) {
+  const { t } = useTranslation(['compose-message', 'common']);
   const { data, error } = usePrepareCompose(request);
   const { next, closeCompose } = useComposeStore();
 
@@ -84,11 +86,11 @@ function ComposeSession({ request }: { request: ComposeRequest }) {
     <div ref={waiting} tabIndex={-1} className="outline-none flex flex-1 flex-col items-center justify-center gap-3 px-6 text-sm text-muted-foreground">
       {error ? (
         <>
-          <span className="text-destructive">Impossibile preparare il messaggio: {String(error)}</span>
-          <button type="button" onClick={closeCompose} className="text-accent hover:underline">Chiudi</button>
+          <span className="text-destructive">{t('prepareFailed', { error: String(error) })}</span>
+          <button type="button" onClick={closeCompose} className="text-accent hover:underline">{t('common:close')}</button>
         </>
       ) : (
-        <span className="flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Preparazione…</span>
+        <span className="flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> {t('preparing')}</span>
       )}
     </div>
   );

@@ -3,22 +3,16 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
 import type { ComposeForm, Confirm } from '../model/useComposeForm';
+import { useTranslation } from 'react-i18next';
 
-const TEXTS: Record<Confirm, { title: string; description: string; action: string }> = {
-  delete: {
-    title: 'Eliminare la bozza?',
-    description: 'Quello che hai scritto andrà perso, anche dalla cartella Bozze.',
-    action: 'Elimina',
-  },
-  subject: { title: 'Inviare senza oggetto?', description: 'Il messaggio non ha un oggetto.', action: 'Invia comunque' },
-  attachment: {
-    title: 'Inviare senza allegato?',
-    description: 'Parli di un allegato, ma non ce n’è nessuno.',
-    action: 'Invia comunque',
-  },
-};
+const TEXTS = {
+  delete: { title: 'confirm.deleteTitle', description: 'confirm.deleteText', action: 'common:delete' },
+  subject: { title: 'confirm.subjectTitle', description: 'confirm.subjectText', action: 'confirm.sendAnyway' },
+  attachment: { title: 'confirm.attachmentTitle', description: 'warning.noAttachment', action: 'confirm.sendAnyway' },
+} as const satisfies Record<Confirm, { title: string; description: string; action: string }>;
 
 export function ComposeConfirm({ form }: { form: ComposeForm }) {
+  const { t } = useTranslation(['compose-message', 'common']);
   const { confirm, setConfirm } = form;
   if (!confirm) return null;
   const { title, description, action } = TEXTS[confirm];
@@ -30,12 +24,12 @@ export function ComposeConfirm({ form }: { form: ComposeForm }) {
     <AlertDialog open onOpenChange={(open) => !open && setConfirm(null)}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogTitle>{t(title)}</AlertDialogTitle>
+          <AlertDialogDescription>{t(description)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Annulla</AlertDialogCancel>
-          <AlertDialogAction variant={confirm === 'delete' ? 'destructive' : 'default'} onClick={go}>{action}</AlertDialogAction>
+          <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
+          <AlertDialogAction variant={confirm === 'delete' ? 'destructive' : 'default'} onClick={go}>{t(action)}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

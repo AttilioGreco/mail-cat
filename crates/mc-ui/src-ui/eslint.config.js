@@ -5,9 +5,8 @@ import globals from 'globals';
 
 // Slices whose texts are still in the code (docs/i18n.md). Only ever shorten it.
 const NOT_TRANSLATED_YET = [
-  'src/features/{auto-label,compose-message,edit-contact,edit-event,keyboard-shortcuts}/**',
-  'src/features/{manage-accounts,manage-labels,manage-server}/**',
-  'src/pages/{calendar,contacts,labels,settings}/**',
+  'src/features/{auto-label,keyboard-shortcuts,manage-accounts,manage-labels,manage-server}/**',
+  'src/pages/{labels,settings}/**',
 ];
 
 const LETTERS = '/\\p{L}{2}/u';

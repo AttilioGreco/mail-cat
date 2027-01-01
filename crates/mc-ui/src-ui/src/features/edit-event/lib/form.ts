@@ -1,5 +1,6 @@
 import { addDays, format } from 'date-fns';
 import { utcDay, type EventOccurrence } from '@/entities/calendar';
+import { i18n } from '@/shared/i18n';
 
 export interface EventForm {
   summary: string;
@@ -30,18 +31,18 @@ export const ALL_DAY_REMINDERS = [SAME_DAY_9, DAY_BEFORE_9];
 export const addReminder = (list: number[], seconds: number) =>
   list.includes(seconds) ? list : [...list, seconds].sort((a, b) => a - b);
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 export function formatReminder(seconds: number, allDay: boolean): string {
-  if (allDay && seconds === SAME_DAY_9) return 'Il giorno stesso alle 9:00';
-  if (allDay && seconds === DAY_BEFORE_9) return 'Il giorno prima alle 9:00';
-  if (seconds === 0) return "All'ora dell'evento";
+  if (allDay && seconds === SAME_DAY_9) return i18n.t('edit-event:reminder.sameDay');
+  if (allDay && seconds === DAY_BEFORE_9) return i18n.t('edit-event:reminder.dayBefore');
+  if (seconds === 0) return i18n.t('edit-event:reminder.atStart');
   const n = Math.abs(seconds);
-  const suffix = seconds < 0 ? 'prima' : "dopo l'inizio";
-  if (n % (7 * DAY) === 0) return `${plural(n / (7 * DAY), 'settimana', 'settimane')} ${suffix}`;
-  if (n % DAY === 0) return `${plural(n / DAY, 'giorno', 'giorni')} ${suffix}`;
-  if (n % 3600 === 0) return `${plural(n / 3600, 'ora', 'ore')} ${suffix}`;
-  return `${Math.round(n / MIN)} min ${suffix}`;
+  const side = seconds < 0 ? 'Before' : 'After';
+  const [unit, count] =
+    n % (7 * DAY) === 0 ? (['weeks', n / (7 * DAY)] as const)
+    : n % DAY === 0 ? (['days', n / DAY] as const)
+    : n % 3600 === 0 ? (['hours', n / 3600] as const)
+    : (['minutes', Math.round(n / MIN)] as const);
+  return i18n.t(`edit-event:reminder.${unit}${side}`, { count });
 }
 
 /** A new event starts with the default reminder; flipping all-day swaps it while the user has not touched it. */

@@ -8,13 +8,10 @@ import { markdownToPreviewHtml } from '@/shared/lib/markdownPreview';
 import { extractImageFiles, toInlineImages } from '../lib/inlineImages';
 import { sanitize } from '../lib/sanitize';
 import { CommandPalette, FormatBar, ToolBtn, type EditorProps } from './editorParts';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/shared/i18n';
 
 type ViewMode = 'write' | 'preview';
-
-const PALETTE_ITEMS = [
-  'Invia', 'Salva bozza', 'Allega file',
-  'Inserisci tabella', 'Inserisci blocco codice',
-] as const;
 
 // ── CodeMirror theme ─────────────────────────────────────────────────────────
 // Uses the app's CSS variables (defined in globals.css as space-separated HSL
@@ -63,19 +60,22 @@ const fileDrops = EditorView.domEventHandlers({
   drop: (e) => !!e.dataTransfer?.files.length,
 });
 
-type Wrap = [prefix: string, suffix: string, placeholder: string];
+// The sample goes into the mail, so it is read when the command runs.
+type Wrap = [prefix: string, suffix: string, sample: () => string];
+const sample = (key: 'bold' | 'italic' | 'code' | 'link' | 'item') => () => i18n.t(`compose-message:sample.${key}`);
+const nothing = () => '';
 const WRAPS = {
-  bold: ['**', '**', 'grassetto'],
-  italic: ['*', '*', 'corsivo'],
-  code: ['`', '`', 'codice'],
-  link: ['[', '](url)', 'testo'],
-  list: ['- ', '', 'elemento'],
-  hr: ['\n---\n', '', ''],
+  bold: ['**', '**', sample('bold')],
+  italic: ['*', '*', sample('italic')],
+  code: ['`', '`', sample('code')],
+  link: ['[', '](url)', sample('link')],
+  list: ['- ', '', sample('item')],
+  hr: ['\n---\n', '', nothing],
 } satisfies Record<string, Wrap>;
 
-function wrapSelection(view: EditorView, prefix: string, suffix = '', placeholder = 'testo') {
+function wrapSelection(view: EditorView, ...[prefix, suffix, placeholder]: Wrap) {
   const { from, to } = view.state.selection.main;
-  const selected = from === to ? placeholder : view.state.sliceDoc(from, to);
+  const selected = from === to ? placeholder() : view.state.sliceDoc(from, to);
   view.dispatch({
     changes: { from, to, insert: prefix + selected + suffix },
     selection: { anchor: from + prefix.length + selected.length + suffix.length },
@@ -113,26 +113,27 @@ function Toolbar({
   onBold: () => void; onItalic: () => void; onCode: () => void;
   onLink: () => void; onList: () => void;  onHr: () => void;
 }) {
+  const { t } = useTranslation('compose-message');
   return (
     <FormatBar>
       <div className="flex items-center rounded-md border border-border mr-2">
-        <ToolBtn icon={<FileCode size={13} />} label="Modifica (MD)"
+        <ToolBtn icon={<FileCode size={13} />} label={t('format.write')}
           active={viewMode === 'write'} onClick={() => onViewMode('write')}
           className="rounded-l-md rounded-r-none border-0" />
         <div className="h-4 w-px bg-border" />
-        <ToolBtn icon={<Eye size={13} />} label="Anteprima"
+        <ToolBtn icon={<Eye size={13} />} label={t('format.preview')}
           active={viewMode === 'preview'} onClick={() => onViewMode('preview')}
           className="rounded-r-md rounded-l-none border-0" />
       </div>
 
       {viewMode === 'write' && (
         <>
-          <ToolBtn icon={<Bold size={14} />}   label="Grassetto (Ctrl+B)" onClick={onBold} />
-          <ToolBtn icon={<Italic size={14} />} label="Corsivo (Ctrl+I)"   onClick={onItalic} />
-          <ToolBtn icon={<Code size={14} />}   label="Codice (Ctrl+E)"    onClick={onCode} />
-          <ToolBtn icon={<Link size={14} />}   label="Link (Ctrl+K)"      onClick={onLink} />
-          <ToolBtn icon={<List size={14} />}   label="Lista"               onClick={onList} />
-          <ToolBtn icon={<Minus size={14} />}  label="Separatore"          onClick={onHr} />
+          <ToolBtn icon={<Bold size={14} />}   label={t('format.boldShortcut')} onClick={onBold} />
+          <ToolBtn icon={<Italic size={14} />} label={t('format.italicShortcut')} onClick={onItalic} />
+          <ToolBtn icon={<Code size={14} />}   label={t('format.codeShortcut')} onClick={onCode} />
+          <ToolBtn icon={<Link size={14} />}   label={t('format.linkShortcut')} onClick={onLink} />
+          <ToolBtn icon={<List size={14} />}   label={t('format.markdownList')} onClick={onList} />
+          <ToolBtn icon={<Minus size={14} />}  label={t('format.separator')} onClick={onHr} />
         </>
       )}
     </FormatBar>
@@ -173,6 +174,7 @@ export function MarkdownEditor({
   ref, initialBody, onBodyChange, onImageAdd, onSend, onSaveDraft, onAttach, onError,
   formatShown, paletteOpen, onPaletteChange, signatureHtml, quotedHtml, autoFocus,
 }: EditorProps) {
+  const { t } = useTranslation('compose-message');
   const [viewMode, setViewMode] = useState<ViewMode>('write');
   const [currentMd, setCurrentMd] = useState(initialBody);
   // The latest text, readable between renders: images are appended in a loop.
@@ -205,8 +207,7 @@ export function MarkdownEditor({
     }
   };
 
-  const insertTable = () =>
-    insert('\n| Colonna 1 | Colonna 2 |\n|-----------|----------|\n| cella     | cella     |\n', '', '');
+  const insertTable = () => insert(i18n.t('compose-message:sample.table'), '', nothing);
 
   useImperativeHandle(ref, () => ({
     focus: () => cmRef.current?.view?.focus(),
@@ -221,13 +222,21 @@ export function MarkdownEditor({
     addImages(files);
   };
 
-  const handlePaletteSelect = (item: string) => {
+  const commands = [
+    { id: 'send', label: t('palette.send') },
+    { id: 'saveDraft', label: t('palette.saveDraft') },
+    { id: 'attach', label: t('palette.attach') },
+    { id: 'table', label: t('palette.table') },
+    { id: 'codeBlock', label: t('palette.codeBlock') },
+  ] as const;
+
+  const handlePaletteSelect = (id: (typeof commands)[number]['id']) => {
     onPaletteChange(false);
-    if (item === 'Invia') onSend();
-    else if (item === 'Salva bozza') onSaveDraft();
-    else if (item === 'Allega file') onAttach();
-    else if (item === 'Inserisci blocco codice') insert('```\n', '\n```', 'codice');
-    else if (item === 'Inserisci tabella') insertTable();
+    if (id === 'send') onSend();
+    else if (id === 'saveDraft') onSaveDraft();
+    else if (id === 'attach') onAttach();
+    else if (id === 'codeBlock') insert('```\n', '\n```', sample('code'));
+    else if (id === 'table') insertTable();
     requestAnimationFrame(() => cmRef.current?.view?.focus());
   };
 
@@ -247,7 +256,7 @@ export function MarkdownEditor({
 
       {paletteOpen && (
         <CommandPalette
-          items={PALETTE_ITEMS}
+          items={commands}
           onClose={() => { onPaletteChange(false); cmRef.current?.view?.focus(); }}
           onSelect={handlePaletteSelect}
         />
@@ -259,7 +268,7 @@ export function MarkdownEditor({
           value={currentMd}
           onChange={setMd}
           extensions={EXTENSIONS}
-          placeholder="Scrivi il tuo messaggio..."
+          placeholder={t('editor.placeholder')}
           autoFocus={autoFocus}
           className="flex-1"
           basicSetup={{

@@ -11,6 +11,7 @@ import { useCalendarGroups, useCreateEvent, useDeleteEvent, useEventReminders, t
 import { useEventEditor } from '@/features/edit-event';
 import { copyOf, eventActions, moveTargets, type MenuTarget } from '../lib/menu';
 import { useCalendarView } from '../model/view-store';
+import { useTranslation } from 'react-i18next';
 
 export type MenuState = { x: number; y: number; target: MenuTarget };
 
@@ -18,6 +19,7 @@ const ITEM = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-fo
 
 /** Always mounted: the delete confirmation has to outlive the menu that asked for it. */
 export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClose: () => void }) {
+  const { t } = useTranslation(['calendar', 'common']);
   const openEditor = useEventEditor((s) => s.open);
   const today = useCalendarView((s) => s.today);
   const groups = useCalendarGroups(useAccounts().data ?? []);
@@ -36,7 +38,7 @@ export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClos
       const href = await create.mutateAsync({ accountId: e.accountId, event: copyOf(e, e.calendar, await reminders(e.accountId, e.href)) });
       openEditor({ mode: 'edit', event: { ...e, href, dirty: true } });
     } catch (err) {
-      toast.error(`Impossibile duplicare l'evento: ${String(err)}`);
+      toast.error(t('duplicateFailed', { error: String(err) }));
     }
   };
 
@@ -44,7 +46,7 @@ export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClos
     try {
       await create.mutateAsync({ accountId: e.accountId, event: copyOf(e, calendar, await reminders(e.accountId, e.href)) });
     } catch (err) {
-      toast.error(`Impossibile spostare l'evento: ${String(err)}`);
+      toast.error(t('moveFailed', { error: String(err) }));
       return;
     }
     // ponytail: create-then-delete is not atomic: if the delete fails the event exists in both calendars,
@@ -52,7 +54,7 @@ export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClos
     try {
       await remove.mutateAsync({ accountId: e.accountId, href: e.href });
     } catch (err) {
-      toast.error(`Evento copiato ma non rimosso dal calendario di origine: ${String(err)}`);
+      toast.error(t('sourceNotRemoved', { error: String(err) }));
     }
   };
 
@@ -60,7 +62,7 @@ export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClos
     try {
       await remove.mutateAsync({ accountId: e.accountId, href: e.href });
     } catch (err) {
-      toast.error(`Impossibile eliminare l'evento: ${String(err)}`);
+      toast.error(t('deleteFailed', { error: String(err) }));
     }
   };
 
@@ -79,15 +81,15 @@ export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClos
             <>
               <button type="button" className={ITEM} onClick={run(() => openEditor({ mode: 'create', start: target.start, end: target.end, allDay: target.allDay }))}>
                 <CalendarPlus size={14} className="shrink-0" />
-                Nuovo evento
+                {t('menu.newEvent')}
               </button>
               <button type="button" className={ITEM} onClick={run(() => openEditor({ mode: 'create', start: target.day, end: target.day, allDay: true }))}>
                 <Sun size={14} className="shrink-0" />
-                Nuovo evento di tutto il giorno
+                {t('menu.newAllDay')}
               </button>
               <button type="button" className={ITEM} onClick={run(today)}>
                 <CalendarCheck size={14} className="shrink-0" />
-                Vai a oggi
+                {t('menu.goToToday')}
               </button>
             </>
           )}
@@ -95,12 +97,12 @@ export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClos
             <>
               <button type="button" className={ITEM} onClick={run(() => openEditor({ mode: 'edit', event }))}>
                 <ExternalLink size={14} className="shrink-0" />
-                Apri
+                {t('menu.open')}
               </button>
               {actions.includes('duplicate') && (
                 <button type="button" className={ITEM} onClick={run(() => void duplicate(event))}>
                   <Copy size={14} className="shrink-0" />
-                  Duplica
+                  {t('menu.duplicate')}
                 </button>
               )}
               {targets.length > 0 && (
@@ -108,7 +110,7 @@ export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClos
                   <div className="my-1 border-t border-border" />
                   <div className="flex items-center gap-2 px-3 py-1 text-xs text-muted-foreground">
                     <FolderInput size={12} className="shrink-0" />
-                    Sposta in calendario
+                    {t('menu.moveTo')}
                   </div>
                   {targets.map((c) => (
                     <button key={c.collection} type="button" className={ITEM} onClick={run(() => void move(event, c.collection))}>
@@ -121,7 +123,7 @@ export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClos
               {actions.includes('delete') && (
                 <button type="button" className={ITEM} onClick={run(() => setConfirming(event))}>
                   <Trash2 size={14} className="shrink-0" />
-                  Elimina
+                  {t('common:delete')}
                 </button>
               )}
             </>
@@ -131,15 +133,15 @@ export function CalendarMenu({ menu, onClose }: { menu: MenuState | null; onClos
       <AlertDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Eliminare l'evento?</AlertDialogTitle>
+            <AlertDialogTitle>{t('delete.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {confirming?.recurring ? 'Verrà eliminata l\'intera serie.' : 'L\'operazione non si può annullare.'}
+              {confirming?.recurring ? t('delete.series') : t('delete.irreversible')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annulla</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={() => confirming && void doDelete(confirming)}>
-              Elimina
+              {t('common:delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

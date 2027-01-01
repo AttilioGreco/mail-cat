@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useOAuthLogin } from '@/features/manage-accounts';
 import type { Row } from '../lib/group';
+import { useTranslation } from 'react-i18next';
 
 const HEIGHTS = { account: 30, accountNotice: 58, book: 24, contact: 44 };
 
@@ -28,6 +29,7 @@ export function ContactList(props: RowData) {
 }
 
 function ListRow({ index, style, rows, selected, onSelect }: RowComponentProps<RowData>) {
+  const { t } = useTranslation('contacts');
   const row = rows[index];
   if (row.kind === 'account') return <AccountHeader style={style} row={row} />;
   if (row.kind === 'book') {
@@ -50,7 +52,7 @@ function ListRow({ index, style, rows, selected, onSelect }: RowComponentProps<R
     >
       <span className="flex items-center gap-1.5">
         <span className="truncate text-sm text-foreground">{c.displayName}</span>
-        {c.dirty && <RefreshCw size={10} className="shrink-0 text-muted-foreground" aria-label="In sincronizzazione" />}
+        {c.dirty && <RefreshCw size={10} className="shrink-0 text-muted-foreground" aria-label={t('syncing')} />}
         {c.pushFailed && <span className="size-1.5 shrink-0 rounded-full bg-destructive" title={c.pushFailed} />}
       </span>
       <span className="truncate text-xs text-muted-foreground">{c.organization || c.emails[0] || ' '}</span>
@@ -59,22 +61,24 @@ function ListRow({ index, style, rows, selected, onSelect }: RowComponentProps<R
 }
 
 function AccountHeader({ row, style }: { row: Extract<Row, { kind: 'account' }>; style: React.CSSProperties }) {
+  const { t } = useTranslation('contacts');
   return (
     <div style={style} className="flex flex-col justify-end border-b border-border-subtle px-4 pb-1">
       <span className="truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{row.label}</span>
       {row.notice === 'missing_permission' && <PermissionNotice accountId={row.accountId} />}
-      {row.notice === 'error' && <p className="text-xs text-destructive">Contatti non caricati.</p>}
+      {row.notice === 'error' && <p className="text-xs text-destructive">{t('loadFailed')}</p>}
     </div>
   );
 }
 
 function PermissionNotice({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['contacts', 'common']);
   const { reauth, event, pending } = useOAuthLogin();
   return (
     <p className="truncate text-xs text-amber-500">
-      Permesso mancante.{' '}
+      {t('missingPermission')}{' '}
       <button type="button" className="underline disabled:opacity-60" disabled={pending} onClick={() => reauth(accountId)}>
-        {pending ? 'Apri il browser…' : 'Ri-autentica'}
+        {pending ? t('common:openBrowser') : t('common:reauthenticate')}
       </button>
       {event?.kind === 'failed' && <span className="ml-1 text-destructive">{event.message}</span>}
     </p>

@@ -1,0 +1,140 @@
+{
+  "newMail": "Nuova mail",
+  "title": {
+    "replyAll": "Rispondi a tutti",
+    "draft": "Bozza"
+  },
+  "window": {
+    "reduce": "Riduci",
+    "expand": "Espandi",
+    "keepDraft": "Chiudi e tieni la bozza"
+  },
+  "subject": "Oggetto",
+  "loadingEditor": "Caricamento editor…",
+  "preparing": "Preparazione…",
+  "prepareFailed": "Impossibile preparare il messaggio: {{error}}",
+  "resume": "Riprendi la bozza",
+  "warning": {
+    "noAttachment": "Parli di un allegato, ma non ce n’è nessuno.",
+    "attach": "Allega un file",
+    "unknown_one": "{{total, number}} destinatari, uno è fuori dai tuoi contatti.",
+    "unknown_other": "{{total, number}} destinatari, {{count, number}} sono fuori dai tuoi contatti.",
+    "check": "Controlla"
+  },
+  "recipients": {
+    "to": "A",
+    "cc": "Cc",
+    "bcc": "Ccn",
+    "from": "Da",
+    "addOne": "Aggiungi {{name}}",
+    "addMore_one": "Aggiungi {{name}} e un altro",
+    "addMore_other": "Aggiungi {{name}} e altri {{count, number}}",
+    "otherMailbox": "altra casella",
+    "invalid": "Indirizzo non valido: {{email}}"
+  },
+  "kind": {
+    "label": "Formato del testo",
+    "html": "Testo formattato"
+  },
+  "editor": {
+    "placeholder": "Scrivi il tuo messaggio...",
+    "linkPlaceholder": "https://… (vuoto per rimuovere il link)",
+    "applyLink": "Applica"
+  },
+  "format": {
+    "boldShortcut": "Grassetto (Ctrl+B)",
+    "italicShortcut": "Corsivo (Ctrl+I)",
+    "underlineShortcut": "Sottolineato (Ctrl+U)",
+    "codeShortcut": "Codice (Ctrl+E)",
+    "linkShortcut": "Link (Ctrl+K)",
+    "bulletList": "Elenco puntato",
+    "numberedList": "Elenco numerato",
+    "quote": "Citazione",
+    "bold": "Grassetto",
+    "italic": "Corsivo",
+    "link": "Link",
+    "list": "Elenco",
+    "markdownList": "Lista",
+    "separator": "Separatore",
+    "write": "Modifica (MD)",
+    "preview": "Anteprima"
+  },
+  "sample": {
+    "bold": "grassetto",
+    "italic": "corsivo",
+    "code": "codice",
+    "link": "testo",
+    "item": "elemento",
+    "table": "\n| Colonna 1 | Colonna 2 |\n|-----------|----------|\n| cella     | cella     |\n"
+  },
+  "palette": {
+    "search": "Cerca comando...",
+    "empty": "Nessun risultato",
+    "send": "Invia",
+    "saveDraft": "Salva bozza",
+    "attach": "Allega file",
+    "table": "Inserisci tabella",
+    "codeBlock": "Inserisci blocco codice"
+  },
+  "attachments": {
+    "remove": "Togli {{name}}",
+    "included": "{{size}}, incluso",
+    "summary_one": "Allegati, {{count, number}} file, {{size}}",
+    "summary_other": "Allegati, {{count, number}} file, {{size}}",
+    "originalSummary_one": "Allegati dell’originale, {{count, number}} file, {{size}}",
+    "originalSummary_other": "Allegati dell’originale, {{count, number}} file, {{size}}"
+  },
+  "actions": {
+    "label": "Comandi di scrittura",
+    "invalidAddresses": "Alcuni indirizzi non sono validi",
+    "sendShortcut": "Invia (Ctrl+Invio)",
+    "send": "Invia",
+    "shortcut": "Ctrl Invio",
+    "attach": "Allega",
+    "format": "Formato",
+    "image": "Immagine",
+    "insert": "Inserisci",
+    "table": "Tabella",
+    "deleteDraft": "Elimina bozza"
+  },
+  "confirm": {
+    "deleteTitle": "Eliminare la bozza?",
+    "deleteText": "Quello che hai scritto andrà perso, anche dalla cartella Bozze.",
+    "subjectTitle": "Inviare senza oggetto?",
+    "subjectText": "Il messaggio non ha un oggetto.",
+    "attachmentTitle": "Inviare senza allegato?",
+    "sendAnyway": "Invia comunque"
+  },
+  "quoted": {
+    "showSignature": "Mostra firma",
+    "hideSignature": "Nascondi firma",
+    "showQuote": "Mostra testo citato",
+    "hideQuote": "Nascondi testo citato",
+    "showBoth": "Mostra firma e testo citato",
+    "hideBoth": "Nascondi firma e testo citato",
+    "forwarded": "Messaggio inoltrato",
+    "drop": "Togli il testo",
+    "originalFrame": "Testo del messaggio originale"
+  },
+  "toast": {
+    "restoreFailed": "Ripristino della bozza non riuscito: {{error}}",
+    "saveFailed": "Salvataggio della bozza non riuscito: {{error}}",
+    "saved": "Bozza salvata",
+    "deleteFailed": "Eliminazione della bozza non riuscita: {{error}}",
+    "invalidAddresses": "Correggi gli indirizzi non validi prima di inviare.",
+    "noRecipient": "Aggiungi almeno un destinatario.",
+    "sent": "Messaggio inviato",
+    "sendFailed": "Invio non riuscito: {{error}}",
+    "autosaveFailed": "Salvataggio automatico non riuscito: {{error}}",
+    "tooLarge": "Allegati per {{size}}: molti server rifiutano messaggi oltre 25 MB."
+  },
+  "toRecipient": "A {{name}}",
+  "status": {
+    "saving": "Salvataggio…",
+    "saved": "Salvata in Bozze"
+  },
+  "image": {
+    "unsupported": "Formato non supportato: {{type}}",
+    "tooLarge": "Immagine troppo grande (max 10 MB): {{size}} MB"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "title": {
+    "new": "New contact",
+    "edit": "Edit contact"
+  },
+  "name": "Name",
+  "book": "Address book",
+  "noWritableBook": "No writable address book",
+  "emails": "Email addresses (one per line)",
+  "phones": "Phone numbers (one per line)",
+  "organization": "Organisation",
+  "notes": "Notes",
+  "delete": {
+    "title": "Delete the contact?",
+    "text": "It will be deleted from the server too. This cannot be undone."
+  },
+  "saveFailed": "Could not save the contact: {{error}}",
+  "deleteFailed": "Could not delete the contact: {{error}}"
+}

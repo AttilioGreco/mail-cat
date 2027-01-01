@@ -1,0 +1,15 @@
+{
+  "harvested": "From your email",
+  "edit": "Edit",
+  "syncingDetail": "syncing",
+  "syncing": "Syncing",
+  "rejected": "The server refused the change: {{reason}}",
+  "harvestedReadOnly": "Contact collected from your email: read-only.",
+  "loadFailed": "Contacts not loaded.",
+  "missingPermission": "Permission missing.",
+  "search": "Search contacts",
+  "new": "New contact",
+  "noneFound": "No contacts found.",
+  "none": "No contacts: your accounts have no address books, or don't support them.",
+  "select": "Select a contact."
+}

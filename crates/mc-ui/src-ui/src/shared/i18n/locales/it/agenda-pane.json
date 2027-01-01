@@ -6,6 +6,5 @@
   "empty": "Nessun evento.",
   "allDay": "tutto il giorno",
   "ongoing": "in corso",
-  "untitled": "Senza titolo",
   "missingPermission": "Permesso calendario mancante per {{name}}."
 }

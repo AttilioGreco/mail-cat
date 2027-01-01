@@ -1,4 +1,50 @@
 {
   "joinCall": "Partecipa alla chiamata",
-  "join": "Partecipa"
+  "join": "Partecipa",
+  "syncing": "In sincronizzazione",
+  "notSent": "Non inviato: {{reason}}",
+  "more_one": "+{{count, number}} altri",
+  "more_other": "+{{count, number}} altri",
+  "allDay": "tutto il giorno",
+  "view": {
+    "day": "Giorno",
+    "workweek": "Settimana lavorativa",
+    "week": "Settimana",
+    "month": "Mese"
+  },
+  "today": "Oggi",
+  "previous": "Precedente",
+  "next": "Successivo",
+  "partialFailure": "Alcuni eventi non sono stati caricati: gli altri calendari restano visibili.",
+  "none": "Nessun calendario: gli account collegati non ne hanno, oppure non supportano il calendario.",
+  "addColleague": "Aggiungi calendario di un collega",
+  "loadFailed": "Calendari non caricati.",
+  "readOnly": "Sola lettura",
+  "unsubscribe": "Annulla iscrizione",
+  "unsubscribeFailed": "Impossibile annullare l'iscrizione: {{error}}",
+  "missingPermission": "Permesso mancante per il calendario.",
+  "colleague": {
+    "description": "Indirizzo email del collega che ha condiviso il suo calendario con te.",
+    "placeholder": "collega@azienda.it",
+    "adding": "Aggiungo…",
+    "notFound": "Nessun calendario trovato per questo indirizzo",
+    "forbidden": "Il collega non ha condiviso il calendario con te"
+  },
+  "menu": {
+    "newEvent": "Nuovo evento",
+    "newAllDay": "Nuovo evento di tutto il giorno",
+    "goToToday": "Vai a oggi",
+    "open": "Apri",
+    "duplicate": "Duplica",
+    "moveTo": "Sposta in calendario"
+  },
+  "delete": {
+    "title": "Eliminare l'evento?",
+    "series": "Verrà eliminata l'intera serie.",
+    "irreversible": "L'operazione non si può annullare."
+  },
+  "duplicateFailed": "Impossibile duplicare l'evento: {{error}}",
+  "moveFailed": "Impossibile spostare l'evento: {{error}}",
+  "sourceNotRemoved": "Evento copiato ma non rimosso dal calendario di origine: {{error}}",
+  "deleteFailed": "Impossibile eliminare l'evento: {{error}}"
 }

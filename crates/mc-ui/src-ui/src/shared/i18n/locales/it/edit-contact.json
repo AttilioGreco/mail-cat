@@ -1,0 +1,19 @@
+{
+  "title": {
+    "new": "Nuovo contatto",
+    "edit": "Modifica contatto"
+  },
+  "name": "Nome",
+  "book": "Rubrica",
+  "noWritableBook": "Nessuna rubrica scrivibile",
+  "emails": "Email (una per riga)",
+  "phones": "Telefoni (uno per riga)",
+  "organization": "Organizzazione",
+  "notes": "Note",
+  "delete": {
+    "title": "Eliminare il contatto?",
+    "text": "Verrà eliminato anche dal server. L'operazione non si può annullare."
+  },
+  "saveFailed": "Impossibile salvare il contatto: {{error}}",
+  "deleteFailed": "Impossibile eliminare il contatto: {{error}}"
+}

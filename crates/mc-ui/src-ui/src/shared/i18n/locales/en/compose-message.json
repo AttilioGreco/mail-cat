@@ -1,0 +1,140 @@
+{
+  "newMail": "New email",
+  "title": {
+    "replyAll": "Reply all",
+    "draft": "Draft"
+  },
+  "window": {
+    "reduce": "Collapse",
+    "expand": "Expand",
+    "keepDraft": "Close and keep the draft"
+  },
+  "subject": "Subject",
+  "loadingEditor": "Loading editor…",
+  "preparing": "Preparing…",
+  "prepareFailed": "Could not prepare the message: {{error}}",
+  "resume": "Resume the draft",
+  "warning": {
+    "noAttachment": "You mention an attachment, but there is none.",
+    "attach": "Attach a file",
+    "unknown_one": "{{total, number}} recipients, one is not in your contacts.",
+    "unknown_other": "{{total, number}} recipients, {{count, number}} are not in your contacts.",
+    "check": "Check"
+  },
+  "recipients": {
+    "to": "To",
+    "cc": "Cc",
+    "bcc": "Bcc",
+    "from": "From",
+    "addOne": "Add {{name}}",
+    "addMore_one": "Add {{name}} and one other",
+    "addMore_other": "Add {{name}} and {{count, number}} others",
+    "otherMailbox": "other mailbox",
+    "invalid": "Invalid address: {{email}}"
+  },
+  "kind": {
+    "label": "Text format",
+    "html": "Rich text"
+  },
+  "editor": {
+    "placeholder": "Write your message...",
+    "linkPlaceholder": "https://… (empty removes the link)",
+    "applyLink": "Apply"
+  },
+  "format": {
+    "boldShortcut": "Bold (Ctrl+B)",
+    "italicShortcut": "Italic (Ctrl+I)",
+    "underlineShortcut": "Underline (Ctrl+U)",
+    "codeShortcut": "Code (Ctrl+E)",
+    "linkShortcut": "Link (Ctrl+K)",
+    "bulletList": "Bulleted list",
+    "numberedList": "Numbered list",
+    "quote": "Quote",
+    "bold": "Bold",
+    "italic": "Italic",
+    "link": "Link",
+    "list": "List",
+    "markdownList": "List",
+    "separator": "Divider",
+    "write": "Edit (MD)",
+    "preview": "Preview"
+  },
+  "sample": {
+    "bold": "bold",
+    "italic": "italic",
+    "code": "code",
+    "link": "text",
+    "item": "item",
+    "table": "\n| Column 1  | Column 2  |\n|-----------|-----------|\n| cell      | cell      |\n"
+  },
+  "palette": {
+    "search": "Search commands...",
+    "empty": "No results",
+    "send": "Send",
+    "saveDraft": "Save draft",
+    "attach": "Attach file",
+    "table": "Insert table",
+    "codeBlock": "Insert code block"
+  },
+  "attachments": {
+    "remove": "Remove {{name}}",
+    "included": "{{size}}, included",
+    "summary_one": "Attachments, {{count, number}} file, {{size}}",
+    "summary_other": "Attachments, {{count, number}} files, {{size}}",
+    "originalSummary_one": "Original attachments, {{count, number}} file, {{size}}",
+    "originalSummary_other": "Original attachments, {{count, number}} files, {{size}}"
+  },
+  "actions": {
+    "label": "Writing commands",
+    "invalidAddresses": "Some addresses are not valid",
+    "sendShortcut": "Send (Ctrl+Enter)",
+    "send": "Send",
+    "shortcut": "Ctrl Enter",
+    "attach": "Attach",
+    "format": "Format",
+    "image": "Image",
+    "insert": "Insert",
+    "table": "Table",
+    "deleteDraft": "Delete draft"
+  },
+  "confirm": {
+    "deleteTitle": "Delete the draft?",
+    "deleteText": "What you wrote will be lost, from the Drafts folder too.",
+    "subjectTitle": "Send without a subject?",
+    "subjectText": "The message has no subject.",
+    "attachmentTitle": "Send without an attachment?",
+    "sendAnyway": "Send anyway"
+  },
+  "quoted": {
+    "showSignature": "Show signature",
+    "hideSignature": "Hide signature",
+    "showQuote": "Show quoted text",
+    "hideQuote": "Hide quoted text",
+    "showBoth": "Show signature and quoted text",
+    "hideBoth": "Hide signature and quoted text",
+    "forwarded": "Forwarded message",
+    "drop": "Remove the text",
+    "originalFrame": "Text of the original message"
+  },
+  "toast": {
+    "restoreFailed": "Could not restore the draft: {{error}}",
+    "saveFailed": "Could not save the draft: {{error}}",
+    "saved": "Draft saved",
+    "deleteFailed": "Could not delete the draft: {{error}}",
+    "invalidAddresses": "Fix the invalid addresses before sending.",
+    "noRecipient": "Add at least one recipient.",
+    "sent": "Message sent",
+    "sendFailed": "Could not send: {{error}}",
+    "autosaveFailed": "Autosave failed: {{error}}",
+    "tooLarge": "{{size}} of attachments: many servers refuse messages over 25 MB."
+  },
+  "toRecipient": "To {{name}}",
+  "status": {
+    "saving": "Saving…",
+    "saved": "Saved to Drafts"
+  },
+  "image": {
+    "unsupported": "Unsupported format: {{type}}",
+    "tooLarge": "Image too large (max 10 MB): {{size}} MB"
+  }
+}

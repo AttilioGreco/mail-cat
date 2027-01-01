@@ -13,6 +13,7 @@ import {
   useContactGroups, useCreateContact, useDeleteContact, useUpdateContact, type ContactEditorTarget,
 } from '@/entities/contact';
 import { fieldsFromForm, type ContactForm as Form } from '../lib/form';
+import { useTranslation } from 'react-i18next';
 
 const TEXTAREA =
   'min-h-16 w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
@@ -29,6 +30,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 const bookKey = (accountId: string, collection: string) => `${accountId}::${collection}`;
 
 export function ContactForm({ target, initial, onClose }: { target: ContactEditorTarget; initial: Form; onClose: () => void }) {
+  const { t } = useTranslation(['edit-contact', 'common']);
   const groups = useContactGroups(useAccounts().data ?? []);
   const create = useCreateContact();
   const update = useUpdateContact();
@@ -60,7 +62,7 @@ export function ContactForm({ target, initial, onClose }: { target: ContactEdito
       else if (chosen) await create.mutateAsync({ accountId: chosen.accountId, addressBook: chosen.collection, fields });
       onClose();
     } catch (e) {
-      toast.error(`Impossibile salvare il contatto: ${String(e)}`);
+      toast.error(t('saveFailed', { error: String(e) }));
     }
   };
 
@@ -70,7 +72,7 @@ export function ContactForm({ target, initial, onClose }: { target: ContactEdito
       await remove.mutateAsync({ accountId: contact.accountId, contactId: contact.id });
       onClose();
     } catch (e) {
-      toast.error(`Impossibile eliminare il contatto: ${String(e)}`);
+      toast.error(t('deleteFailed', { error: String(e) }));
     }
   };
 
@@ -82,53 +84,53 @@ export function ContactForm({ target, initial, onClose }: { target: ContactEdito
         if (canSave) void save();
       }}
     >
-      <Input autoFocus placeholder="Nome" value={form.displayName} onChange={(e) => set('displayName', e.target.value)} />
+      <Input autoFocus placeholder={t('name')} value={form.displayName} onChange={(e) => set('displayName', e.target.value)} />
       {!contact && (
-        <Field label="Rubrica">
+        <Field label={t('book')}>
           <SimpleSelect
             value={chosen?.value ?? ''}
             onChange={setBook}
-            items={books.length > 0 ? books : [{ value: '', label: 'Nessuna rubrica scrivibile' }]}
+            items={books.length > 0 ? books : [{ value: '', label: t('noWritableBook') }]}
           />
         </Field>
       )}
-      <Field label="Email (una per riga)">
+      <Field label={t('emails')}>
         <textarea className={TEXTAREA} value={form.emails} onChange={(e) => set('emails', e.target.value)} />
       </Field>
-      <Field label="Telefoni (uno per riga)">
+      <Field label={t('phones')}>
         <textarea className={TEXTAREA} value={form.phones} onChange={(e) => set('phones', e.target.value)} />
       </Field>
-      <Field label="Organizzazione">
+      <Field label={t('organization')}>
         <Input value={form.organization} onChange={(e) => set('organization', e.target.value)} />
       </Field>
-      <Field label="Note">
+      <Field label={t('notes')}>
         <textarea className={TEXTAREA} value={form.notes} onChange={(e) => set('notes', e.target.value)} />
       </Field>
 
       <DialogFooter>
         {contact && (
           <Button type="button" variant="destructive" className="sm:mr-auto" disabled={busy} onClick={() => setConfirmDelete(true)}>
-            Elimina
+            {t('common:delete')}
           </Button>
         )}
         <Button type="button" variant="outline" onClick={onClose}>
-          Annulla
+          {t('common:cancel')}
         </Button>
         <Button type="submit" disabled={!canSave}>
-          Salva
+          {t('common:save')}
         </Button>
       </DialogFooter>
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Eliminare il contatto?</AlertDialogTitle>
-            <AlertDialogDescription>Verrà eliminato anche dal server. L'operazione non si può annullare.</AlertDialogDescription>
+            <AlertDialogTitle>{t('delete.title')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('delete.text')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annulla</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={() => void doDelete()}>
-              Elimina
+              {t('common:delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

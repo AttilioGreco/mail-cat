@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { ComposeDto, InlineImage } from '../model/composeTypes';
+import { formatNumber, i18n } from '@/shared/i18n';
 
 const ACCEPTED_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/svg+xml']);
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
@@ -22,9 +23,10 @@ export function toInlineImages(files: File[], onError?: (msg: string) => void): 
   const images: InlineImage[] = [];
   for (const file of files) {
     if (!ACCEPTED_TYPES.has(file.type)) {
-      onError?.(`Formato non supportato: ${file.type}`);
+      onError?.(i18n.t('compose-message:image.unsupported', { type: file.type }));
     } else if (file.size > MAX_SIZE_BYTES) {
-      onError?.(`Immagine troppo grande (max 10 MB): ${(file.size / 1024 / 1024).toFixed(1)} MB`);
+      const size = formatNumber(file.size / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      onError?.(i18n.t('compose-message:image.tooLarge', { size }));
     } else {
       images.push({ cid: `${uuidv4()}@compose`, blob: file, mimeType: file.type, url: URL.createObjectURL(file) });
     }

@@ -13,5 +13,9 @@
   "markRead": "Mark as read",
   "markUnread": "Mark as unread",
   "openBrowser": "Open your browser…",
-  "reauthenticate": "Sign in again"
+  "reauthenticate": "Sign in again",
+  "delete": "Delete",
+  "save": "Save",
+  "add": "Add",
+  "untitled": "Untitled"
 }

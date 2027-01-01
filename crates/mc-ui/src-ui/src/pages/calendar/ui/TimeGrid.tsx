@@ -7,6 +7,7 @@ import { slotAt, type MenuTarget } from '../lib/menu';
 import { coversDay, dayMinutes, layoutColumns } from '../lib/time';
 import { useGridGestures } from '../model/useGridGestures';
 import { EventChip, SyncMarker, eventStyle, eventTitle, timeRange } from './EventBlock';
+import { useTranslation } from 'react-i18next';
 
 const HOUR = 48;
 const PX_PER_MINUTE = HOUR / 60;
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export function TimeGrid({ days, events, onCreate, onOpen, onReschedule, onMenu }: Props) {
+  const { t } = useTranslation('calendar');
   const columns = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const now = useNow();
@@ -58,7 +60,7 @@ export function TimeGrid({ days, events, onCreate, onOpen, onReschedule, onMenu 
           ))}
         </div>
         <div className="flex border-t border-border-subtle">
-          <div className={cn(GUTTER, 'px-1 py-1 text-right text-[10px] leading-4 text-muted-foreground')}>tutto il giorno</div>
+          <div className={cn(GUTTER, 'px-1 py-1 text-right text-[10px] leading-4 text-muted-foreground')}>{t('allDay')}</div>
           {days.map((day) => (
             <div
               key={+day}
@@ -124,6 +126,7 @@ interface ColumnProps {
 }
 
 function DayColumn({ day, now, events, ghost, onPointerDown, onDoubleClick, onContextMenu, onOpen, onMenu, startMove, startResize }: ColumnProps) {
+  const { t } = useTranslation('common');
   const blocks = events.map((e) => dayMinutes(e, day));
   const placed = layoutColumns(blocks);
   return (
@@ -166,7 +169,7 @@ function DayColumn({ day, now, events, ghost, onPointerDown, onDoubleClick, onCo
             onKeyDown={(ev) => ev.key === 'Enter' && onOpen(e)}
           >
             <div className="flex items-center gap-1 font-medium">
-              <span className="truncate">{e.summary || 'Senza titolo'}</span>
+              <span className="truncate">{e.summary || t('untitled')}</span>
               <SyncMarker event={e} />
             </div>
             {bottom - top >= 45 && <div className="truncate text-muted-foreground">{timeRange(e)}</div>}

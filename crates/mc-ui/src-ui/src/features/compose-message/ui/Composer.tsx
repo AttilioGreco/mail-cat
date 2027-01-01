@@ -14,22 +14,24 @@ import { ComposeHeader } from './ComposeHeader';
 import type { EditorHandle } from './editorParts';
 import { QuotedText } from './QuotedText';
 import { SendWarning } from './SendWarning';
+import { useTranslation } from 'react-i18next';
 
 // ponytail: split out, pull in Tiptap / CodeMirror + remark (MBs of source)
 // that are dead weight until the user actually opens compose.
 const SimpleEditor = lazy(() => import('./SimpleEditor').then((m) => ({ default: m.SimpleEditor })));
 const MarkdownEditor = lazy(() => import('./MarkdownEditor').then((m) => ({ default: m.MarkdownEditor })));
 
-const TITLES: Record<ComposeMode, string> = {
-  new: 'Nuova mail',
-  reply: 'Rispondi',
-  replyAll: 'Rispondi a tutti',
-  forward: 'Inoltra',
-  draft: 'Bozza',
-};
+const TITLES = {
+  new: 'newMail',
+  reply: 'common:reply',
+  replyAll: 'title.replyAll',
+  forward: 'common:forward',
+  draft: 'title.draft',
+} as const satisfies Record<ComposeMode, string>;
 
 /** The one editor: a panel under the answered mail, or the whole reading column. */
 export function Composer({ dto, request }: { dto: ComposeDto; request: ComposeRequest }) {
+  const { t } = useTranslation(['compose-message', 'common']);
   const { inPane, expanded, takesFocus, setExpanded } = useComposeStore();
   const inline = !inPane;
   const form = useComposeForm(dto);
@@ -65,11 +67,11 @@ export function Composer({ dto, request }: { dto: ComposeDto; request: ComposeRe
     <div className="-mr-2.5 -mt-0.5 flex shrink-0 items-center self-start">
       <ComposeButton
         icon={expanded ? Minimize2 : Maximize2}
-        label={expanded ? 'Riduci' : 'Espandi'}
+        label={expanded ? t('window.reduce') : t('window.expand')}
         shrinks
         onClick={() => setExpanded(!expanded)}
       />
-      <ComposeButton icon={X} label="Chiudi" shrinks title="Chiudi e tieni la bozza" onClick={() => void form.close()} />
+      <ComposeButton icon={X} label={t('common:close')} shrinks title={t('window.keepDraft')} onClick={() => void form.close()} />
     </div>
   );
 
@@ -99,7 +101,7 @@ export function Composer({ dto, request }: { dto: ComposeDto; request: ComposeRe
           ) : (
             <>
               <div className="flex h-[67px] items-center gap-4 border-b border-border *:self-center">
-                <h1 className="text-xl font-semibold whitespace-nowrap text-foreground">{TITLES[request.mode]}</h1>
+                <h1 className="text-xl font-semibold whitespace-nowrap text-foreground">{t(TITLES[request.mode])}</h1>
                 <span className="min-w-0 flex-1 truncate pt-1 text-xs text-muted-foreground">{form.status}</span>
                 {placeButtons}
               </div>
@@ -114,8 +116,8 @@ export function Composer({ dto, request }: { dto: ComposeDto; request: ComposeRe
         <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto pb-4', inline ? 'pt-3.5' : 'pt-[18px]', gutter)}>
           {!inline && (
             <input
-              aria-label="Oggetto"
-              placeholder="Oggetto"
+              aria-label={t('subject')}
+              placeholder={t('subject')}
               value={form.subject}
               onChange={(e) => form.setSubject(e.target.value)}
               onKeyDown={(e) => {
@@ -126,7 +128,7 @@ export function Composer({ dto, request }: { dto: ComposeDto; request: ComposeRe
               className="mb-4 w-full shrink-0 bg-transparent text-2xl leading-9 font-semibold text-foreground outline-none placeholder:text-muted-foreground"
             />
           )}
-          <Suspense fallback={<div className="flex-1 text-sm text-muted-foreground">Caricamento editor…</div>}>
+          <Suspense fallback={<div className="flex-1 text-sm text-muted-foreground">{t('loadingEditor')}</div>}>
             <Editor
               ref={editor}
               initialBody={form.initialBody}
@@ -170,12 +172,12 @@ export function Composer({ dto, request }: { dto: ComposeDto; request: ComposeRe
             />
           )}
           {form.missingAttachment && (
-            <SendWarning text="Parli di un allegato, ma non ce n’è nessuno." action="Allega un file" icon={Paperclip} onAction={attach} />
+            <SendWarning text={t('warning.noAttachment')} action={t('warning.attach')} icon={Paperclip} onAction={attach} />
           )}
           {unknown.length > 0 && (
             <SendWarning
-              text={`${form.addresses.length} destinatari, ${unknown.length === 1 ? 'uno è' : `${unknown.length} sono`} fuori dai tuoi contatti.`}
-              action="Controlla"
+              text={t('warning.unknown', { count: unknown.length, total: form.addresses.length })}
+              action={t('warning.check')}
               onAction={() => {
                 const chips = root.current?.querySelectorAll<HTMLElement>('[data-slot=combobox-chip]');
                 chips?.[form.addresses.indexOf(unknown[0])]?.focus();

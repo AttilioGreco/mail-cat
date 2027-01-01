@@ -5,6 +5,7 @@ import type { AccountEvent } from '@/entities/calendar';
 import type { MenuTarget } from '../lib/menu';
 import { atMinute, coversDay } from '../lib/time';
 import { EventChip } from './EventBlock';
+import { useTranslation } from 'react-i18next';
 
 const MAX_CHIPS = 3;
 
@@ -22,6 +23,7 @@ interface Props {
 const byStart = (a: AccountEvent, b: AccountEvent) => Number(b.allDay) - Number(a.allDay) || +a.start - +b.start;
 
 export function MonthGrid({ days, date, events, onCreate, onOpen, onMenu, onPickDay }: Props) {
+  const { t } = useTranslation('calendar');
   const today = new Date();
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -59,7 +61,7 @@ export function MonthGrid({ days, date, events, onCreate, onOpen, onMenu, onPick
                   onClick={() => onPickDay(day)}
                   onDoubleClick={(ev) => ev.stopPropagation()}
                 >
-                  +{hidden} altri
+                  {t('more', { count: hidden })}
                 </button>
               )}
             </div>

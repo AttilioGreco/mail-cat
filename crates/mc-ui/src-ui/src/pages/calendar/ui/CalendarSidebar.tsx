@@ -12,8 +12,10 @@ import { selectedFirst } from '@/shared/lib/utils';
 import { ContextMenu } from '@/shared/ui/ContextMenu';
 import { ColleagueCalendarDialog } from './ColleagueCalendarDialog';
 import { MiniMonth } from './MiniMonth';
+import { useTranslation } from 'react-i18next';
 
 export function CalendarSidebar() {
+  const { t } = useTranslation('calendar');
   // The account selected in the mail view leads, as its calendars are the likely ones.
   const selected = useSessionStore((s) => s.selectedAccountId);
   const groups = useCalendarGroups(selectedFirst(useAccounts().data ?? [], selected));
@@ -30,7 +32,7 @@ export function CalendarSidebar() {
         ))}
         {empty && !hasPermissionGap && (
           <p className="text-xs text-muted-foreground">
-            Nessun calendario: gli account collegati non ne hanno, oppure non supportano il calendario.
+            {t('none')}
           </p>
         )}
       </div>
@@ -40,6 +42,7 @@ export function CalendarSidebar() {
 }
 
 function Group({ group, onAdd }: { group: CalendarGroup; onAdd: () => void }) {
+  const { t } = useTranslation('calendar');
   const { account, feature, calendars } = group;
   const hidden = useCalendarVisibility((s) => s.hidden);
   const toggle = useCalendarVisibility((s) => s.toggle);
@@ -55,8 +58,8 @@ function Group({ group, onAdd }: { group: CalendarGroup; onAdd: () => void }) {
           <button
             type="button"
             className="shrink-0 rounded p-0.5 hover:bg-surface-hover hover:text-foreground"
-            title="Aggiungi calendario di un collega"
-            aria-label="Aggiungi calendario di un collega"
+            title={t('addColleague')}
+            aria-label={t('addColleague')}
             onClick={onAdd}
           >
             <Plus size={12} />
@@ -64,7 +67,7 @@ function Group({ group, onAdd }: { group: CalendarGroup; onAdd: () => void }) {
         )}
       </div>
       {feature.state === 'missing_permission' && <PermissionNotice accountId={account.id} />}
-      {group.error != null && <p className="text-xs text-destructive">Calendari non caricati.</p>}
+      {group.error != null && <p className="text-xs text-destructive">{t('loadFailed')}</p>}
       {calendars.map((c) => {
         const key = calendarKey(account.id, c.collection);
         return (
@@ -84,7 +87,7 @@ function Group({ group, onAdd }: { group: CalendarGroup; onAdd: () => void }) {
               style={{ accentColor: calendarColor(account.id, c) }}
             />
             <span className="min-w-0 flex-1 truncate">{c.name}</span>
-            {c.readOnly && <Lock size={11} className="shrink-0 text-muted-foreground" aria-label="Sola lettura" />}
+            {c.readOnly && <Lock size={11} className="shrink-0 text-muted-foreground" aria-label={t('readOnly')} />}
           </label>
         );
       })}
@@ -98,12 +101,12 @@ function Group({ group, onAdd }: { group: CalendarGroup; onAdd: () => void }) {
               setMenu(null);
               unsubscribe.mutate(
                 { accountId: account.id, collection },
-                { onError: (err) => toast.error(`Impossibile annullare l'iscrizione: ${String(err)}`) },
+                { onError: (err) => toast.error(t('unsubscribeFailed', { error: String(err) })) },
               );
             }}
           >
             <UserMinus size={14} className="shrink-0" />
-            Annulla iscrizione
+            {t('unsubscribe')}
           </button>
         </ContextMenu>
       )}
@@ -112,12 +115,13 @@ function Group({ group, onAdd }: { group: CalendarGroup; onAdd: () => void }) {
 }
 
 function PermissionNotice({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['calendar', 'common']);
   const { reauth, event, pending } = useOAuthLogin();
   return (
     <div className="text-xs text-amber-500">
-      <p>Permesso mancante per il calendario.</p>
+      <p>{t('missingPermission')}</p>
       <button type="button" className="underline disabled:opacity-60" disabled={pending} onClick={() => reauth(accountId)}>
-        {pending ? 'Apri il browser…' : 'Ri-autentica'}
+        {pending ? t('common:openBrowser') : t('common:reauthenticate')}
       </button>
       {event?.kind === 'failed' && <p className="mt-1 text-destructive">{event.message}</p>}
     </div>

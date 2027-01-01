@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/shared/lib/utils';
 import type { InlineImage } from '../model/composeTypes';
+import { useTranslation } from 'react-i18next';
 
 /** What the commands of the composer ask of either editor. */
 export interface EditorHandle {
@@ -65,16 +66,17 @@ export function ToolbarDivider() {
   return <div className="mx-2 h-4 w-px bg-border" />;
 }
 
-export function CommandPalette({ items, onClose, onSelect }: {
-  items: readonly string[];
+export function CommandPalette<Id extends string>({ items, onClose, onSelect }: {
+  items: readonly { id: Id; label: string }[];
   onClose: () => void;
-  onSelect: (item: string) => void;
+  onSelect: (id: Id) => void;
 }) {
+  const { t } = useTranslation('compose-message');
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const [prevQuery, setPrevQuery] = useState(query);
   const inputRef = useRef<HTMLInputElement>(null);
-  const filtered = items.filter((i) => i.toLowerCase().includes(query.toLowerCase()));
+  const filtered = items.filter((i) => i.label.toLowerCase().includes(query.toLowerCase()));
 
   if (query !== prevQuery) {
     setPrevQuery(query);
@@ -92,20 +94,20 @@ export function CommandPalette({ items, onClose, onSelect }: {
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setCursor((c) => Math.min(c + 1, filtered.length - 1)); }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setCursor((c) => Math.max(c - 1, 0)); }
-          else if (e.key === 'Enter') { if (filtered[cursor]) onSelect(filtered[cursor]); }
+          else if (e.key === 'Enter') { if (filtered[cursor]) onSelect(filtered[cursor].id); }
           // Stopped here so Escape closes the palette alone.
           else if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
         }}
-        placeholder="Cerca comando..."
+        placeholder={t('palette.search')}
         className="w-full border-b border-border bg-transparent px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted"
       />
       <ul className="max-h-52 overflow-y-auto py-1">
-        {filtered.length === 0 && <li className="px-4 py-2 text-xs text-muted">Nessun risultato</li>}
+        {filtered.length === 0 && <li className="px-4 py-2 text-xs text-muted">{t('palette.empty')}</li>}
         {filtered.map((item, idx) => (
-          <li key={item} onClick={() => onSelect(item)}
+          <li key={item.id} onClick={() => onSelect(item.id)}
             className={cn('cursor-pointer px-4 py-2 text-sm transition-colors',
               idx === cursor ? 'bg-accent/10 text-accent' : 'text-foreground hover:bg-surface-hover')}>
-            {item}
+            {item.label}
           </li>
         ))}
       </ul>

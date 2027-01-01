@@ -1,0 +1,15 @@
+{
+  "harvested": "Dalle mail",
+  "edit": "Modifica",
+  "syncingDetail": "in sincronizzazione",
+  "syncing": "In sincronizzazione",
+  "rejected": "Il server ha rifiutato la modifica: {{reason}}",
+  "harvestedReadOnly": "Contatto raccolto dalla posta: sola lettura.",
+  "loadFailed": "Contatti non caricati.",
+  "missingPermission": "Permesso mancante.",
+  "search": "Cerca contatti",
+  "new": "Nuovo contatto",
+  "noneFound": "Nessun contatto trovato.",
+  "none": "Nessun contatto: nessun account ha rubriche, oppure non le supporta.",
+  "select": "Seleziona un contatto."
+}

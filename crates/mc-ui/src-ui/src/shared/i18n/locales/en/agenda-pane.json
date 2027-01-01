@@ -6,6 +6,5 @@
   "empty": "No events.",
   "allDay": "all day",
   "ongoing": "ongoing",
-  "untitled": "Untitled",
   "missingPermission": "No calendar permission for {{name}}."
 }

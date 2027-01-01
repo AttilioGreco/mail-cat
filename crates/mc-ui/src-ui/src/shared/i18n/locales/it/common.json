@@ -13,5 +13,9 @@
   "markRead": "Segna come letto",
   "markUnread": "Segna come non letto",
   "openBrowser": "Apri il browser…",
-  "reauthenticate": "Ri-autentica"
+  "reauthenticate": "Ri-autentica",
+  "delete": "Elimina",
+  "save": "Salva",
+  "add": "Aggiungi",
+  "untitled": "Senza titolo"
 }

@@ -7,6 +7,7 @@ import { mentionsAttachment } from '../lib/sendChecks';
 import { useDiscardDraft, useSaveDraft, useSendCompose } from './compose-api';
 import { useComposeStore } from './compose-store';
 import type { ComposeDto, ComposeInput, InlineImage } from './composeTypes';
+import { useTranslation } from 'react-i18next';
 
 export interface Recipients {
   to: string[];
@@ -26,6 +27,7 @@ const SIZE_WARNING_BYTES = 25 * 1024 * 1024;
 
 /** The message being written: its fields, its draft, and how it ends. */
 export function useComposeForm(dto: ComposeDto) {
+  const { t } = useTranslation('compose-message');
   const { closeCompose, dropNext, resume, report } = useComposeStore();
   const sendCompose = useSendCompose();
   const saveDraft = useSaveDraft();
@@ -156,7 +158,7 @@ export function useComposeForm(dto: ComposeDto) {
     if (finished.current) return true; // being sent: that ends the session
     if (!dirty) {
       finished.current = true;
-      void undoDraft().catch((err) => toast.error(`Ripristino della bozza non riuscito: ${String(err)}`));
+      void undoDraft().catch((err) => toast.error(t('toast.restoreFailed', { error: String(err) })));
       closeCompose();
       return true;
     }
@@ -165,12 +167,12 @@ export function useComposeForm(dto: ComposeDto) {
       if (!isSaved()) await save(commitPending());
     } catch (err) {
       setIsLeaving(false);
-      toast.error(`Salvataggio della bozza non riuscito: ${String(err)}`);
+      toast.error(t('toast.saveFailed', { error: String(err) }));
       return false;
     }
     if (finished.current) return true; // asked twice: the first one ended it
     finished.current = true;
-    toast.success('Bozza salvata');
+    toast.success(t('toast.saved'));
     closeCompose();
     return true;
   };
@@ -181,7 +183,7 @@ export function useComposeForm(dto: ComposeDto) {
     finished.current = true;
     void queue(async () => {
       if (draftId.current) await discardDraft.mutateAsync(draftId.current);
-    }).catch((err) => toast.error(`Eliminazione della bozza non riuscita: ${String(err)}`));
+    }).catch((err) => toast.error(t('toast.deleteFailed', { error: String(err) })));
     closeCompose();
   };
   const askToRemove = () => (dirty || draftId.current ? setConfirm('delete') : remove());
@@ -192,8 +194,8 @@ export function useComposeForm(dto: ComposeDto) {
     setConfirm(null);
     const r = commitPending();
     const all = [...r.to, ...r.cc, ...r.bcc];
-    if (all.some((a) => !isValidAddress(a))) return void toast.error('Correggi gli indirizzi non validi prima di inviare.');
-    if (all.length === 0) return void toast.error('Aggiungi almeno un destinatario.');
+    if (all.some((a) => !isValidAddress(a))) return void toast.error(t('toast.invalidAddresses'));
+    if (all.length === 0) return void toast.error(t('toast.noRecipient'));
     if (!subject.trim() && !asked.includes('subject')) return setConfirm('subject');
     if (missingAttachment && !asked.includes('attachment')) return setConfirm('attachment');
     // Saves still queued are skipped, which is fine: the send carries the
@@ -202,27 +204,27 @@ export function useComposeForm(dto: ComposeDto) {
     setIsLeaving(true);
     try {
       await queue(async () => sendCompose.mutateAsync(await buildInput(r)));
-      toast.success('Messaggio inviato');
+      toast.success(t('toast.sent'));
       closeCompose();
     } catch (err) {
       finished.current = false;
       setIsLeaving(false);
       dropNext();
-      toast.error(`Invio non riuscito: ${String(err)}`);
+      toast.error(t('toast.sendFailed', { error: String(err) }));
     }
   };
 
   const saveNow = async () => {
     try {
       await save(commitPending());
-      toast.success('Bozza salvata');
+      toast.success(t('toast.saved'));
     } catch (err) {
-      toast.error(`Salvataggio della bozza non riuscito: ${String(err)}`);
+      toast.error(t('toast.saveFailed', { error: String(err) }));
     }
   };
 
   const autosave = useEffectEvent(() => {
-    save().catch((err) => toast.error(`Salvataggio automatico non riuscito: ${String(err)}`));
+    save().catch((err) => toast.error(t('toast.autosaveFailed', { error: String(err) })));
   });
   useEffect(() => {
     if (!changed) return;
@@ -243,7 +245,9 @@ export function useComposeForm(dto: ComposeDto) {
 
   // What the list and the folder bar need to know of it.
   const firstRecipient = addresses.length > 0 ? parseAddress(addresses[0]) : null;
-  const title = subject.trim() || (firstRecipient && `A ${firstRecipient.name ?? firstRecipient.email}`) || 'Nuova mail';
+  const title = subject.trim()
+    || (firstRecipient && t('toRecipient', { name: firstRecipient.name ?? firstRecipient.email }))
+    || t('newMail');
   useEffect(() => {
     report({ draftId: draftId.current, title });
   }, [report, title, saveDraft.data]);
@@ -253,7 +257,7 @@ export function useComposeForm(dto: ComposeDto) {
     const total = [...files, ...added, ...images.map((i) => i.blob)].reduce((n, f) => n + f.size, 0)
       + forwarded.reduce((n, a) => n + a.size, 0);
     if (total > SIZE_WARNING_BYTES) {
-      toast.warning(`Allegati per ${formatSize(total)}: molti server rifiutano messaggi oltre 25 MB.`);
+      toast.warning(t('toast.tooLarge', { size: formatSize(total) }));
     }
     setFiles((prev) => [...prev, ...added]);
   };
@@ -282,7 +286,7 @@ export function useComposeForm(dto: ComposeDto) {
     // Pending text counts as a recipient here; it is validated on send.
     canSend: (addresses.length > 0 || hasPending) && !hasInvalid && !sendCompose.isPending,
     isSending: sendCompose.isPending,
-    status: saveDraft.isPending ? 'Salvataggio…' : saved ? 'Salvata in Bozze' : '',
+    status: saveDraft.isPending ? t('status.saving') : saved ? t('status.saved') : '',
     isLeaving,
     confirm, setConfirm,
     send, saveNow, close, remove, askToRemove,

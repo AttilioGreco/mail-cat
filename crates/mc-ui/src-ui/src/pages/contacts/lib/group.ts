@@ -1,4 +1,5 @@
 import type { ContactCard, ContactGroup, RemoteContact } from '@/entities/contact';
+import { currentLanguage, i18n } from '@/shared/i18n';
 
 export interface Listed {
   /** Unique across accounts and the harvested group. */
@@ -21,11 +22,6 @@ export type Row =
   | { kind: 'account'; key: string; label: string; accountId: string; notice: 'missing_permission' | 'error' | null }
   | { kind: 'book'; key: string; label: string }
   | { kind: 'contact'; key: string; contact: Listed };
-
-export const HARVESTED_LABEL = 'Dalle mail';
-
-const collator = new Intl.Collator('it', { sensitivity: 'base' });
-const byName = (a: Listed, b: Listed) => collator.compare(a.displayName, b.displayName);
 
 const matches = (c: Listed, q: string) =>
   [c.displayName, c.organization ?? '', ...c.emails, ...c.phones].some((v) => v.toLowerCase().includes(q));
@@ -57,8 +53,15 @@ export function mergeHarvested(harvested: ContactCard[], synced: Set<string>): C
  * The list as flat rows (headers and contacts) so it can be virtualised. While
  * searching, groups with no match disappear, except an account whose notice must stay.
  */
-export function buildRows(groups: ContactGroup[], harvested: ContactCard[], query: string): Row[] {
+export function buildRows(
+  groups: ContactGroup[],
+  harvested: ContactCard[],
+  query: string,
+  harvestedLabel: string = i18n.t('contacts:harvested'),
+): Row[] {
   const q = query.trim().toLowerCase();
+  const collator = new Intl.Collator(currentLanguage(), { sensitivity: 'base' });
+  const byName = (a: Listed, b: Listed) => collator.compare(a.displayName, b.displayName);
   const keep = (c: Listed) => !q || matches(c, q);
   const rows: Row[] = [];
 
@@ -115,7 +118,7 @@ export function buildRows(groups: ContactGroup[], harvested: ContactCard[], quer
     .filter(keep)
     .sort(byName);
   if (fromMail.length > 0) {
-    rows.push({ kind: 'account', key: 'harvested', label: HARVESTED_LABEL, accountId: '', notice: null });
+    rows.push({ kind: 'account', key: 'harvested', label: harvestedLabel, accountId: '', notice: null });
     for (const contact of fromMail) rows.push({ kind: 'contact', key: contact.key, contact });
   }
   return rows;

@@ -6,11 +6,7 @@ import { addressKey, mergeAddresses, parseAddress } from '../lib/addresses';
 import type { BodyKind, Identity } from '../model/composeTypes';
 import type { ComposeForm, Recipients } from '../model/useComposeForm';
 import { RecipientField } from './RecipientField';
-
-const KINDS: { value: BodyKind; label: string }[] = [
-  { value: 'html', label: 'Testo formattato' },
-  { value: 'markdown', label: 'Markdown' },
-];
+import { useTranslation } from 'react-i18next';
 
 const TRIGGER =
   'h-7 gap-2 border-0 bg-transparent px-0 text-[13px] shadow-none dark:bg-transparent dark:hover:bg-transparent';
@@ -29,6 +25,7 @@ interface ComposeHeaderProps {
 
 /** Who it goes to and who it comes from. */
 export function ComposeHeader({ form, identities, people, flagged, inline, focusRecipients }: ComposeHeaderProps) {
+  const { t } = useTranslation(['compose-message', 'common']);
   const { recipients, setRecipients, pending, setPending, accountId } = form;
   const [shown, setShown] = useState({ cc: false, bcc: false });
 
@@ -61,28 +58,34 @@ export function ComposeHeader({ form, identities, people, flagged, inline, focus
   );
 
   const identity = identities.find((i) => i.accountId === accountId);
+  const kinds: { value: BodyKind; label: string }[] = [
+    { value: 'html', label: t('kind.html') },
+    { value: 'markdown', label: 'Markdown' },
+  ];
 
   return (
     <div className="shrink-0">
-      <RecipientField {...field('A', 'to')} autoFocus={focusRecipients}>
+      <RecipientField {...field(t('recipients.to'), 'to')} autoFocus={focusRecipients}>
         {missingNames.length > 0 && link(
-          missingNames.length > 1 ? `Aggiungi ${missingNames[0]} e altri ${missingNames.length - 1}` : `Aggiungi ${missingNames[0]}`,
+          missingNames.length > 1
+            ? t('recipients.addMore', { name: missingNames[0], count: missingNames.length - 1 })
+            : t('recipients.addOne', { name: missingNames[0] }),
           () => setRecipients({ ...recipients, to: [...recipients.to, ...missing.to], cc: [...recipients.cc, ...missing.cc] }),
         )}
-        {!inUse('cc') && link('Cc', () => setShown({ ...shown, cc: true }))}
-        {!inUse('bcc') && link('Ccn', () => setShown({ ...shown, bcc: true }))}
+        {!inUse('cc') && link(t('recipients.cc'), () => setShown({ ...shown, cc: true }))}
+        {!inUse('bcc') && link(t('recipients.bcc'), () => setShown({ ...shown, bcc: true }))}
       </RecipientField>
-      {inUse('cc') && <RecipientField {...field('Cc', 'cc')} autoFocus={shown.cc} />}
-      {inUse('bcc') && <RecipientField {...field('Ccn', 'bcc')} autoFocus={shown.bcc} />}
+      {inUse('cc') && <RecipientField {...field(t('recipients.cc'), 'cc')} autoFocus={shown.cc} />}
+      {inUse('bcc') && <RecipientField {...field(t('recipients.bcc'), 'bcc')} autoFocus={shown.bcc} />}
 
       <div className={cn('flex items-center', inline ? 'h-8 gap-2' : 'h-[42px] border-b border-border')}>
-        <span className={cn('shrink-0 text-[13px] text-muted-foreground', !inline && 'w-[68px]')}>Da</span>
+        <span className={cn('shrink-0 text-[13px] text-muted-foreground', !inline && 'w-[68px]')}>{t('recipients.from')}</span>
         <Select
           value={accountId}
           onValueChange={(v: string | null) => v && form.setAccountId(v)}
           items={identities.map((i) => ({ value: i.accountId, label: i.email }))}
         >
-          <SelectTrigger size="sm" aria-label="Da" className={cn(TRIGGER, 'min-w-0')}>
+          <SelectTrigger size="sm" aria-label={t('recipients.from')} className={cn(TRIGGER, 'min-w-0')}>
             {identity && (
               <span className="flex min-w-0 items-center gap-2">
                 <SenderAvatar name={identity.displayName} size={22} />
@@ -100,12 +103,12 @@ export function ComposeHeader({ form, identities, people, flagged, inline, focus
           </SelectContent>
         </Select>
         {form.chooseKind && (
-          <Select value={form.bodyKind} onValueChange={(v: BodyKind | null) => v && form.chooseKind?.(v)} items={KINDS}>
-            <SelectTrigger size="sm" aria-label="Formato del testo" className={cn(TRIGGER, 'ml-auto text-muted-foreground')}>
+          <Select value={form.bodyKind} onValueChange={(v: BodyKind | null) => v && form.chooseKind?.(v)} items={kinds}>
+            <SelectTrigger size="sm" aria-label={t('kind.label')} className={cn(TRIGGER, 'ml-auto text-muted-foreground')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {KINDS.map((k) => <SelectItem key={k.value} value={k.value} className="text-[13px]">{k.label}</SelectItem>)}
+              {kinds.map((k) => <SelectItem key={k.value} value={k.value} className="text-[13px]">{k.label}</SelectItem>)}
             </SelectContent>
           </Select>
         )}

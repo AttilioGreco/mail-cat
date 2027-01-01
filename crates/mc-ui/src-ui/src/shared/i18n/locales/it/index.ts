@@ -4,7 +4,11 @@ import agendaPane from './agenda-pane.json';
 import appUpdate from './app-update.json';
 import calendar from './calendar.json';
 import common from './common.json';
+import composeMessage from './compose-message.json';
+import contacts from './contacts.json';
 import dates from './dates.json';
+import editContact from './edit-contact.json';
+import editEvent from './edit-event.json';
 import folderBar from './folder-bar.json';
 import manageFolders from './manage-folders.json';
 import message from './message.json';
@@ -25,7 +29,11 @@ export default {
   'app-update': appUpdate,
   calendar,
   common,
+  'compose-message': composeMessage,
+  contacts,
   dates,
+  'edit-contact': editContact,
+  'edit-event': editEvent,
   'folder-bar': folderBar,
   'manage-folders': manageFolders,
   message,

@@ -6,13 +6,14 @@ import { Button } from '@/shared/ui/button';
 import { SyncDavButton } from '@/features/sync-dav';
 import { type View } from '../lib/time';
 import { useCalendarView } from '../model/view-store';
+import { useTranslation } from 'react-i18next';
 
-const VIEWS: { id: View; label: string }[] = [
-  { id: 'day', label: 'Giorno' },
-  { id: 'workweek', label: 'Settimana lavorativa' },
-  { id: 'week', label: 'Settimana' },
-  { id: 'month', label: 'Mese' },
-];
+const VIEWS = [
+  { id: 'day', label: 'view.day' },
+  { id: 'workweek', label: 'view.workweek' },
+  { id: 'week', label: 'view.week' },
+  { id: 'month', label: 'view.month' },
+] as const satisfies readonly { id: View; label: string }[];
 
 function title(view: View, days: Date[], date: Date): string {
   if (view === 'day') return format(date, 'EEEE d MMMM yyyy', { locale: dateFnsLocale() });
@@ -24,12 +25,13 @@ function title(view: View, days: Date[], date: Date): string {
 }
 
 export function Toolbar({ days }: { days: Date[] }) {
+  const { t } = useTranslation('calendar');
   const { view, date, setView, today, step } = useCalendarView();
   return (
     <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
-      <Button variant="outline" size="sm" onClick={today}>Oggi</Button>
-      <Button variant="ghost" size="icon-sm" aria-label="Precedente" onClick={() => step(-1)}><ChevronLeft /></Button>
-      <Button variant="ghost" size="icon-sm" aria-label="Successivo" onClick={() => step(1)}><ChevronRight /></Button>
+      <Button variant="outline" size="sm" onClick={today}>{t('today')}</Button>
+      <Button variant="ghost" size="icon-sm" aria-label={t('previous')} onClick={() => step(-1)}><ChevronLeft /></Button>
+      <Button variant="ghost" size="icon-sm" aria-label={t('next')} onClick={() => step(1)}><ChevronRight /></Button>
       <h2 className="min-w-0 flex-1 truncate text-sm font-semibold capitalize">{title(view, days, date)}</h2>
       <SyncDavButton feature="calendar" />
       <div className="flex rounded-lg border border-border p-0.5">
@@ -43,7 +45,7 @@ export function Toolbar({ days }: { days: Date[] }) {
               view === v.id ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground',
             )}
           >
-            {v.label}
+            {t(v.label)}
           </button>
         ))}
       </div>

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useUpdateEvent, type AccountEvent, type EventOccurrence } from '@/entities/calendar';
+import { i18n } from '@/shared/i18n';
 
 /**
  * Move or resize an event so the grid follows the pointer at once; the cached
@@ -26,7 +27,7 @@ export function useReschedule() {
       });
     } catch (err) {
       for (const [key, data] of before) queryClient.setQueryData(key, data);
-      toast.error(`Impossibile spostare l'evento: ${String(err)}`);
+      toast.error(i18n.t('edit-event:moveFailed', { error: String(err) }));
     }
   };
 }
