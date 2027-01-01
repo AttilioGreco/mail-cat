@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import { it } from 'date-fns/locale';
+import { dateFnsLocale } from '@/shared/i18n';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { useAccounts, type Account } from '@/entities/account';
@@ -10,7 +10,7 @@ function describe(account: Account): string {
   const auth = account.auth;
   if (auth?.davLastError) return `${account.name}: ${auth.davLastError}`;
   if (!auth?.davLastSync) return `${account.name}: non ancora sincronizzato`;
-  const ago = formatDistanceToNow(new Date(auth.davLastSync), { addSuffix: true, locale: it });
+  const ago = formatDistanceToNow(new Date(auth.davLastSync), { addSuffix: true, locale: dateFnsLocale() });
   return `${account.name}: Ultima sincronizzazione: ${ago}`;
 }
 

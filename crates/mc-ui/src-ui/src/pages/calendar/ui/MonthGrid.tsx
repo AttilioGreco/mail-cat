@@ -1,8 +1,9 @@
 import { format, isSameDay, isSameMonth } from 'date-fns';
+import { dateFnsLocale } from '@/shared/i18n';
 import { cn } from '@/shared/lib/utils';
 import type { AccountEvent } from '@/entities/calendar';
 import type { MenuTarget } from '../lib/menu';
-import { LOCALE, atMinute, coversDay } from '../lib/time';
+import { atMinute, coversDay } from '../lib/time';
 import { EventChip } from './EventBlock';
 
 const MAX_CHIPS = 3;
@@ -26,7 +27,7 @@ export function MonthGrid({ days, date, events, onCreate, onOpen, onMenu, onPick
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="grid grid-cols-7 border-b border-border text-center text-xs text-muted-foreground">
         {days.slice(0, 7).map((d) => (
-          <div key={+d} className="py-1.5">{format(d, 'EEE', { locale: LOCALE })}</div>
+          <div key={+d} className="py-1.5">{format(d, 'EEE', { locale: dateFnsLocale() })}</div>
         ))}
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-7" style={{ gridTemplateRows: `repeat(${days.length / 7}, minmax(0, 1fr))` }}>

@@ -1,5 +1,5 @@
 import { addDays, format, isSameDay, isToday, startOfDay } from 'date-fns';
-import { it } from 'date-fns/locale';
+import { dateFnsLocale } from '@/shared/i18n';
 import { X } from 'lucide-react';
 import { useAccounts } from '@/entities/account';
 import { JoinButton, useAgendaPane, useCalendarGroups, useVisibleEvents, type AccountEvent } from '@/entities/calendar';
@@ -48,7 +48,7 @@ export function AgendaPane({ onOpenDay }: { onOpenDay: (day: Date) => void }) {
               className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
               onClick={() => onOpenDay(day)}
             >
-              {isToday(day) ? 'Oggi' : format(day, 'EEEE d MMMM', { locale: it })}
+              {isToday(day) ? 'Oggi' : format(day, 'EEEE d MMMM', { locale: dateFnsLocale() })}
             </button>
             {list.length === 0 && <p className="text-xs text-muted-foreground">Nessun evento.</p>}
             {list.map((e) => (

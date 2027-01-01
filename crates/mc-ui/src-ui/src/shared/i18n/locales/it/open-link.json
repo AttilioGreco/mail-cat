@@ -1,0 +1,27 @@
+{
+  "title": {
+    "web": "Stai per aprire un sito",
+    "phone": "Stai per aprire un altro programma",
+    "deceptive": "Attenzione: questo link può ingannare"
+  },
+  "description": {
+    "web": "Il link si apre nel browser, fuori da Mail Cat.",
+    "phone": "Il numero si apre nel programma per le telefonate."
+  },
+  "caution": {
+    "otherSite": "Nella mail c’è scritto {{named}}, ma il link porta a {{host}}.",
+    "disguised": "L’indirizzo può imitare quello di un altro sito: controllalo bene.",
+    "notEncrypted": "La connessione a questo sito non è cifrata."
+  },
+  "copy": {
+    "action": "Copia link",
+    "done": "Link copiato",
+    "failed": "Il link non è stato copiato"
+  },
+  "open": {
+    "action": "Apri",
+    "anyway": "Apri comunque",
+    "failed": "Il link non si è aperto"
+  },
+  "cancel": "Annulla"
+}

@@ -24,6 +24,7 @@ import {
 } from '../model/useAccountMutations';
 import { AddAccountDialog } from './AddAccountDialog';
 import { SimpleSelect } from '@/shared/ui/select';
+import { formatNumber } from '@/shared/i18n';
 
 export function AccountsSection({ accountActions }: { accountActions?: (account: Account) => ReactNode }) {
   const { data: accounts = [], isLoading, error } = useAccounts();
@@ -184,13 +185,13 @@ function AccountCard({
             label="Messaggi scaricati"
             done={stats.syncedMessages}
             total={stats.totalMessages}
-            missingLabel={`${missingEnvelopes.toLocaleString()} da scaricare`}
+            missingLabel={`${formatNumber(missingEnvelopes)} da scaricare`}
           />
           <ProgressRow
             label="Contenuti (body)"
             done={stats.syncedMessages - stats.pendingBodies}
             total={stats.syncedMessages}
-            missingLabel={`${stats.pendingBodies.toLocaleString()} in coda`}
+            missingLabel={`${formatNumber(stats.pendingBodies)} in coda`}
           />
           {lastBatch && stats.pendingBodies > 0 && <BodyBatchLine batch={lastBatch} />}
         </div>
@@ -400,7 +401,7 @@ function BodyBatchLine({ batch }: { batch: BodyBatch }) {
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
         <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
       </span>
-      ultimo lotto +{batch.added.toLocaleString()} · {seconds < 60 ? `${seconds}s fa` : `${Math.floor(seconds / 60)} min fa`}
+      ultimo lotto +{formatNumber(batch.added)} · {seconds < 60 ? `${seconds}s fa` : `${Math.floor(seconds / 60)} min fa`}
     </p>
   );
 }

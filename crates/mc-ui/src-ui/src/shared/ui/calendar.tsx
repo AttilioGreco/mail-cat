@@ -1,5 +1,5 @@
 import * as React from "react"
-import { it } from "date-fns/locale"
+import { dateFnsLocale } from "@/shared/i18n"
 import { cn } from "@/shared/lib/utils"
 import {
   DayPicker,
@@ -17,7 +17,7 @@ function Calendar({
   showOutsideDays = true,
   captionLayout = "label",
   buttonVariant = "ghost",
-  locale = it,
+  locale = dateFnsLocale(),
   weekStartsOn = 1,
   formatters,
   components,

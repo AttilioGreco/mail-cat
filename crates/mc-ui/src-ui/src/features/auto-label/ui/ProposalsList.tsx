@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { useProposalMutations } from '../model/useAutoLabel';
 import type { LabelProposal } from '../model/types';
+import { formatNumber } from '@/shared/i18n';
 
 function Proposal({ p, showGroup }: { p: LabelProposal; showGroup: boolean }) {
   const { accept, reject } = useProposalMutations();
@@ -32,8 +33,8 @@ function Proposal({ p, showGroup }: { p: LabelProposal; showGroup: boolean }) {
           className="h-8 text-sm font-medium"
         />
         <span className="shrink-0 text-[11px] text-muted">
-          {p.size.toLocaleString()} messaggi
-          {p.inbox > 0 && ` · ${p.inbox.toLocaleString()} in arrivo`}
+          {formatNumber(p.size)} messaggi
+          {p.inbox > 0 && ` · ${formatNumber(p.inbox)} in arrivo`}
           {showGroup && p.group && ` · ${p.group}`}
         </span>
       </div>
@@ -60,7 +61,7 @@ function Proposal({ p, showGroup }: { p: LabelProposal; showGroup: boolean }) {
         </Button>
         {confirmArchive ? (
           <>
-            <span className="text-[11px] text-muted">Toglierli da Posta in arrivo ({p.inbox.toLocaleString()})?</span>
+            <span className="text-[11px] text-muted">Toglierli da Posta in arrivo ({formatNumber(p.inbox)})?</span>
             <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmArchive(false)}>
               Annulla
             </Button>

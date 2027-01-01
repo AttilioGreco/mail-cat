@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
-import { it } from 'date-fns/locale';
+import { dateFnsLocale } from '@/shared/i18n';
 import { CalendarIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Calendar } from '@/shared/ui/calendar';
@@ -22,7 +22,7 @@ export function DatePicker({ value, onChange, disabled }: Props) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={<Button type="button" variant="outline" disabled={disabled} className="justify-start font-normal" />}>
         <CalendarIcon />
-        {valid ? format(date, 'EEE d MMM yyyy', { locale: it }) : 'Scegli una data'}
+        {valid ? format(date, 'EEE d MMM yyyy', { locale: dateFnsLocale() }) : 'Scegli una data'}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0">
         <Calendar

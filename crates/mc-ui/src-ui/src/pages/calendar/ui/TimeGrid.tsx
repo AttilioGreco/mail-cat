@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { format, isSameDay } from 'date-fns';
+import { dateFnsLocale } from '@/shared/i18n';
 import { cn } from '@/shared/lib/utils';
 import { isEditable, type AccountEvent } from '@/entities/calendar';
 import { slotAt, type MenuTarget } from '../lib/menu';
-import { LOCALE, coversDay, dayMinutes, layoutColumns } from '../lib/time';
+import { coversDay, dayMinutes, layoutColumns } from '../lib/time';
 import { useGridGestures } from '../model/useGridGestures';
 import { EventChip, SyncMarker, eventStyle, eventTitle, timeRange } from './EventBlock';
 
@@ -51,7 +52,7 @@ export function TimeGrid({ days, events, onCreate, onOpen, onReschedule, onMenu 
           {days.map((day) => (
             <div key={+day} className="flex-1 border-l border-border-subtle py-1.5 text-center text-xs">
               <span className={cn('rounded-full px-2 py-0.5', isSameDay(day, now) ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground')}>
-                {format(day, 'EEE d', { locale: LOCALE })}
+                {format(day, 'EEE d', { locale: dateFnsLocale() })}
               </span>
             </div>
           ))}

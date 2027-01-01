@@ -67,3 +67,4 @@ jobs:
       - run: bunx tsc --noEmit -p .
       - run: bunx eslint src
       - run: bun run lint:fsd
+      - run: bun run check

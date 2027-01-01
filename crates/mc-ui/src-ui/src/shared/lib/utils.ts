@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { i18n, intlLocale } from '@/shared/i18n';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -11,18 +12,18 @@ function daysAgo(date: Date): number {
   return day(new Date()) - day(date);
 }
 
-const timeOf = (date: Date) => date.toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' });
+const timeOf = (date: Date) => date.toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' });
 
 const dayOf = (date: Date, withYear: boolean) =>
-  date.toLocaleDateString('it', { day: 'numeric', month: 'short', ...(withYear && { year: 'numeric' }) });
+  date.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', ...(withYear && { year: 'numeric' }) });
 
 /** As short as a list row needs: the time today, then the day, then the date. */
 export function formatDate(isoDate: string): string {
   const date = new Date(isoDate);
   const days = daysAgo(date);
   if (days === 0) return timeOf(date);
-  if (days === 1) return 'ieri';
-  if (days >= 2 && days <= 6) return date.toLocaleDateString('it', { weekday: 'short' });
+  if (days === 1) return i18n.t('dates:yesterday');
+  if (days >= 2 && days <= 6) return date.toLocaleDateString(intlLocale(), { weekday: 'short' });
   return dayOf(date, days >= 365);
 }
 
@@ -31,11 +32,11 @@ export function formatDateTime(isoDate: string): string {
   const date = new Date(isoDate);
   const days = daysAgo(date);
   const day =
-    days === 0 ? 'oggi'
-    : days === 1 ? 'ieri'
-    : days >= 2 && days <= 6 ? date.toLocaleDateString('it', { weekday: 'short', day: 'numeric' })
+    days === 0 ? i18n.t('dates:today')
+    : days === 1 ? i18n.t('dates:yesterday')
+    : days >= 2 && days <= 6 ? date.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric' })
     : dayOf(date, date.getFullYear() !== new Date().getFullYear());
-  return `${day}, ${timeOf(date)}`;
+  return i18n.t('dates:dayAndTime', { day, time: timeOf(date) });
 }
 
 /** The mailbox to act on a message from, when all that is known is where it

@@ -1,3 +1,4 @@
+import { intlLocale } from '@/shared/i18n';
 import type { MailRowData } from '@/entities/message';
 
 export type ListItem = { heading: string } | { row: MailRowData };
@@ -14,7 +15,7 @@ function dayHeading(date: Date, now: Date): string {
   if (age === 1) return 'Ieri';
   if (age > 0 && age <= sinceMonday) return 'Questa settimana';
   if (age > 0 && age <= sinceMonday + 7) return 'Settimana scorsa';
-  const month = date.toLocaleDateString('it', {
+  const month = date.toLocaleDateString(intlLocale(), {
     month: 'long',
     ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
   });

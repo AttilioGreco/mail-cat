@@ -2,12 +2,10 @@ import {
   addDays, addMonths, addWeeks, addMinutes, endOfMonth, endOfWeek, getHours, getMinutes,
   isSameDay, startOfDay, startOfMonth, startOfWeek,
 } from 'date-fns';
-import { it } from 'date-fns/locale';
 import { coversDay } from '@/entities/calendar';
 
 export type View = 'day' | 'workweek' | 'week' | 'month';
 
-export const LOCALE = it;
 const WEEK = { weekStartsOn: 1 as const };
 export const SNAP_MINUTES = 15;
 export const DAY_MINUTES = 24 * 60;

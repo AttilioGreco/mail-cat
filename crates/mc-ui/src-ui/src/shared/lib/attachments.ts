@@ -1,3 +1,5 @@
+import { formatNumber } from '@/shared/i18n';
+
 /** An attachment as listed on a message; its content is downloaded on demand. */
 export interface Attachment {
   id: string;
@@ -23,5 +25,5 @@ export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const mega = bytes >= 1024 * 1024;
   const value = bytes / (mega ? 1024 * 1024 : 1024);
-  return `${value.toLocaleString('it', { maximumFractionDigits: mega ? 1 : 0 })} ${mega ? 'MB' : 'KB'}`;
+  return `${formatNumber(value, { maximumFractionDigits: mega ? 1 : 0 })} ${mega ? 'MB' : 'KB'}`;
 }

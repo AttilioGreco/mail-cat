@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { format, isSameMonth, isSameYear } from 'date-fns';
+import { dateFnsLocale } from '@/shared/i18n';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 import { SyncDavButton } from '@/features/sync-dav';
-import { LOCALE, type View } from '../lib/time';
+import { type View } from '../lib/time';
 import { useCalendarView } from '../model/view-store';
 
 const VIEWS: { id: View; label: string }[] = [
@@ -14,12 +15,12 @@ const VIEWS: { id: View; label: string }[] = [
 ];
 
 function title(view: View, days: Date[], date: Date): string {
-  if (view === 'day') return format(date, 'EEEE d MMMM yyyy', { locale: LOCALE });
-  if (view === 'month') return format(date, 'MMMM yyyy', { locale: LOCALE });
+  if (view === 'day') return format(date, 'EEEE d MMMM yyyy', { locale: dateFnsLocale() });
+  if (view === 'month') return format(date, 'MMMM yyyy', { locale: dateFnsLocale() });
   const [first, last] = [days[0], days[days.length - 1]];
-  if (isSameMonth(first, last)) return `${format(first, 'd')} – ${format(last, 'd MMMM yyyy', { locale: LOCALE })}`;
-  const from = format(first, isSameYear(first, last) ? 'd MMM' : 'd MMM yyyy', { locale: LOCALE });
-  return `${from} – ${format(last, 'd MMM yyyy', { locale: LOCALE })}`;
+  if (isSameMonth(first, last)) return `${format(first, 'd')} – ${format(last, 'd MMMM yyyy', { locale: dateFnsLocale() })}`;
+  const from = format(first, isSameYear(first, last) ? 'd MMM' : 'd MMM yyyy', { locale: dateFnsLocale() });
+  return `${from} – ${format(last, 'd MMM yyyy', { locale: dateFnsLocale() })}`;
 }
 
 export function Toolbar({ days }: { days: Date[] }) {

@@ -1,6 +1,7 @@
 import { ProgressRow } from '@/shared/ui/progress-row';
 import { useBackgroundStats } from '../model/useAutoLabel';
 import type { DiscoveryProgress, EmbedderState } from '../model/types';
+import { formatNumber } from '@/shared/i18n';
 
 const STATE_LABEL: Record<EmbedderState, string> = {
   off: 'Spento',
@@ -65,7 +66,7 @@ export function BackgroundStatsCard() {
           missingLabel={
             remaining === 0
               ? 'Tutti analizzati'
-              : `${remaining.toLocaleString()} da analizzare${
+              : `${formatNumber(remaining)} da analizzare${
                   s.perSecond > 0 ? ` · ${s.perSecond.toFixed(1)} messaggi/s` : ''
                 }${s.etaSeconds > 0 ? ` · ${eta(s.etaSeconds)}` : ''}`
           }
@@ -78,9 +79,9 @@ export function BackgroundStatsCard() {
           label={`${a.kind === 'undo' ? 'Annullamento' : 'Applicazione'}: ${a.label}`}
           done={a.done}
           total={a.total}
-          missingLabel={`${Math.max(0, a.total - a.done).toLocaleString()} messaggi da elaborare${
+          missingLabel={`${formatNumber(Math.max(0, a.total - a.done))} messaggi da elaborare${
             a.archived > 0
-              ? ` · ${a.archived.toLocaleString()} ${a.kind === 'undo' ? 'rimessi in' : 'tolti dalla'} posta in arrivo`
+              ? ` · ${formatNumber(a.archived)} ${a.kind === 'undo' ? 'rimessi in' : 'tolti dalla'} posta in arrivo`
               : ''
           }`}
         />
@@ -91,7 +92,7 @@ export function BackgroundStatsCard() {
           label={`Riaddestramento: ${r.scope}`}
           done={r.done}
           total={r.total}
-          missingLabel={`${Math.max(0, r.total - r.done).toLocaleString()} esempi da imparare`}
+          missingLabel={`${formatNumber(Math.max(0, r.total - r.done))} esempi da imparare`}
         />
       ))}
     </div>

@@ -1,0 +1,5 @@
+{
+  "today": "oggi",
+  "yesterday": "ieri",
+  "dayAndTime": "{{day}}, {{time}}"
+}

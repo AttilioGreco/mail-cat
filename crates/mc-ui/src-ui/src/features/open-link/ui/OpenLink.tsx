@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { Copy, ExternalLink } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -18,6 +19,7 @@ type MailLink = Extract<Link, { kind: 'mail' }>;
  * makes it look like. The clicks come from `MailFrame` or from `links.rs`.
  */
 export function OpenLink({ onMail }: { onMail: (link: MailLink) => void }) {
+  const { t } = useTranslation('open-link');
   const [link, setLink] = useState<Exclude<Link, MailLink> | null>(null);
   const write = useRef(onMail);
   useEffect(() => {
@@ -46,25 +48,21 @@ export function OpenLink({ onMail }: { onMail: (link: MailLink) => void }) {
   const close = () => setLink(null);
   const open = () => {
     close();
-    openUrl(link.url).catch((e) => toast.error('Il link non si è aperto', { description: String(e) }));
+    openUrl(link.url).catch((e) => toast.error(t('open.failed'), { description: String(e) }));
   };
   const copy = () => {
     close();
     navigator.clipboard.writeText(link.url).then(
-      () => toast.success('Link copiato'),
-      () => toast.error('Il link non è stato copiato'),
+      () => toast.success(t('copy.done')),
+      () => toast.error(t('copy.failed')),
     );
   };
   return (
     <AlertDialog open onOpenChange={(isOpen) => !isOpen && close()}>
       <AlertDialogContent className="data-[size=default]:sm:max-w-md">
         <AlertDialogHeader>
-          <AlertDialogTitle>{deceptive ? 'Attenzione: questo link può ingannare' : link.kind === 'web' ? 'Stai per aprire un sito' : 'Stai per aprire un altro programma'}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {link.kind === 'web'
-              ? 'Il link si apre nel browser, fuori da Mail Cat.'
-              : 'Il numero si apre nel programma per le telefonate.'}
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t(deceptive ? 'title.deceptive' : `title.${link.kind}`)}</AlertDialogTitle>
+          <AlertDialogDescription>{t(`description.${link.kind}`)}</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="min-w-0 rounded-lg border border-border bg-surface p-3">
           <p className="text-[15px] font-semibold break-all text-foreground">{link.kind === 'web' ? link.host : link.number}</p>
@@ -72,12 +70,12 @@ export function OpenLink({ onMail }: { onMail: (link: MailLink) => void }) {
             <p className="mt-1 max-h-24 overflow-y-auto font-mono text-xs break-all text-muted-foreground">{link.url}</p>
           )}
         </div>
-        {link.kind === 'web' && link.caution && <p className={deceptive ? 'text-sm font-medium text-destructive' : 'text-sm text-muted-foreground'}>{link.caution}</p>}
+        {link.kind === 'web' && link.caution && <p className={deceptive ? 'text-sm font-medium text-destructive' : 'text-sm text-muted-foreground'}>{t(`caution.${link.caution.kind}`, { ...link.caution })}</p>}
         <AlertDialogFooter>
-          <Button variant="ghost" className="sm:mr-auto" onClick={copy}><Copy />Copia link</Button>
-          <AlertDialogCancel variant={deceptive ? 'default' : 'outline'}>Annulla</AlertDialogCancel>
+          <Button variant="ghost" className="sm:mr-auto" onClick={copy}><Copy />{t('copy.action')}</Button>
+          <AlertDialogCancel variant={deceptive ? 'default' : 'outline'}>{t('cancel')}</AlertDialogCancel>
           <AlertDialogAction variant={deceptive ? 'destructive' : 'default'} onClick={open}>
-            <ExternalLink />{deceptive ? 'Apri comunque' : 'Apri'}
+            <ExternalLink />{t(deceptive ? 'open.anyway' : 'open.action')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

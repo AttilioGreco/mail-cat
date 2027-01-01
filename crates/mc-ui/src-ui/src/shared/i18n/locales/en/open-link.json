@@ -1,0 +1,27 @@
+{
+  "title": {
+    "web": "You are about to open a website",
+    "phone": "You are about to open another app",
+    "deceptive": "Careful: this link may be misleading"
+  },
+  "description": {
+    "web": "The link opens in your browser, outside Mail Cat.",
+    "phone": "The number opens in your calling app."
+  },
+  "caution": {
+    "otherSite": "The email says {{named}}, but the link goes to {{host}}.",
+    "disguised": "This address may be imitating another site: check it carefully.",
+    "notEncrypted": "The connection to this site is not encrypted."
+  },
+  "copy": {
+    "action": "Copy link",
+    "done": "Link copied",
+    "failed": "The link was not copied"
+  },
+  "open": {
+    "action": "Open",
+    "anyway": "Open anyway",
+    "failed": "The link did not open"
+  },
+  "cancel": "Cancel"
+}

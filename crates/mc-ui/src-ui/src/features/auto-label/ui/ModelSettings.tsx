@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { useEmbeddings } from '../model/useAutoLabel';
 import type { ModelOption, ModelProfile } from '../model/types';
+import { formatNumber } from '@/shared/i18n';
 
 const PROFILES: { value: ModelProfile; label: string }[] = [
   { value: 'light', label: 'Leggero' },
@@ -18,7 +19,7 @@ const TARGETS: Record<string, string> = {
   'npu-vitisai': 'NPU AMD (Vitis AI)',
 };
 
-const megabytes = (bytes: number) => Math.round(bytes / 1e6).toLocaleString();
+const megabytes = (bytes: number) => formatNumber(Math.round(bytes / 1e6));
 
 /** Size, memory and quality of a model, to choose by. */
 export function modelHint(m: ModelOption): string {

@@ -1,5 +1,8 @@
+/** Why a site deserves a second look; the words are in the dialog. */
+export type Caution = { kind: 'otherSite'; named: string; host: string } | { kind: 'disguised' } | { kind: 'notEncrypted' };
+
 export type Link =
-  | { kind: 'web'; url: string; host: string; caution: string | null; deceptive: boolean }
+  | { kind: 'web'; url: string; host: string; caution: Caution | null; deceptive: boolean }
   | { kind: 'phone'; url: string; number: string }
   | { kind: 'mail'; to: string[]; subject: string | null };
 
@@ -37,10 +40,9 @@ export function describeLink(address: string, texts: readonly string[] = []): Li
       // The host alone: "https://bank.it@evil.example" goes to evil.example.
       const disguised = url.username !== '' || url.hostname.split('.').some((part) => part.startsWith('xn--'));
       const named = texts.map((text) => otherSite(text, url.hostname)).find(Boolean);
-      const caution = named
-        ? `Nella mail c’è scritto ${named}, ma il link porta a ${url.hostname}.`
-        : disguised ? 'L’indirizzo può imitare quello di un altro sito: controllalo bene.'
-        : url.protocol === 'http:' ? 'La connessione a questo sito non è cifrata.' : null;
+      const caution: Caution | null = named ? { kind: 'otherSite', named, host: url.hostname }
+        : disguised ? { kind: 'disguised' }
+        : url.protocol === 'http:' ? { kind: 'notEncrypted' } : null;
       return { kind: 'web', url: url.href, host: url.host, caution, deceptive: disguised || named !== undefined };
     }
     case 'tel:':

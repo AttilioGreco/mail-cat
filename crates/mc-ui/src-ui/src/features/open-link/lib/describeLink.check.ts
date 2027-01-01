@@ -7,11 +7,11 @@ const eq = (address: string, expected: unknown) => {
     throw new Error(`${address}: got ${JSON.stringify(actual)}, want ${JSON.stringify(expected)}`);
   }
 };
-const DISGUISED = 'L’indirizzo può imitare quello di un altro sito: controllalo bene.';
+const DISGUISED = { kind: 'disguised' };
 
 eq('https://x.it/a?b=c', { kind: 'web', url: 'https://x.it/a?b=c', host: 'x.it', caution: null, deceptive: false });
 eq('http://x.it:8080/', {
-  kind: 'web', url: 'http://x.it:8080/', host: 'x.it:8080', caution: 'La connessione a questo sito non è cifrata.', deceptive: false,
+  kind: 'web', url: 'http://x.it:8080/', host: 'x.it:8080', caution: { kind: 'notEncrypted' }, deceptive: false,
 });
 eq('https://banca.it@evil.example/', {
   kind: 'web', url: 'https://banca.it@evil.example/', host: 'evil.example', caution: DISGUISED, deceptive: true,

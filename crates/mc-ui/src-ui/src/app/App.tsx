@@ -1,4 +1,5 @@
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
+import { useTranslation } from 'react-i18next';
 import { MainPage } from '@/pages/main';
 import { CalendarPage, useCalendarView } from '@/pages/calendar';
 import { ContactsPage } from '@/pages/contacts';
@@ -38,6 +39,8 @@ export default function App() {
  * deep-linkable URLs show up.
  */
 function Router() {
+  // A change of language redraws the dates and numbers of every screen too.
+  useTranslation();
   const { settingsOpen, openSettings, closeSettings } = useSettingsStore();
   const { labelsOpen, closeLabels } = useLabelsPage();
   const openCompose = useComposeStore((s) => s.openCompose);

@@ -14,6 +14,7 @@ import {
   useUnblockRule,
 } from '../model/useAutoLabel';
 import { APPLY_MODES, THRESHOLDS, type ApplyPreview, type LabelMode } from '../model/types';
+import { formatNumber } from '@/shared/i18n';
 
 const MODES: { value: LabelMode; label: string }[] = [
   { value: 'off', label: 'Disattivata' },
@@ -56,10 +57,10 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
   const selectedAdvice = threshold === advice?.threshold && weight === (advice?.knnPercent ?? 40);
   const thresholds = THRESHOLDS.map((t) => ({
     value: String(t.value),
-    label: `${t.label} (${t.value.toLocaleString('it-IT')})`,
+    label: `${t.label} (${formatNumber(t.value)})`,
   }));
   if (!thresholds.some((t) => t.value === String(threshold))) {
-    thresholds.unshift({ value: String(threshold), label: `Personalizzata (${threshold.toLocaleString('it-IT')})` });
+    thresholds.unshift({ value: String(threshold), label: `Personalizzata (${formatNumber(threshold)})` });
   }
 
   const close = () => {
@@ -183,7 +184,7 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                     ) : advice ? (
                       <>
                         <p>
-                          Soglia {advice.threshold.toLocaleString('it-IT')} con peso dei messaggi simili al {advice.knnPercent ?? 40}%.
+                          Soglia {formatNumber(advice.threshold)} con peso dei messaggi simili al {advice.knnPercent ?? 40}%.
                           {' '}Nella verifica più recente, {advice.correct} previsioni su {advice.flagged} coincidevano
                           con le etichette presenti. Con le sole parole, {advice.bayesCorrect} su {advice.bayesFlagged}.
                         </p>
@@ -195,7 +196,7 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                           onClick={() => setDraft({ mode, threshold: advice.threshold, manual: threshold, knnPercent: advice.knnPercent })}
                         >
                           {selectedAdvice ? 'Calibrazione selezionata' : 'Usa calibrazione'}
-                          {' '}({advice.threshold.toLocaleString('it-IT')})
+                          {' '}({formatNumber(advice.threshold)})
                         </Button>
                       </>
                     ) : (
