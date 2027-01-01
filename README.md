@@ -1,13 +1,21 @@
-# mail-cat
+# Mail Cat
 
-A local-first desktop email client written in Rust: a headless gRPC daemon that owns
-sync, storage and search, plus a Tauri/React UI and a CLI that both talk to it.
+An open source desktop email client for Linux, Windows and macOS, written in Rust.
+Your mail stays on your computer, and keeps arriving when the window is closed.
 
-Mail lives on your machine — an event-sourced sled store, a Tantivy full-text index,
-and credentials in the OS keychain. Nothing is sent anywhere except to your mail provider.
+![Mail Cat with a conversation open, dark theme. The mail shown is invented.](docs/images/reader.webp)
 
-**Status:** alpha, actively developed. Linux is the only packaged target so far.
-195 tests pass on `main`.
+**[Website](https://mail-cat.crazylinux.it)** ·
+**[Download](https://github.com/AttilioGreco/mail-cat/releases/latest)** ·
+**[Install guide](docs/install.md)** · **[Searching](docs/search.md)**
+
+A background service owns sync, storage and search; a Tauri/React window and a command-line
+client both talk to it over gRPC. Mail lives in a local SQLite event store with a Tantivy
+full-text index, and credentials in the system keychain. There is no Mail Cat account, no
+telemetry and no server of ours in between.
+
+**Status:** alpha, actively developed. The interface is in Italian only for now; English is
+[planned](docs/i18n.md). The picture shows the version in development.
 
 ---
 
@@ -25,6 +33,7 @@ and credentials in the OS keychain. Nothing is sent anywhere except to your mail
   Markdown, flags, move, trash and delete synced back to the server.
 - **Lazy body backfill**: initial sync pulls envelopes only, bodies stream in afterwards
   at a configurable rate so large mailboxes don't blow a provider's daily bandwidth cap.
+- **Calendars and contacts** synced over CalDAV and CardDAV.
 - **Desktop notifications**, keyboard shortcuts, light/dark theme, in-app account
   management and settings.
 - **CLI** (`mc`) against the same gRPC API — useful for debugging and scripting.
@@ -39,7 +48,7 @@ sits behind traits (ports) implemented in the infrastructure crate.
 | `mc-shared` | Cross-cutting types: pagination, errors, telemetry |
 | `mc-domain` | Aggregates, value objects, domain events, ports. Zero I/O deps |
 | `mc-application` | Commands, queries, buses, handlers, projections, sync service |
-| `mc-infrastructure` | IMAP/SMTP, OAuth2, sled event store, Tantivy, keychain |
+| `mc-infrastructure` | IMAP/SMTP, JMAP, CalDAV/CardDAV, OAuth2, SQLite event store, Tantivy, keychain |
 | `mc-interfaces` | gRPC services and mappers |
 | `mc-server` | The daemon: wiring, config, OAuth login/refresh, notifications |
 | `mc-client` | Typed async gRPC client |
@@ -49,7 +58,7 @@ sits behind traits (ports) implemented in the infrastructure crate.
 Dependency flow is one-way: `shared → domain → application → infrastructure/interfaces → server`.
 The UI never links the backend; it speaks gRPC through `mc-client`.
 
-Writes go through the command bus, land in the sled event store, and fan out to read-model
+Writes go through the command bus, land in the SQLite event store, and fan out to read-model
 and search-index projections via an in-process event bus. Reads hit the projections, never
 the event log.
 
@@ -82,7 +91,7 @@ The server reads `~/.config/mail-cat/config.toml`. Start from
 
 ```toml
 # socket_path = "/run/user/1000/mail-cat.sock"   # default: per-user local socket
-# db_path    = "~/.local/share/mail-cat/db"      # sled event store
+# db_path    = "~/.local/share/mail-cat/db"      # SQLite event store
 # index_path = "~/.local/share/mail-cat/index"   # Tantivy index
 
 [[accounts]]
@@ -130,7 +139,10 @@ just cli -- watch-unread --json      # initial Inbox counts, then changes across
 
 `mc` connects to the per-user local socket by default (`--socket` or `MAILCAT_SOCKET`).
 
-## Install
+## Install from source
+
+Ready-made installers are on the [releases page](https://github.com/AttilioGreco/mail-cat/releases/latest);
+[`docs/install.md`](docs/install.md) explains the first launch on each system.
 
 ```sh
 just install    # ~/.local/bin + systemd user service + desktop entry + icons
@@ -203,4 +215,4 @@ at Day 13; the git history is the accurate record after that.
 
 ## License
 
-MIT
+[MIT](LICENSE)
