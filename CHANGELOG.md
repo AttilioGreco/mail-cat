@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Before the Google sign-in, the app says what it will access and why, with a link to the privacy policy.
+
+### Changed
+
+- The app has a new icon: the cat of the other Cat apps, peeking out of an envelope.
+
 ### Fixed
 
 - Adding the first account on a new installation no longer fails because the configuration folder does not exist.

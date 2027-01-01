@@ -48,6 +48,8 @@
   },
   "oauth": {
     "intro": "Il login avviene nel browser. Al termine l'account viene salvato sul server e i token finiscono nel keychain di sistema.",
+    "googleAccess": "Google ti chiederà di consentire l'accesso a email, calendari e contatti. Mail Cat li usa per mostrare, cercare, inviare e organizzare la posta e per sincronizzare eventi e contatti. Restano su questo computer e non vengono condivisi con nessuno.",
+    "privacy": "Informativa sulla privacy",
     "provider": "Provider",
     "google": "Google (Gmail)",
     "microsoft": "Microsoft (Outlook)",

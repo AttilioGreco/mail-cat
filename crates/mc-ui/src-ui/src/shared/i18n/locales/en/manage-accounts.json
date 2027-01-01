@@ -48,6 +48,8 @@
   },
   "oauth": {
     "intro": "Signing in happens in the browser. When done, the account is saved on the server and the tokens go into the system keychain.",
+    "googleAccess": "Google will ask you to allow access to your email, calendars and contacts. Mail Cat uses them to show, search, send and organise your mail, and to sync events and contacts. They stay on this computer and are not shared with anyone.",
+    "privacy": "Privacy policy",
     "provider": "Provider",
     "google": "Google (Gmail)",
     "microsoft": "Microsoft (Outlook)",

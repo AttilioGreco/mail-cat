@@ -130,6 +130,23 @@ function OAuthForm({ onAdded }: { onAdded: () => void }) {
         <Input value={name} onChange={setName} placeholder={t('field.work')} />
       </Field>
 
+      {/* Google wants this in the app, right before its consent page (docs/google-verification.md). */}
+      {provider === 'google' && !succeeded && (
+        <p className="text-xs text-muted">
+          {t('oauth.googleAccess')}{' '}
+          <a
+            href="https://mail-cat.crazylinux.it/privacy/#google"
+            onClick={(e) => {
+              e.preventDefault();
+              void openUrl(e.currentTarget.href);
+            }}
+            className="text-accent underline"
+          >
+            {t('oauth.privacy')}
+          </a>
+        </p>
+      )}
+
       {event?.kind === 'awaiting_browser' && (
         <Notice icon={<Loader2 size={14} className="animate-spin" />}>
           {t('oauth.waiting')}
