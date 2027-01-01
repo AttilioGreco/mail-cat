@@ -19,6 +19,16 @@ They must be the same in `crates/mc-infrastructure/src/oauth/presets.rs`, in the
 - Notice in the app right before the consent page (`AddAccountDialog.tsx`).
 - Tokens in the system keychain; removing an account deletes its data.
 
+## Project and clients
+
+The Cloud project belongs to an account used only for Mail Cat, never a personal one: a suspension must not take someone's mailbox with it. In a new project:
+
+1. Enable the Google Calendar, CalDAV and CardDAV APIs (the app calls all three; IMAP and SMTP need none).
+2. Create an OAuth client of type **Desktop app**.
+3. Put its ID and secret in `.envrc` and in the GitHub secrets (`docs/release.md`), then release.
+
+A refresh token works only with the client that obtained it, so every Google account must sign in again after the change. Delete the old client once everyone has.
+
 ## To do by hand
 
 1. Verify `crazylinux.it` in [Search Console](https://search.google.com/search-console) (DNS record) with a Google account that is Owner or Editor of the Cloud project.
