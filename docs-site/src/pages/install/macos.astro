@@ -1,12 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { downloads } from '../../data/downloads';
+import { downloads, is030 } from '../../data/downloads';
 const dmg = downloads.macos;
 ---
 <Base title="Install Mail Cat on macOS (Apple Silicon)" description="How to install the Mail Cat email client on an Apple Silicon Mac, open it the first time with the Open Anyway button, and uninstall it." prose>
 	<p><a href="/install/">All systems</a></p>
 	<h1>Install Mail Cat on macOS</h1>
-	<p>For Macs with Apple Silicon running macOS 12 or newer. There is no Intel build. The app is in Italian only for now.</p>
+	<p>For Macs with Apple Silicon running macOS 12 or newer. There is no Intel build.{is030 && ' The app is in Italian only for now.'}</p>
 
 	<h2>Steps</h2>
 	<ol>

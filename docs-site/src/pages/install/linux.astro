@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { downloads, version } from '../../data/downloads';
+import { downloads, version, is030 } from '../../data/downloads';
 const { appimage, deb, rpm } = downloads;
 ---
 <Base title="Install Mail Cat on Linux: AppImage, deb, rpm and NixOS" description={`How to install the Mail Cat email client on Linux: AppImage, Ubuntu and Debian (.deb), Fedora and openSUSE (.rpm), and NixOS with the flake.`} prose>
@@ -8,8 +8,7 @@ const { appimage, deb, rpm } = downloads;
 	<h1>Install Mail Cat on Linux</h1>
 	<p>
 		The packages are for x86_64 and need glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 or later. A keyring
-		that speaks the Secret Service protocol, such as GNOME Keyring, is needed to store passwords. The app is in Italian
-		only for now.
+		that speaks the Secret Service protocol, such as GNOME Keyring, is needed to store passwords. {is030 && 'The app is in Italian only for now.'}
 	</p>
 
 	<h2>Debian and Ubuntu (.deb)</h2>

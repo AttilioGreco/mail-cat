@@ -1,7 +1,5 @@
 ---
 import '../styles/global.css';
-import { Image } from 'astro:assets';
-import mark from '../assets/mark.png';
 import { repo } from '../data/downloads';
 
 interface Props {
@@ -12,8 +10,8 @@ interface Props {
 	noindex?: boolean;
 }
 
-// The two legal pages only pass a title: their files are used for OAuth
-// verification and stay as they are, so their descriptions live here.
+// The two legal pages only pass a title: their descriptions live here. Google
+// checks the privacy page for the OAuth verification (docs/google-verification.md).
 const legal: Record<string, string> = {
 	Privacy: 'Mail Cat privacy policy: what the desktop email client and this website do, and do not do, with your data.',
 	'Terms and Conditions': 'Mail Cat terms and conditions: MIT license, no warranty, liability, support and third-party mail services.',
@@ -49,24 +47,27 @@ const current = (href: string) => (Astro.url.pathname.startsWith(href) ? 'page' 
 		<meta property="og:image:height" content="630" />
 		<meta property="og:image:alt" content="Mail Cat, an open source desktop email client" />
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="theme-color" content="#fbf7f1" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="#15121c" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<slot name="head" />
 	</head>
 	<body class="font-sans antialiased">
-		<header class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-5">
+		<header class="border-b border-line">
+			<div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
 			<a href="/" class="flex items-center gap-2.5 text-xl font-bold tracking-tight">
-				<Image src={mark} width={40} height={40} densities={[2]} loading="eager" alt="" class="rounded-lg" />
+				<img src="/favicon.svg" width="44" height="44" alt="" />
 				<span>Mail Cat</span>
 			</a>
-			<nav aria-label="Main" class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted sm:gap-x-5">
+			<nav aria-label="Main" class="-mx-2 flex flex-wrap gap-1 text-sm text-muted">
 				{nav.map(([href, label]) => (
-					<a href={href} aria-current={current(href)} class="py-1 hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink">{label}</a>
+					<a href={href} aria-current={current(href)} class="rounded-lg px-2.5 py-1.5 hover:bg-raised hover:text-ink aria-[current=page]:bg-tint aria-[current=page]:font-medium aria-[current=page]:text-accent">{label}</a>
 				))}
-				<a href={repo} class="py-1 hover:text-ink">Source</a>
+				<a href={repo} class="rounded-lg px-2.5 py-1.5 hover:bg-raised hover:text-ink">Source</a>
 			</nav>
+			</div>
 		</header>
 		<main class="mx-auto max-w-6xl px-5 pb-16">
 			{prose

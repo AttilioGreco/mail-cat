@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { downloads, releasesUrl, repo, version, date } from '../../data/downloads';
+import { downloads, releasesUrl, repo, version, date, is030 } from '../../data/downloads';
 
 const systems = [
 	{ name: 'Linux', href: '/install/linux/', needs: 'x86_64, glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or later). NixOS through the flake.', files: [['AppImage', downloads.appimage], ['.deb', downloads.deb], ['.rpm', downloads.rpm]] as const },
@@ -16,7 +16,7 @@ const systems = [
 			configuration file to write. Latest version: {version}, released {date} (<a class="text-accent underline" href={releasesUrl}>release notes</a>).
 		</p>
 		<p class="mt-5 max-w-2xl rounded-xl bg-warn p-4">
-			<strong>The app is in Italian only for now.</strong> English is planned. It is also alpha software, and it is not
+			{is030 && <><strong>The app is in Italian only for now.</strong> English is planned. </>}Mail Cat is alpha software, and it is not
 			code-signed, so your system warns you the first time you open it.
 		</p>
 		<div class="mt-8 grid gap-5 lg:grid-cols-3">
