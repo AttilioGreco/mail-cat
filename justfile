@@ -180,6 +180,10 @@ watch:
 
 # ── Frontend ─────────────────────────────────────────────────────────────────
 
+# screenshot del sito dalla UI vera con posta inventata, in target/screenshots/ (tools/screenshots/README.md)
+screenshots:
+    node tools/screenshots/take.mjs
+
 # installa dipendenze npm del frontend
 [working-directory: 'crates/mc-ui/src-ui']
 ui-install:

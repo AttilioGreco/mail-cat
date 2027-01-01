@@ -132,10 +132,44 @@ jobs:
           done
           [ -z "$missing" ]
 
+  # Website screenshots of the real UI on invented mail, attached to the draft
+  # (tools/screenshots). Nice to have: a failure does not hold the release back.
+  screenshots:
+    needs: release
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core
+
+      - name: Frontend dependencies
+        working-directory: crates/mc-ui/src-ui
+        run: bun install --frozen-lockfile
+
+      - name: Take the screenshots
+        run: node tools/screenshots/take.mjs
+
+      - name: Attach them to the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" target/screenshots/*.png --clobber -R "$GITHUB_REPOSITORY"
+
   # Publishing only after every platform uploaded keeps latest.json from pointing
   # installed apps at a release that lacks their platform.
   publish:
-    needs: release
+    needs: [release, screenshots]
+    # Only the builds decide: failed screenshots still publish.
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - name: Publish the draft
