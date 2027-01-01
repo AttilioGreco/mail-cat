@@ -44,6 +44,34 @@ import { repo } from '../data/downloads';
 			browser, so Mail Cat never sees that password.
 		</p>
 
+		<h2 id="google">Google permissions, and why each one</h2>
+		<p>
+			When you add a Google account, Google asks you to allow three things. Mail Cat asks for these and no others, and
+			talks to Google directly from your computer.
+		</p>
+		<ul>
+			<li>
+				<strong>Gmail</strong>, <code>https://mail.google.com/</code>. Mail Cat reads your mail over IMAP and sends it
+				over SMTP, like other desktop clients. Google has <a href="https://developers.google.com/workspace/gmail/imap/xoauth2-protocol">one
+				permission for IMAP and SMTP</a>, and it is this one. The narrower ones, such as read only or send only, work
+				with the Gmail API, which Mail Cat does not use.
+			</li>
+			<li>
+				<strong>Calendar</strong>, <code>https://www.googleapis.com/auth/calendar</code>. It shows your calendars,
+				reminds you of events and lets you create, change and delete them, and subscribe to a colleague’s calendar. Read
+				only access would not save your changes. It uses CalDAV and the Google Calendar API.
+			</li>
+			<li>
+				<strong>Contacts</strong>, <code>https://www.googleapis.com/auth/carddav</code>. It shows your contacts,
+				completes addresses while you write and saves the changes you make to a contact. It uses CardDAV, and this is the
+				permission for that protocol.
+			</li>
+		</ul>
+		<p>
+			You can leave calendar and contacts out on Google’s page: mail works without them. What happens to the data, and how
+			to delete it or withdraw the access, is in the <a href="/privacy/#google">privacy policy</a>.
+		</p>
+
 		<h2 id="labels">Folders and labels</h2>
 		<p>
 			Traditional IMAP accounts work as folders. Gmail and JMAP accounts work as labels, so a message can be in several
