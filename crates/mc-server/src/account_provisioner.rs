@@ -129,7 +129,7 @@ fn append_account(config_path: &Path, params: &ProvisionParams) -> anyhow::Resul
     }
 
     accounts.push(table);
-    std::fs::write(config_path, doc.to_string())?;
+    crate::config::write_config(config_path, &doc.to_string())?;
     Ok(())
 }
 
@@ -208,6 +208,16 @@ mod tests {
         assert_eq!(parsed.accounts[0].email, "me@example.com");
         assert_eq!(parsed.accounts[0].imap_port, 993);
         assert_eq!(parsed.accounts[0].smtp.as_ref().unwrap().port, 587);
+    }
+
+    #[test]
+    fn first_account_creates_the_config_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("mail-cat/config.toml");
+
+        append_account(&path, &params("me@example.com")).unwrap();
+
+        assert!(path.exists());
     }
 
     #[test]

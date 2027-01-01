@@ -196,6 +196,14 @@ fn data_path(subdir: &str) -> String {
     )
 }
 
+/// Write `config.toml`, creating its directory: on a fresh install nothing else does.
+pub fn write_config(path: &Path, contents: &str) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, contents)
+}
+
 impl ServerConfig {
     /// Load configuration from TOML file.
     pub fn from_file(path: impl AsRef<Path>) -> anyhow::Result<Self> {

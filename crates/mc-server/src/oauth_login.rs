@@ -233,7 +233,7 @@ fn append_oauth_account(
     table["smtp"] = Item::Table(smtp);
 
     accounts.push(table);
-    std::fs::write(config_path, doc.to_string())?;
+    crate::config::write_config(config_path, &doc.to_string())?;
     Ok(())
 }
 
@@ -278,6 +278,16 @@ mod tests {
             Some(crate::config::OAuthProviderConfig::Google)
         );
         assert!(!written.contains("password"));
+    }
+
+    #[test]
+    fn first_oauth_account_creates_the_config_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("mail-cat/config.toml");
+
+        append_oauth_account(&path, "Work Gmail", "me@gmail.com", OAuthProvider::Google).unwrap();
+
+        assert!(path.exists());
     }
 
     #[test]
