@@ -223,7 +223,7 @@ mod tests {
 
         let service = ServerServiceServer::new(ServerServiceImpl::new(
             Arc::new(Notify::new()),
-            Default::default(),
+            dir.path().join("language"),
         ));
         tokio::spawn(
             tonic::transport::Server::builder()
@@ -233,5 +233,8 @@ mod tests {
 
         let client = mc_client::MailCatClient::connect(&path).await.unwrap();
         assert!(client.server_info().await.unwrap().is_some());
+        client.set_language("it").await.unwrap();
+        let saved = std::fs::read_to_string(dir.path().join("language")).unwrap();
+        assert_eq!(saved, "it");
     }
 }

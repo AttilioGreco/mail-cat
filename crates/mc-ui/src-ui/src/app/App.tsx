@@ -20,6 +20,7 @@ import { useAgendaPane, useDavChangesWatch } from '@/entities/calendar';
 import { Toaster } from '@/shared/ui/sonner';
 import { QueryProvider } from './model/QueryProvider';
 import { ThemeProvider } from './model/ThemeProvider';
+import { useServerLanguage } from './model/useServerLanguage';
 
 export default function App() {
   return (
@@ -58,6 +59,7 @@ function Router() {
   useDavChangesWatch();
   useAppUpdate();
   useServerAutostartError();
+  useServerLanguage();
 
   // Only the shortcuts that need no list context — the rest are bound where
   // their data lives (message list, message viewer).

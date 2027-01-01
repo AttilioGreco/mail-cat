@@ -166,6 +166,7 @@ const COMMANDS = {
 // The only commands allowed to answer nothing. Any other unknown one fails the
 // run: add it above with invented data, or here if the UI can do without.
 const EMPTY = {
+  set_language: null,
   get_message_tags: { suggestions: [], auto: [] },
   list_label_proposals: [],
   suggest_messages: [],

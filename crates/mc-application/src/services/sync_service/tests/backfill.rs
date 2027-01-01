@@ -105,7 +105,7 @@ async fn empty_backfill_queue_announces_itself() {
 
     assert_eq!(event.state, SyncState::FetchingMessageBody);
     assert_eq!(event.total, 0, "no backlog → no percentage to render");
-    assert!(event.message.contains("All message bodies"));
+    assert!(event.message.contains("tutte le mail"));
 }
 
 /// Backfill's whole point is avoiding one IMAP reconnect per message.
