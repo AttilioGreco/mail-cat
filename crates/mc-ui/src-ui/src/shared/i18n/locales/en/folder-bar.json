@@ -19,7 +19,6 @@
     "accessRequired": "Sign-in required",
     "openSettings": "Open settings",
     "passwordRefused": "Password refused",
-    "updatePassword": "Update password",
-    "restartServer": "Restart the server"
+    "updatePassword": "Update password"
   }
 }

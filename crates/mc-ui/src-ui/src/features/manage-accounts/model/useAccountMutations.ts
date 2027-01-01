@@ -82,15 +82,6 @@ export function useSyncNow() {
   });
 }
 
-/** Restart the server: what an OAuth client the server rejected needs. */
-export function useRestartServer() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => invoke('restart_server'),
-    onSuccess: () => queryClient.invalidateQueries(),
-  });
-}
-
 export type OAuthProviderId = 'google' | 'microsoft';
 
 export interface OAuthEventPayload {

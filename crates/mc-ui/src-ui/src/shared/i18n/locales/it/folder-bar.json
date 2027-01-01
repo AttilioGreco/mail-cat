@@ -19,7 +19,6 @@
     "accessRequired": "Accesso richiesto",
     "openSettings": "Apri impostazioni",
     "passwordRefused": "Password rifiutata",
-    "updatePassword": "Aggiorna password",
-    "restartServer": "Riavvia il server"
+    "updatePassword": "Aggiorna password"
   }
 }
