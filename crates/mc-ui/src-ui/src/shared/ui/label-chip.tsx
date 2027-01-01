@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { LabelDot } from './label-dot';
+import { useTranslation } from 'react-i18next';
 
 interface LabelChipProps {
   name: string;
@@ -12,6 +13,7 @@ interface LabelChipProps {
 }
 
 export function LabelChip({ name, tag = false, color, onRemove }: LabelChipProps) {
+  const { t } = useTranslation('shared');
   return (
     <span
       className={cn(
@@ -24,7 +26,7 @@ export function LabelChip({ name, tag = false, color, onRemove }: LabelChipProps
       {onRemove && (
         <button
           type="button"
-          aria-label={`Rimuovi ${name}`}
+          aria-label={t('removeLabel', { name })}
           onClick={onRemove}
           className="rounded-full hover:text-destructive focus-visible:outline focus-visible:outline-1"
         >

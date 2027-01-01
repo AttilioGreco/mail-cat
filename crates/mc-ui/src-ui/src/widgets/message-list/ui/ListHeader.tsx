@@ -4,6 +4,7 @@ import { useSessionStore, type ListFilter } from '@/entities/session';
 import { SearchBar } from '@/features/search-messages';
 import { cn } from '@/shared/lib/utils';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
+import { useTranslation } from 'react-i18next';
 
 const TEXT_BUTTON =
   'flex h-[30px] shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-muted-foreground transition-colors';
@@ -21,6 +22,7 @@ interface ListHeaderProps {
 
 /** The one header of the list, 148px high in every view. */
 export function ListHeader(p: ListHeaderProps) {
+  const { t } = useTranslation('message-list');
   return (
     <header className="@container shrink-0">
       <div className="flex h-[52px] items-center gap-3 pt-3.5 pr-4 pl-5">
@@ -41,12 +43,12 @@ export function ListHeader(p: ListHeaderProps) {
               <button
                 type="button"
                 onClick={p.onTrashAll}
-                title="Sposta nel cestino tutti i risultati mostrati"
-                aria-label="Cestina tutti i risultati"
+                title={t('header.trashResultsHint')}
+                aria-label={t('header.trashResults')}
                 className={cn(TEXT_BUTTON, 'hover:bg-surface-hover hover:text-destructive')}
               >
                 <Trash2 size={14} />
-                <span className="hidden @[360px]:inline">Tutti</span>
+                <span className="hidden @[360px]:inline">{t('header.all')}</span>
               </button>
             )}
           </>
@@ -58,15 +60,16 @@ export function ListHeader(p: ListHeaderProps) {
 
 function ViewMenu() {
   const { conversationMode, setConversationMode } = useSessionStore();
+  const { t } = useTranslation('message-list');
   const views = [
-    { label: 'Conversazioni', on: conversationMode, choose: () => setConversationMode(true) },
-    { label: 'Messaggi', on: !conversationMode, choose: () => setConversationMode(false) },
+    { label: t('view.conversations'), on: conversationMode, choose: () => setConversationMode(true) },
+    { label: t('view.messages'), on: !conversationMode, choose: () => setConversationMode(false) },
   ];
   return (
     <Popover>
       <PopoverTrigger
-        title="Scegli come vedere la posta"
-        aria-label="Vista"
+        title={t('view.choose')}
+        aria-label={t('view.label')}
         className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
       >
         <span className="hidden @[300px]:inline">{views.find((v) => v.on)?.label}</span>
@@ -90,12 +93,13 @@ function ViewMenu() {
 }
 
 function AgendaToggle() {
+  const { t } = useTranslation('message-list');
   const { open, toggle } = useAgendaPane();
   return (
     <button
       type="button"
-      title="Agenda"
-      aria-label="Mostra o nascondi l'agenda"
+      title={t('agenda.title')}
+      aria-label={t('agenda.toggle')}
       aria-pressed={open}
       onClick={toggle}
       className={cn('shrink-0 hover:text-foreground', open ? 'text-foreground' : 'text-muted-foreground')}
@@ -106,14 +110,15 @@ function AgendaToggle() {
 }
 
 function Filters() {
+  const { t } = useTranslation('message-list');
   const { listFilter, setListFilter, conversationMode } = useSessionStore();
   const filters: { value: ListFilter; label: string; short?: string }[] = [
-    { value: 'all', label: conversationMode ? 'Tutte' : 'Tutti' },
-    { value: 'unread', label: conversationMode ? 'Non lette' : 'Non letti' },
-    { value: 'starred', label: 'Con stella', short: 'Stella' },
+    { value: 'all', label: conversationMode ? t('filter.allConversations') : t('filter.allMessages') },
+    { value: 'unread', label: conversationMode ? t('filter.unreadConversations') : t('filter.unreadMessages') },
+    { value: 'starred', label: t('filter.starred'), short: t('filter.starredShort') },
   ];
   return (
-    <div role="group" aria-label="Filtro" className="flex min-w-0 gap-1">
+    <div role="group" aria-label={t('filter.label')} className="flex min-w-0 gap-1">
       {filters.map(({ value, label, short }) => (
         <button
           key={value}
@@ -142,26 +147,27 @@ function Filters() {
 }
 
 function SelectionBar({ count, onTrash, onClear }: { count: number; onTrash: () => void; onClear: () => void }) {
+  const { t } = useTranslation(['message-list', 'common']);
   const conversationMode = useSessionStore((s) => s.conversationMode);
   return (
     <>
       <span className="truncate pl-1 text-[13px] leading-[30px] font-semibold text-foreground">
-        {count} {conversationMode ? 'selezionate' : 'selezionati'}
+        {t(conversationMode ? 'selection.conversations' : 'selection.messages', { count })}
       </span>
       <div className="flex shrink-0 items-center">
         <button
           type="button"
-          title="Sposta nel cestino (Canc)"
+          title={t('selection.trashHint')}
           onClick={onTrash}
           className={cn(TEXT_BUTTON, 'text-foreground hover:bg-surface-hover')}
         >
           <Trash2 size={14} />
-          Cestina
+          {t('common:trash')}
         </button>
         <button
           type="button"
-          title="Annulla selezione"
-          aria-label="Annulla selezione"
+          title={t('selection.clear')}
+          aria-label={t('selection.clear')}
           onClick={onClear}
           className={cn(TEXT_BUTTON, 'hover:bg-surface-hover hover:text-foreground')}
         >

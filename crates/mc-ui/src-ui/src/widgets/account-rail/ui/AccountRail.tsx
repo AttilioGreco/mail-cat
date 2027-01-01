@@ -9,8 +9,10 @@ import { useSettingsStore } from '@/features/manage-settings';
 import { AddAccountDialog } from '@/features/manage-accounts';
 import { useSearchStore } from '@/features/search-messages';
 import { accountInitials, formatBadge } from '../model/badge';
+import { useTranslation } from 'react-i18next';
 
 export function AccountRail() {
+  const { t } = useTranslation('account-rail');
   const { selectedAccountId, selectAccount } = useSessionStore();
   const openSettings = useSettingsStore((s) => s.openSettings);
   const resetSearch = useSearchStore((s) => s.setSearchQuery);
@@ -29,14 +31,14 @@ export function AccountRail() {
   return (
     <nav className="flex h-full w-14 shrink-0 flex-col items-center gap-2 border-r border-border bg-background py-2">
       <div className="flex flex-col items-center gap-1 border-b border-border-subtle px-2 pb-2">
-        {SECTIONS.map(({ id, label, Icon }) => (
-          <RailButton key={id} label={label} active={section === id} onClick={() => setSection(id)}>
+        {SECTIONS.map(({ id, Icon }) => (
+          <RailButton key={id} label={t(`section.${id}`)} active={section === id} onClick={() => setSection(id)}>
             <Icon size={18} />
           </RailButton>
         ))}
       </div>
       {isLoading && <RefreshCw size={14} className="mt-2 animate-spin text-muted" />}
-      {error && <AlertCircle size={14} className="mt-2 text-destructive" aria-label="Server non raggiungibile" />}
+      {error && <AlertCircle size={14} className="mt-2 text-destructive" aria-label={t('unreachable')} />}
       <div className="flex min-h-0 flex-1 flex-col items-center gap-2 overflow-y-auto overflow-x-hidden p-2">
         {accounts.map((account) => (
           <RailAccount
@@ -51,10 +53,10 @@ export function AccountRail() {
           />
         ))}
       </div>
-      <RailButton label="Aggiungi account" onClick={() => setAddOpen(true)}>
+      <RailButton label={t('addAccount')} onClick={() => setAddOpen(true)}>
         <Plus size={18} />
       </RailButton>
-      <RailButton label="Impostazioni" onClick={openSettings}>
+      <RailButton label={t('settings')} onClick={openSettings}>
         <Settings size={18} />
       </RailButton>
       <AddAccountDialog open={addOpen} onClose={() => setAddOpen(false)} onAdded={() => setAddOpen(false)} />
@@ -62,10 +64,10 @@ export function AccountRail() {
   );
 }
 
-const SECTIONS: { id: Section; label: string; Icon: typeof Mail }[] = [
-  { id: 'mail', label: 'Posta', Icon: Mail },
-  { id: 'calendar', label: 'Calendario', Icon: CalendarDays },
-  { id: 'contacts', label: 'Contatti', Icon: Users },
+const SECTIONS: { id: Section; Icon: typeof Mail }[] = [
+  { id: 'mail', Icon: Mail },
+  { id: 'calendar', Icon: CalendarDays },
+  { id: 'contacts', Icon: Users },
 ];
 
 function RailButton({

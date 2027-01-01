@@ -1,3 +1,5 @@
+import { i18n } from '@/shared/i18n';
+
 /** The search language the server understands (see docs/search.md), for the box's hints. */
 export interface OperatorDoc {
   name: string;
@@ -5,23 +7,37 @@ export interface OperatorDoc {
   example: string;
 }
 
-export const OPERATORS: OperatorDoc[] = [
-  { name: 'from', hint: 'Mittente (indirizzo, nome o dominio)', example: 'from:facile.it' },
-  { name: 'to', hint: 'Destinatario', example: 'to:anna@example.com' },
-  { name: 'cc', hint: 'In copia', example: 'cc:anna@example.com' },
-  { name: 'subject', hint: 'Oggetto (anche sbj:)', example: 'subject:fattura' },
-  { name: 'label', hint: 'Etichetta, comprese le sotto-etichette', example: 'label:"Newsletter/The Space Cinema"' },
-  { name: 'in', hint: 'Cartella: inbox, sent, trash, spam, drafts, archive o un percorso', example: 'in:inbox' },
-  { name: 'account', hint: 'Account (nome, email o id)', example: 'account:lavoro' },
-  { name: 'is', hint: 'Stato: unread, read, starred, answered', example: 'is:unread' },
-  { name: 'has', hint: 'Ha un allegato', example: 'has:attachment' },
-  { name: 'filename', hint: 'Nome di un allegato', example: 'filename:fattura' },
-  { name: 'after', hint: 'Ricevuti da questa data', example: 'after:2026-01-31' },
-  { name: 'before', hint: 'Ricevuti prima di questa data', example: 'before:2026-02-01' },
-  { name: 'newer_than', hint: 'Più recenti di N giorni (d), mesi (m) o anni (y)', example: 'newer_than:7d' },
-  { name: 'older_than', hint: 'Più vecchi di N giorni, mesi o anni', example: 'older_than:1y' },
-  { name: 'list', hint: 'Lista di distribuzione (List-Id)', example: 'list:github' },
-];
+const NAMES = [
+  'from', 'to', 'cc', 'subject', 'label', 'in', 'account', 'is', 'has', 'filename',
+  'after', 'before', 'newer_than', 'older_than', 'list',
+] as const;
+
+const EXAMPLES: Partial<Record<(typeof NAMES)[number], string>> = {
+  from: 'from:facile.it',
+  to: 'to:anna@example.com',
+  cc: 'cc:anna@example.com',
+  label: 'label:"Newsletter/The Space Cinema"',
+  in: 'in:inbox',
+  is: 'is:unread',
+  has: 'has:attachment',
+  after: 'after:2026-01-31',
+  before: 'before:2026-02-01',
+  newer_than: 'newer_than:7d',
+  older_than: 'older_than:1y',
+  list: 'list:github',
+};
+
+// Getters: the words are those of the language at the moment they are read.
+export const OPERATORS: OperatorDoc[] = NAMES.map((name) => ({
+  name,
+  get hint() {
+    return i18n.t(`search-messages:operator.${name}`);
+  },
+  get example() {
+    // The rest have a word in their example.
+    return EXAMPLES[name] ?? i18n.t(`search-messages:example.${name as 'subject' | 'account' | 'filename'}`);
+  },
+}));
 
 const VALUES: Record<string, string[]> = {
   in: ['inbox', 'sent', 'trash', 'spam', 'drafts', 'archive'],

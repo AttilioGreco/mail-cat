@@ -6,6 +6,7 @@ import { LabelSettingsDialog, ProposalsBadge } from '@/features/auto-label';
 import { useLabelDialogs, useLabelsPage } from '@/features/manage-labels';
 import { useMarkMailboxRead } from '@/features/message-actions';
 import { LabelTree } from './LabelTree';
+import { useTranslation } from 'react-i18next';
 
 /** Gmail web's order: these first, the rest of the system mailboxes under "Altro". */
 const MAIN_KINDS: MailboxKind[] = ['inbox', 'starred', 'important', 'sent', 'drafts', 'archive'];
@@ -33,6 +34,7 @@ export function FolderTree({
   selectedMailboxId: string | null;
   onSelect: (mailboxId: string) => void;
 }) {
+  const { t } = useTranslation('folder-bar');
   const { data: all = [], isLoading, error } = useMailboxes(accountId);
   const mailboxes = useMemo(() => subscribedOnly(all), [all]);
   const markMailboxRead = useMarkMailboxRead();
@@ -65,7 +67,7 @@ export function FolderTree({
     return (
       <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted">
         <RefreshCw size={12} className="animate-spin" />
-        Loading…
+        {t('loading')}
       </div>
     );
   }
@@ -74,7 +76,7 @@ export function FolderTree({
     return (
       <div className="flex items-center gap-2 px-2 py-3 text-xs text-destructive">
         <AlertCircle size={12} />
-        Errore caricamento mailbox
+        {t('loadFailed')}
       </div>
     );
   }
@@ -108,18 +110,18 @@ export function FolderTree({
             className="flex w-full items-center gap-2 rounded-md px-2 h-8 text-sm text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
           >
             {moreOpen ? <ChevronDown size={15} className="shrink-0" /> : <ChevronRight size={15} className="shrink-0" />}
-            Altro
+            {t('more')}
           </button>
           {moreOpen && other.map(item)}
         </>
       )}
       {labels && (
         <div className="flex items-center justify-between px-2 pb-1 pt-4">
-          <h2 className="text-[10px] font-semibold uppercase tracking-wide text-muted">Etichette</h2>
+          <h2 className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t('labels.title')}</h2>
           <button
             type="button"
-            aria-label="Gestisci etichette"
-            title="Gestisci etichette"
+            aria-label={t('labels.manage')}
+            title={t('labels.manage')}
             onClick={openLabels}
             className="rounded p-0.5 text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
           >
@@ -150,7 +152,7 @@ export function FolderTree({
             className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
           >
             <MailCheck size={14} className="shrink-0" />
-            Segna tutti come letti
+            {t('menu.markAllRead')}
           </button>
           {labels && menu.mailbox.kind === 'custom' && (
             <button
@@ -162,7 +164,7 @@ export function FolderTree({
               className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
             >
               <Sparkles size={14} className="shrink-0" />
-              Etichetta automatica…
+              {t('menu.autoLabel')}
             </button>
           )}
           {labels && menu.mailbox.kind === 'custom' && (
@@ -176,7 +178,7 @@ export function FolderTree({
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
               >
                 <Pencil size={14} className="shrink-0" />
-                Rinomina o sposta…
+                {t('menu.rename')}
               </button>
               <button
                 type="button"
@@ -187,7 +189,7 @@ export function FolderTree({
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-destructive transition-colors hover:bg-surface-hover"
               >
                 <Trash2 size={14} className="shrink-0" />
-                Elimina…
+                {t('menu.delete')}
               </button>
             </>
           )}

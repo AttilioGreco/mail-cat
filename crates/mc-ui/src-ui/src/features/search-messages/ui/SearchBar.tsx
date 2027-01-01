@@ -7,6 +7,7 @@ import { OPERATORS, completionsFor, type Completion } from '../model/operators';
 import { Popover, PopoverTrigger, PopoverContent } from '@/shared/ui/popover';
 import { cn } from '@/shared/lib/utils';
 import type { Suggestion } from '../model/types';
+import { Trans, useTranslation } from 'react-i18next';
 
 /** Known prefix scopes: typing "sbj:" scopes to subject, etc. */
 const SCOPE_PREFIXES: Record<string, string> = {
@@ -32,30 +33,23 @@ interface FlatSuggestion {
   flatIndex: number;
 }
 
+const FIELDS = ['from_email', 'from_name', 'to', 'subject', 'body_text'] as const;
+
 interface SuggestionGroup {
-  field: string;
-  label: string;
+  field: (typeof FIELDS)[number];
   items: FlatSuggestion[];
 }
 
 function buildGroups(suggestions: Suggestion[]): { groups: SuggestionGroup[]; total: number } {
-  const fieldOrder: { key: string; label: string }[] = [
-    { key: 'from_email', label: 'From (email)' },
-    { key: 'from_name', label: 'From (name)' },
-    { key: 'to', label: 'To' },
-    { key: 'subject', label: 'Subject' },
-    { key: 'body_text', label: 'Body' },
-  ];
-
   const groups: SuggestionGroup[] = [];
   let idx = 0;
 
-  for (const { key, label } of fieldOrder) {
+  for (const key of FIELDS) {
     const items = suggestions
       .filter((s) => s.field === key)
       .map((s) => ({ suggestion: s, flatIndex: idx++ }));
     if (items.length > 0) {
-      groups.push({ field: key, label, items });
+      groups.push({ field: key, items });
     }
   }
 
@@ -73,6 +67,7 @@ function FieldIcon({ field }: { field: string }) {
 }
 
 export function SearchBar({ hint }: { hint?: string }) {
+  const { t } = useTranslation('search-messages');
   const { searchQuery, setSearchQuery } = useSearchStore();
   const focusSignal = useSearchStore((s) => s.focusSignal);
   const [input, setInput] = useState(searchQuery ?? '');
@@ -101,7 +96,9 @@ export function SearchBar({ hint }: { hint?: string }) {
 
   // Operator and value completions come first in the list, then the suggestions.
   const { data: labelNames = [] } = useLabelNames(/label:/i.test(input));
-  const completion = useMemo(() => completionsFor(input, labelNames), [input, labelNames]);
+  // `t` changes with the language, which the hints are written in.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const completion = useMemo(() => completionsFor(input, labelNames), [input, labelNames, t]);
   const completions = completion.items;
   const total = completions.length + suggestionCount;
 
@@ -253,7 +250,7 @@ export function SearchBar({ hint }: { hint?: string }) {
           }}
           onBlur={() => setFocused(false)}
           onKeyDown={handleKeyDown}
-          placeholder="Cerca nella posta"
+          placeholder={t('placeholder')}
           className="h-[38px] w-full rounded-[10px] border border-muted-foreground/60 bg-surface-hover pl-[38px] pr-16 text-[13px] text-foreground placeholder:text-muted-foreground outline-none focus:border-accent"
         />
         {input.length === 0 && !focused && <Kbd hint={hint} className="absolute right-8" />}
@@ -294,7 +291,7 @@ export function SearchBar({ hint }: { hint?: string }) {
             <div key={group.field}>
               <div className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
                 <FieldIcon field={group.field} />
-                {group.label}
+                {t(`field.${group.field}`)}
               </div>
               {group.items.map(({ suggestion, flatIndex }) => (
                 <button
@@ -323,16 +320,17 @@ export function SearchBar({ hint }: { hint?: string }) {
 }
 
 function SearchHelp({ hasClear }: { hasClear: boolean }) {
+  const { t } = useTranslation('search-messages');
   return (
     <Popover>
       <PopoverTrigger
-        aria-label="Operatori di ricerca"
+        aria-label={t('help.title')}
         className={cn('absolute text-muted hover:text-foreground', hasClear ? 'right-7' : 'right-2')}
       >
         <CircleHelp size={16} />
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-96 w-96 overflow-y-auto p-3">
-        <div className="mb-2 text-xs font-semibold">Operatori di ricerca</div>
+        <div className="mb-2 text-xs font-semibold">{t('help.title')}</div>
         <dl className="space-y-1.5 text-xs">
           {OPERATORS.map((o) => (
             <div key={o.name}>
@@ -342,10 +340,7 @@ function SearchHelp({ hasClear }: { hasClear: boolean }) {
           ))}
         </dl>
         <p className="mt-3 text-[11px] leading-snug text-muted">
-          Più parole si combinano (AND); <span className="font-mono">OR</span> tra due termini,{' '}
-          <span className="font-mono">-</span> davanti per escludere, <span className="font-mono">&quot;frase&quot;</span> tra
-          virgolette, parentesi per raggruppare. Esempio:{' '}
-          <span className="font-mono">label:Dev -is:read after:2026-01-01</span>
+          <Trans t={t} i18nKey="help.syntax" components={{ mono: <span className="font-mono" /> }} />
         </p>
       </PopoverContent>
     </Popover>

@@ -19,7 +19,7 @@ type MailLink = Extract<Link, { kind: 'mail' }>;
  * makes it look like. The clicks come from `MailFrame` or from `links.rs`.
  */
 export function OpenLink({ onMail }: { onMail: (link: MailLink) => void }) {
-  const { t } = useTranslation('open-link');
+  const { t } = useTranslation(['open-link', 'common']);
   const [link, setLink] = useState<Exclude<Link, MailLink> | null>(null);
   const write = useRef(onMail);
   useEffect(() => {
@@ -73,7 +73,7 @@ export function OpenLink({ onMail }: { onMail: (link: MailLink) => void }) {
         {link.kind === 'web' && link.caution && <p className={deceptive ? 'text-sm font-medium text-destructive' : 'text-sm text-muted-foreground'}>{t(`caution.${link.caution.kind}`, { ...link.caution })}</p>}
         <AlertDialogFooter>
           <Button variant="ghost" className="sm:mr-auto" onClick={copy}><Copy />{t('copy.action')}</Button>
-          <AlertDialogCancel variant={deceptive ? 'default' : 'outline'}>{t('cancel')}</AlertDialogCancel>
+          <AlertDialogCancel variant={deceptive ? 'default' : 'outline'}>{t('common:cancel')}</AlertDialogCancel>
           <AlertDialogAction variant={deceptive ? 'destructive' : 'default'} onClick={open}>
             <ExternalLink />{t(deceptive ? 'open.anyway' : 'open.action')}
           </AlertDialogAction>

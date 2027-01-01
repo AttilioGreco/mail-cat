@@ -6,9 +6,11 @@ import { JoinButton, useAgendaPane, useCalendarGroups, useVisibleEvents, type Ac
 import { useEventEditor } from '@/features/edit-event';
 import { useOAuthLogin } from '@/features/manage-accounts';
 import { AGENDA_DAYS, bucketAgenda } from '../lib/days';
+import { useTranslation } from 'react-i18next';
 
 /** Today and the next days across the visible calendars. Mounted only while open, so a closed pane costs nothing. */
 export function AgendaPane({ onOpenDay }: { onOpenDay: (day: Date) => void }) {
+  const { t } = useTranslation(['agenda-pane', 'common']);
   const close = useAgendaPane((s) => s.close);
   const { data: accounts = [] } = useAccounts();
   const groups = useCalendarGroups(accounts);
@@ -24,12 +26,12 @@ export function AgendaPane({ onOpenDay }: { onOpenDay: (day: Date) => void }) {
     <aside className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-surface">
       <div className="flex items-center border-b border-border px-3 py-2">
         <button type="button" className="text-sm font-semibold hover:underline" onClick={() => onOpenDay(today)}>
-          Agenda
+          {t('title')}
         </button>
         <button
           type="button"
-          title="Chiudi l'agenda"
-          aria-label="Chiudi l'agenda"
+          title={t('close')}
+          aria-label={t('close')}
           className="ml-auto rounded p-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
           onClick={close}
         >
@@ -40,7 +42,7 @@ export function AgendaPane({ onOpenDay }: { onOpenDay: (day: Date) => void }) {
         {missing.map((g) => (
           <PermissionNotice key={g.account.id} accountId={g.account.id} name={g.account.name} />
         ))}
-        {failed.length > 0 && <p className="mb-2 text-xs text-destructive">Alcuni eventi non sono stati caricati.</p>}
+        {failed.length > 0 && <p className="mb-2 text-xs text-destructive">{t('loadFailed')}</p>}
         {days.map(({ day, events: list }) => (
           <section key={day.getTime()} className="mb-3">
             <button
@@ -48,9 +50,9 @@ export function AgendaPane({ onOpenDay }: { onOpenDay: (day: Date) => void }) {
               className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
               onClick={() => onOpenDay(day)}
             >
-              {isToday(day) ? 'Oggi' : format(day, 'EEEE d MMMM', { locale: dateFnsLocale() })}
+              {isToday(day) ? t('today') : format(day, 'EEEE d MMMM', { locale: dateFnsLocale() })}
             </button>
-            {list.length === 0 && <p className="text-xs text-muted-foreground">Nessun evento.</p>}
+            {list.length === 0 && <p className="text-xs text-muted-foreground">{t('empty')}</p>}
             {list.map((e) => (
               <EventRow key={`${e.accountId}${e.href}${e.start.getTime()}`} event={e} day={day} calendar={calendarName(e)} />
             ))}
@@ -62,20 +64,21 @@ export function AgendaPane({ onOpenDay }: { onOpenDay: (day: Date) => void }) {
 }
 
 function EventRow({ event, day, calendar }: { event: AccountEvent; day: Date; calendar: string }) {
+  const { t } = useTranslation('agenda-pane');
   const open = useEventEditor((s) => s.open);
   const hhmm = (d: Date) => format(d, 'HH:mm');
   const time = event.allDay
-    ? 'tutto il giorno'
+    ? t('allDay')
     : isSameDay(event.start, day)
       ? `${hhmm(event.start)}${isSameDay(event.end, day) ? `–${hhmm(event.end)}` : ''}`
-      : 'in corso';
+      : t('ongoing');
 
   return (
     <div className="flex items-center gap-1 rounded px-1 py-1 hover:bg-surface-hover">
       <button type="button" onClick={() => open({ mode: 'edit', event })} className="flex min-w-0 flex-1 gap-2 text-left">
         <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: event.color }} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm text-foreground">{event.summary || 'Senza titolo'}</span>
+          <span className="block truncate text-sm text-foreground">{event.summary || t('untitled')}</span>
           <span className="block truncate text-xs text-muted-foreground">
             {time}
             {calendar && ` · ${calendar}`}
@@ -88,12 +91,13 @@ function EventRow({ event, day, calendar }: { event: AccountEvent; day: Date; ca
 }
 
 function PermissionNotice({ accountId, name }: { accountId: string; name: string }) {
+  const { t } = useTranslation(['agenda-pane', 'common']);
   const { reauth, event, pending } = useOAuthLogin();
   return (
     <p className="mb-2 text-xs text-amber-500">
-      Permesso calendario mancante per {name}.{' '}
+      {t('missingPermission', { name })}{' '}
       <button type="button" className="underline disabled:opacity-60" disabled={pending} onClick={() => reauth(accountId)}>
-        {pending ? 'Apri il browser…' : 'Ri-autentica'}
+        {pending ? t('common:openBrowser') : t('common:reauthenticate')}
       </button>
       {event?.kind === 'failed' && <span className="ml-1 text-destructive">{event.message}</span>}
     </p>

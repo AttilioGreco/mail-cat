@@ -1,0 +1,10 @@
+{
+  "section": {
+    "mail": "Mail",
+    "calendar": "Calendar",
+    "contacts": "Contacts"
+  },
+  "unreachable": "Server unreachable",
+  "addAccount": "Add account",
+  "settings": "Settings"
+}

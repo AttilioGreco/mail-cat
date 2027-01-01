@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils';
 import { Kbd } from '@/shared/ui/kbd';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
 import type { useReaderActions } from '../model/useReaderActions';
+import { useTranslation } from 'react-i18next';
 
 interface ReaderToolbarProps {
   actions: ReturnType<typeof useReaderActions>;
@@ -17,26 +18,27 @@ interface ReaderToolbarProps {
 /** The actions on the open mail, on one line at any width: the less used
  *  ones lose their label first. */
 export function ReaderToolbar({ actions, isDraft }: ReaderToolbarProps) {
+  const { t } = useTranslation(['message-pane', 'common']);
   return (
     <div className="px-4 pt-3.5">
       <div
         role="toolbar"
-        aria-label="Azioni sulla mail"
+        aria-label={t('toolbar.label')}
         className="flex h-[52px] items-center gap-[3px] rounded-[14px] border border-border bg-surface px-2 shadow-lg"
       >
         {isDraft ? (
-          <ToolbarButton icon={Pencil} label="Modifica bozza" show="always" primary onClick={() => actions.compose('draft')} />
+          <ToolbarButton icon={Pencil} label={t('toolbar.editDraft')} show="always" primary onClick={() => actions.compose('draft')} />
         ) : (
           <>
-            <ToolbarButton icon={Reply} label="Rispondi" show="always" primary onClick={() => actions.compose('reply')} />
-            <ToolbarButton icon={ReplyAll} label="A tutti" title="Rispondi a tutti" show="wide" onClick={() => actions.compose('replyAll')} />
-            <ToolbarButton icon={Forward} label="Inoltra" show="wide" onClick={() => actions.compose('forward')} />
+            <ToolbarButton icon={Reply} label={t('common:reply')} show="always" primary onClick={() => actions.compose('reply')} />
+            <ToolbarButton icon={ReplyAll} label={t('toolbar.replyAll')} title={t('toolbar.replyAllHint')} show="wide" onClick={() => actions.compose('replyAll')} />
+            <ToolbarButton icon={Forward} label={t('common:forward')} show="wide" onClick={() => actions.compose('forward')} />
           </>
         )}
         <span className="mx-1 h-5 w-px shrink-0 bg-border" />
-        <ToolbarButton icon={Archive} label="Archivia" show="medium" onClick={actions.archive} />
-        <ToolbarButton icon={Tag} label="Etichetta" show="wide" onClick={actions.label} />
-        <ToolbarButton icon={Trash2} label="Cestina" title="Sposta nel cestino" show="medium" onClick={actions.trash} />
+        <ToolbarButton icon={Archive} label={t('common:archive')} show="medium" onClick={actions.archive} />
+        <ToolbarButton icon={Tag} label={t('toolbar.labelAction')} show="wide" onClick={actions.label} />
+        <ToolbarButton icon={Trash2} label={t('common:trash')} title={t('common:moveToTrash')} show="medium" onClick={actions.trash} />
         <MoreMenu actions={actions} />
       </div>
     </div>
@@ -74,6 +76,7 @@ function ToolbarButton({ icon: Icon, label, title = label, show, primary, onClic
 }
 
 function MoreMenu({ actions }: Pick<ReaderToolbarProps, 'actions'>) {
+  const { t } = useTranslation(['message-pane', 'common']);
   const [open, setOpen] = useState(false);
   const keymap = useKeymap();
   const item = (icon: React.ReactNode, label: string, hint: string | null, action: () => void, destructive = false) => (
@@ -95,22 +98,22 @@ function MoreMenu({ actions }: Pick<ReaderToolbarProps, 'actions'>) {
   );
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger title="Altre azioni" className={cn(BUTTON, 'ml-auto')}>
-        Altro
+      <PopoverTrigger title={t('toolbar.moreActions')} className={cn(BUTTON, 'ml-auto')}>
+        {t('toolbar.more')}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
         {actions.isRead
-          ? item(<Mail size={16} />, 'Segna come non letto', keyHint(keymap.toggleRead), actions.toggleRead)
-          : item(<MailOpen size={16} />, 'Segna come letto', keyHint(keymap.toggleRead), actions.toggleRead)}
+          ? item(<Mail size={16} />, t('common:markUnread'), keyHint(keymap.toggleRead), actions.toggleRead)
+          : item(<MailOpen size={16} />, t('common:markRead'), keyHint(keymap.toggleRead), actions.toggleRead)}
         {item(
           <Star size={16} />,
-          actions.isFlagged ? 'Togli la stella' : 'Aggiungi la stella',
+          actions.isFlagged ? t('toolbar.unstar') : t('toolbar.star'),
           keyHint(keymap.toggleFlag),
           actions.toggleStar,
         )}
-        {actions.hasSpam && item(<Ban size={16} />, 'Segna come spam', keyHint(keymap.markSpam), actions.markSpam)}
+        {actions.hasSpam && item(<Ban size={16} />, t('toolbar.spam'), keyHint(keymap.markSpam), actions.markSpam)}
         <div className="my-1 h-px bg-border" />
-        {item(<Flame size={16} />, 'Elimina definitivamente', keyHint(keymap.deletePermanently), actions.deletePermanently, true)}
+        {item(<Flame size={16} />, t('toolbar.deleteForever'), keyHint(keymap.deletePermanently), actions.deletePermanently, true)}
       </PopoverContent>
     </Popover>
   );

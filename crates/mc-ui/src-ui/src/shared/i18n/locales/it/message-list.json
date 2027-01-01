@@ -1,0 +1,58 @@
+{
+  "day": {
+    "today": "Oggi",
+    "yesterday": "Ieri",
+    "thisWeek": "Questa settimana",
+    "lastWeek": "Settimana scorsa"
+  },
+  "loadConversationFailed": "Impossibile caricare la conversazione: {{error}}",
+  "header": {
+    "trashResultsHint": "Sposta nel cestino tutti i risultati mostrati",
+    "trashResults": "Cestina tutti i risultati",
+    "all": "Tutti"
+  },
+  "view": {
+    "conversations": "Conversazioni",
+    "messages": "Messaggi",
+    "choose": "Scegli come vedere la posta",
+    "label": "Vista"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "toggle": "Mostra o nascondi l'agenda"
+  },
+  "filter": {
+    "label": "Filtro",
+    "allConversations": "Tutte",
+    "allMessages": "Tutti",
+    "unreadConversations": "Non lette",
+    "unreadMessages": "Non letti",
+    "starred": "Con stella",
+    "starredShort": "Stella"
+  },
+  "selection": {
+    "trashHint": "Sposta nel cestino (Canc)",
+    "clear": "Annulla selezione",
+    "conversations_one": "{{count, number}} selezionata",
+    "conversations_other": "{{count, number}} selezionate",
+    "messages_one": "{{count, number}} selezionato",
+    "messages_other": "{{count, number}} selezionati"
+  },
+  "results": {
+    "conversations_one": "{{count, number}} conversazione in {{account}}",
+    "conversations_other": "{{count, number}} conversazioni in {{account}}",
+    "messages_one": "{{count, number}} messaggio in {{account}}",
+    "messages_other": "{{count, number}} messaggi in {{account}}",
+    "title": "Risultati"
+  },
+  "title": "Posta",
+  "empty": {
+    "noResults": "Nessun risultato per “{{query}}”",
+    "unread": "Niente da leggere",
+    "starred": "Nessuna stella",
+    "conversations": "Nessuna conversazione",
+    "messages": "Nessun messaggio"
+  },
+  "selectAccount": "Scegli un account",
+  "searching": "Ricerca in corso…"
+}

@@ -1,0 +1,58 @@
+{
+  "day": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "thisWeek": "This week",
+    "lastWeek": "Last week"
+  },
+  "loadConversationFailed": "Could not load the conversation: {{error}}",
+  "header": {
+    "trashResultsHint": "Move all the results shown to Trash",
+    "trashResults": "Trash all results",
+    "all": "All"
+  },
+  "view": {
+    "conversations": "Conversations",
+    "messages": "Emails",
+    "choose": "Choose how to view your mail",
+    "label": "View"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "toggle": "Show or hide the agenda"
+  },
+  "filter": {
+    "label": "Filter",
+    "allConversations": "All",
+    "allMessages": "All",
+    "unreadConversations": "Unread",
+    "unreadMessages": "Unread",
+    "starred": "Starred",
+    "starredShort": "Star"
+  },
+  "selection": {
+    "trashHint": "Move to Trash (Del)",
+    "clear": "Clear selection",
+    "conversations_one": "{{count, number}} selected",
+    "conversations_other": "{{count, number}} selected",
+    "messages_one": "{{count, number}} selected",
+    "messages_other": "{{count, number}} selected"
+  },
+  "results": {
+    "conversations_one": "{{count, number}} conversation in {{account}}",
+    "conversations_other": "{{count, number}} conversations in {{account}}",
+    "messages_one": "{{count, number}} email in {{account}}",
+    "messages_other": "{{count, number}} emails in {{account}}",
+    "title": "Results"
+  },
+  "title": "Mail",
+  "empty": {
+    "noResults": "No results for “{{query}}”",
+    "unread": "Nothing unread",
+    "starred": "Nothing starred",
+    "conversations": "No conversations",
+    "messages": "No emails"
+  },
+  "selectAccount": "Choose an account",
+  "searching": "Searching…"
+}

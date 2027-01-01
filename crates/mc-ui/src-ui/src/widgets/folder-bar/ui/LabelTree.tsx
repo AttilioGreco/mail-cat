@@ -4,6 +4,7 @@ import { cn } from '@/shared/lib/utils';
 import { labelKey } from '@/shared/lib/label-colors';
 import { LabelDot } from '@/shared/ui/label-dot';
 import { ancestorKeys, buildLabelTree, useLabelColors, visibleRows, type LabelRow, type Mailbox } from '@/entities/mailbox';
+import { useTranslation } from 'react-i18next';
 
 const storageKey = (accountId: string) => `sidebar.labels.expanded.${accountId}`;
 
@@ -33,6 +34,7 @@ interface LabelTreeProps {
 }
 
 export function LabelTree({ accountId, labels, selectedMailboxId, onSelect, onContextMenu }: LabelTreeProps) {
+  const { t } = useTranslation('folder-bar');
   const colors = useLabelColors(accountId);
   const roots = useMemo(() => buildLabelTree(labels), [labels]);
   const [state, setState] = useState(() => ({ accountId, expanded: loadExpanded(accountId) }));
@@ -106,7 +108,7 @@ export function LabelTree({ accountId, labels, selectedMailboxId, onSelect, onCo
   };
 
   return (
-    <div role="tree" aria-label="Etichette" className="flex flex-col gap-0.5">
+    <div role="tree" aria-label={t('labels.title')} className="flex flex-col gap-0.5">
       {rows.map((row, i) => {
         const { node, depth } = row;
         const hasChildren = node.children.length > 0;

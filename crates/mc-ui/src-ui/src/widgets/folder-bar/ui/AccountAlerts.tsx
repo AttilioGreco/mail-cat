@@ -3,20 +3,22 @@ import { RefreshCw, KeyRound } from 'lucide-react';
 import { authLabel, authState, useSecondsUntil, type Account } from '@/entities/account';
 import { useSettingsStore } from '@/features/manage-settings';
 import { useOAuthLogin, useRestartServer } from '@/features/manage-accounts';
+import { useTranslation } from 'react-i18next';
 
 /** Everything that stops mail for an account, with its fix. */
 export function AccountAlerts({ account }: { account: Account }) {
+  const { t } = useTranslation('folder-bar');
   return (
     <>
       <AuthBanner account={account} />
       {account.auth?.taskError && (
         <p className="mx-2 mb-1 truncate text-[10px] text-destructive" title={account.auth.taskError}>
-          Un'attività dell'account si è fermata: riavvialo da Impostazioni
+          {t('alert.taskStopped')}
         </p>
       )}
       {account.auth?.smtpError && (
         <p className="mx-2 mb-1 truncate text-[10px] text-amber-500" title={account.auth.smtpError}>
-          Invio bloccato: il server SMTP rifiuta l'accesso
+          {t('alert.sendingBlocked')}
         </p>
       )}
     </>
@@ -24,6 +26,7 @@ export function AccountAlerts({ account }: { account: Account }) {
 }
 
 function AuthBanner({ account }: { account: Account }) {
+  const { t } = useTranslation('folder-bar');
   const state = authState(account);
   const secondsLeft = useSecondsUntil(state === 'offline' ? account.auth?.nextRetry : null);
   const openSettings = useSettingsStore((s) => s.openSettings);
@@ -42,21 +45,21 @@ function AuthBanner({ account }: { account: Account }) {
       // Only an OAuth account can be fixed by logging in again. Without the
       // live status the auth type is unknown, so say nothing about it.
       if (!account.auth) {
-        return <AuthAlert label="Accesso richiesto" action="Apri impostazioni" onAction={openSettings} />;
+        return <AuthAlert label={t('alert.accessRequired')} action={t('alert.openSettings')} onAction={openSettings} />;
       }
       return account.auth.oauthProvider ? (
         <ReauthBanner accountId={account.id} label={label} />
       ) : (
-        <AuthAlert label="Password rifiutata" detail={detail} action="Aggiorna password" onAction={openSettings} />
+        <AuthAlert label={t('alert.passwordRefused')} detail={detail} action={t('alert.updatePassword')} onAction={openSettings} />
       );
     case 'credentials_rejected':
-      return <AuthAlert label={label} detail={detail} action="Aggiorna password" onAction={openSettings} />;
+      return <AuthAlert label={label} detail={detail} action={t('alert.updatePassword')} onAction={openSettings} />;
     case 'oauth_client_invalid':
       return (
         <AuthAlert
           label={label}
           detail={detail}
-          action="Riavvia il server"
+          action={t('alert.restartServer')}
           busy={restartServer.isPending}
           onAction={() => restartServer.mutate()}
         />
@@ -99,6 +102,7 @@ function AuthAlert({
 }
 
 function ReauthBanner({ accountId, label }: { accountId: string; label: string }) {
+  const { t } = useTranslation('common');
   const { reauth, event, pending } = useOAuthLogin();
   // The oauth:event stream is global; this keeps a second stale account's banner
   // from mirroring the progress of the one actually being re-authenticated.
@@ -121,7 +125,7 @@ function ReauthBanner({ accountId, label }: { accountId: string; label: string }
         className="mt-2 flex w-full items-center justify-center gap-2 rounded border border-amber-500/40 px-2 py-1 text-[11px] font-medium text-amber-500 transition-colors hover:bg-amber-500/10 disabled:opacity-60"
       >
         {busy && <RefreshCw size={10} className="animate-spin" />}
-        {busy ? 'Apri il browser…' : 'Ri-autentica'}
+        {busy ? t('openBrowser') : t('reauthenticate')}
       </button>
       {started && event?.kind === 'failed' && (
         <p className="mt-1 text-[10px] text-destructive">{event.message}</p>

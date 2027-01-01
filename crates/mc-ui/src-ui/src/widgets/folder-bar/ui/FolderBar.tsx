@@ -5,8 +5,10 @@ import { ParkedDraft, useComposeStore } from '@/features/compose-message';
 import { useSearchStore } from '@/features/search-messages';
 import { AccountAlerts } from './AccountAlerts';
 import { FolderTree } from './FolderTree';
+import { useTranslation } from 'react-i18next';
 
 export function FolderBar() {
+  const { t } = useTranslation(['folder-bar', 'common']);
   const { selectedAccountId, selectedMailboxId, selectMailbox } = useSessionStore();
   const openCompose = useComposeStore((s) => s.openCompose);
   const resetSearch = useSearchStore((s) => s.setSearchQuery);
@@ -26,7 +28,7 @@ export function FolderBar() {
           className="mb-1 flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 h-8 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90"
         >
           <Pencil size={14} />
-          Scrivi
+          {t('common:write')}
         </button>
         <ParkedDraft />
         {account && <AccountAlerts account={account} />}
@@ -44,7 +46,7 @@ export function FolderBar() {
             }}
           />
         ) : (
-          <p className="px-2 py-4 text-center text-xs text-muted">Seleziona un account</p>
+          <p className="px-2 py-4 text-center text-xs text-muted">{t('selectAccount')}</p>
         )}
       </div>
     </aside>

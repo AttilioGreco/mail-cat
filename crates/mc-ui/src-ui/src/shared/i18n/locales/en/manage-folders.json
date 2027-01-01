@@ -1,0 +1,6 @@
+{
+  "title": "Manage folders",
+  "refresh": "Refresh the list from the server",
+  "explanation": "Unticked folders are neither downloaded nor shown; downloaded emails that are only there are removed from this computer. The choice also applies to your other mail programs.",
+  "folders": "Folders"
+}

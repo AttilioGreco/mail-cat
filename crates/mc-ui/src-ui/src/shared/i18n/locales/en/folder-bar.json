@@ -1,0 +1,25 @@
+{
+  "selectAccount": "Select an account",
+  "loading": "Loading…",
+  "loadFailed": "Could not load mailboxes",
+  "more": "More",
+  "labels": {
+    "title": "Labels",
+    "manage": "Manage labels"
+  },
+  "menu": {
+    "markAllRead": "Mark all as read",
+    "autoLabel": "Auto-label…",
+    "rename": "Rename or move…",
+    "delete": "Delete…"
+  },
+  "alert": {
+    "taskStopped": "An account task has stopped: restart it in Settings",
+    "sendingBlocked": "Sending blocked: the SMTP server refuses the sign-in",
+    "accessRequired": "Sign-in required",
+    "openSettings": "Open settings",
+    "passwordRefused": "Password refused",
+    "updatePassword": "Update password",
+    "restartServer": "Restart the server"
+  }
+}

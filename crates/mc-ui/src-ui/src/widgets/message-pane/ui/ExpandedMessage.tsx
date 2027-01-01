@@ -9,6 +9,7 @@ import { ContactHover } from './ContactHover';
 import { EmailContent } from './EmailContent';
 import { RecipientLine } from './RecipientLine';
 import { SenderAvatar } from '@/shared/ui/sender-avatar';
+import { useTranslation } from 'react-i18next';
 
 interface ExpandedMessageProps {
   message: ThreadMessage;
@@ -23,6 +24,7 @@ interface ExpandedMessageProps {
 }
 
 export function ExpandedMessage({ message, accountId, ownEmail, marked, words, onCollapse }: ExpandedMessageProps) {
+  const { t } = useTranslation('message-pane');
   const selectedMailboxId = useSessionStore((s) => s.selectedMailboxId);
   // The thread brings the bodies already stored; this downloads a missing or cut one.
   const { data: body, isLoading, error } = useMessageBody(message.id, sourceMailbox(message.mailboxIds, selectedMailboxId));
@@ -47,7 +49,7 @@ export function ExpandedMessage({ message, accountId, ownEmail, marked, words, o
           <button
             type="button"
             aria-expanded
-            title="Riduci il messaggio"
+            title={t('message.collapse')}
             onClick={onCollapse}
             className="shrink-0 self-stretch text-xs text-muted-foreground hover:text-foreground"
           >
@@ -65,7 +67,7 @@ export function ExpandedMessage({ message, accountId, ownEmail, marked, words, o
             <EmailContent htmlBody={htmlBody} textBody={textBody} words={words} />
           ) : (
             <p className="text-sm text-muted-foreground">
-              {isLoading ? 'Caricamento messaggio…' : error ? 'Impossibile scaricare il messaggio.' : 'Nessun testo.'}
+              {isLoading ? t('message.loading') : error ? t('message.downloadFailed') : t('message.noText')}
             </p>
           )}
         </div>

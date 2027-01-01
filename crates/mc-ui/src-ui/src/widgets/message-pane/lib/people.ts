@@ -1,10 +1,13 @@
 import type { ThreadMessage } from '@/entities/conversation';
 import { parseAddress, type Address } from './address';
+import { i18n } from '@/shared/i18n';
 
 const sameAddress = (a: string, b: string | undefined) => a.toLowerCase() === b?.toLowerCase();
 
+export const isOwn = (message: ThreadMessage, ownEmail: string | undefined) => sameAddress(message.fromEmail, ownEmail);
+
 export function senderName(message: ThreadMessage, ownEmail: string | undefined): string {
-  return sameAddress(message.fromEmail, ownEmail) ? 'Tu' : message.fromName || message.fromEmail;
+  return isOwn(message, ownEmail) ? i18n.t('message-pane:you') : message.fromName || message.fromEmail;
 }
 
 /** Who a message was sent to: the account's owner apart, everyone else once. */

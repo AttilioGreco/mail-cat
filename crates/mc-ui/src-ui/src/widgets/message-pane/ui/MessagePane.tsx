@@ -3,8 +3,10 @@ import { useSessionStore } from '@/entities/session';
 import { ComposeSlot, useComposeStore } from '@/features/compose-message';
 import { useSearchStore } from '@/features/search-messages';
 import { Reader } from './Reader';
+import { useTranslation } from 'react-i18next';
 
 export function MessagePane() {
+  const { t } = useTranslation('message-pane');
   const { conversationMode, ...session } = useSessionStore();
   const searchQuery = useSearchStore((s) => s.searchQuery);
   const openId = conversationMode ? session.selectedThreadMessageId : session.selectedMessageId;
@@ -19,10 +21,10 @@ export function MessagePane() {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
         <p className="text-2xl leading-9 font-semibold text-foreground">
-          {selected} {conversationMode ? 'conversazioni' : 'messaggi'}
+          {t(conversationMode ? 'selected.conversations' : 'selected.messages', { count: selected })}
         </p>
         <p className="text-sm text-muted-foreground">
-          Ogni azione vale per {conversationMode ? 'tutte' : 'tutti'} e {selected}, da menu o tastiera.
+          {t(conversationMode ? 'selected.conversationsHint' : 'selected.messagesHint', { count: selected })}
         </p>
       </div>
     );
@@ -31,7 +33,7 @@ export function MessagePane() {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
         <Mail size={40} strokeWidth={1.2} />
-        <span className="text-sm">{conversationMode ? 'Scegli una conversazione' : 'Scegli un messaggio'}</span>
+        <span className="text-sm">{conversationMode ? t('choose.conversation') : t('choose.message')}</span>
       </div>
     );
   }

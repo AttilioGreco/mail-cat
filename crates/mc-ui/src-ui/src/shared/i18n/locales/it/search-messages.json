@@ -1,0 +1,36 @@
+{
+  "operator": {
+    "from": "Mittente (indirizzo, nome o dominio)",
+    "to": "Destinatario",
+    "cc": "In copia",
+    "subject": "Oggetto (anche sbj:)",
+    "label": "Etichetta, comprese le sotto-etichette",
+    "in": "Cartella: inbox, sent, trash, spam, drafts, archive o un percorso",
+    "account": "Account (nome, email o id)",
+    "is": "Stato: unread, read, starred, answered",
+    "has": "Ha un allegato",
+    "filename": "Nome di un allegato",
+    "after": "Ricevuti da questa data",
+    "before": "Ricevuti prima di questa data",
+    "newer_than": "Più recenti di N giorni (d), mesi (m) o anni (y)",
+    "older_than": "Più vecchi di N giorni, mesi o anni",
+    "list": "Lista di distribuzione (List-Id)"
+  },
+  "example": {
+    "subject": "subject:fattura",
+    "account": "account:lavoro",
+    "filename": "filename:fattura"
+  },
+  "field": {
+    "from_email": "Mittente (email)",
+    "from_name": "Mittente (nome)",
+    "to": "Destinatario",
+    "subject": "Oggetto",
+    "body_text": "Testo"
+  },
+  "placeholder": "Cerca nella posta",
+  "help": {
+    "title": "Operatori di ricerca",
+    "syntax": "Più parole si combinano (AND); <mono>OR</mono> tra due termini, <mono>-</mono> davanti per escludere, <mono>\"frase\"</mono> tra virgolette, parentesi per raggruppare. Esempio: <mono>label:Dev -is:read after:2026-01-01</mono>"
+  }
+}

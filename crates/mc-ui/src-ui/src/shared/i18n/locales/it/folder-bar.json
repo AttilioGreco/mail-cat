@@ -1,0 +1,25 @@
+{
+  "selectAccount": "Seleziona un account",
+  "loading": "Caricamento…",
+  "loadFailed": "Errore caricamento mailbox",
+  "more": "Altro",
+  "labels": {
+    "title": "Etichette",
+    "manage": "Gestisci etichette"
+  },
+  "menu": {
+    "markAllRead": "Segna tutti come letti",
+    "autoLabel": "Etichetta automatica…",
+    "rename": "Rinomina o sposta…",
+    "delete": "Elimina…"
+  },
+  "alert": {
+    "taskStopped": "Un'attività dell'account si è fermata: riavvialo da Impostazioni",
+    "sendingBlocked": "Invio bloccato: il server SMTP rifiuta l'accesso",
+    "accessRequired": "Accesso richiesto",
+    "openSettings": "Apri impostazioni",
+    "passwordRefused": "Password rifiutata",
+    "updatePassword": "Aggiorna password",
+    "restartServer": "Riavvia il server"
+  }
+}

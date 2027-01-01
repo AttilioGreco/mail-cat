@@ -1,0 +1,79 @@
+{
+  "attachment": {
+    "fallbackName": "attachment",
+    "saved": "Attachment saved",
+    "show": "Show",
+    "failed": "Could not download “{{name}}”: {{error}}",
+    "download": "Download {{name}}"
+  },
+  "unread": "Unread",
+  "card": {
+    "fromMail": "From your emails",
+    "recent": "Recent emails",
+    "addContact": "Add to contacts"
+  },
+  "context": {
+    "partOf_one": "Part of a conversation of {{count, number}} email",
+    "partOf_other": "Part of a conversation of {{count, number}} emails",
+    "showOne": "Show only this one",
+    "showAll": "Show all"
+  },
+  "emailContent": "Email content",
+  "message": {
+    "collapse": "Collapse email",
+    "loading": "Loading email…",
+    "downloadFailed": "Could not download the email.",
+    "noText": "No text."
+  },
+  "found": {
+    "count_one": "Found in {{count, number}} of {{total, number}} emails",
+    "count_other": "Found in {{count, number}} of {{total, number}} emails",
+    "previous": "Previous match",
+    "next": "Next match"
+  },
+  "selected": {
+    "conversations_one": "{{count, number}} conversation",
+    "conversations_other": "{{count, number}} conversations",
+    "messages_one": "{{count, number}} email",
+    "messages_other": "{{count, number}} emails",
+    "conversationsHint": "Every action applies to all {{count, number}}, from the menu or the keyboard.",
+    "messagesHint": "Every action applies to all {{count, number}}, from the menu or the keyboard."
+  },
+  "choose": {
+    "conversation": "Choose a conversation",
+    "message": "Choose an email"
+  },
+  "you": "You",
+  "reply": {
+    "to": "Reply to {{name}}",
+    "allPeople_one": "Reply all, {{count, number}} person",
+    "allPeople_other": "Reply all, {{count, number}} people",
+    "allShort": "All, {{count, number}}"
+  },
+  "openFailed": "Could not open the email.",
+  "mail": {
+    "shrink": "Shrink email",
+    "show": "Show email"
+  },
+  "others_one": "One more email",
+  "others_other": "{{count, number}} more emails",
+  "toolbar": {
+    "label": "Email actions",
+    "editDraft": "Edit draft",
+    "replyAll": "Reply all",
+    "replyAllHint": "Reply to all",
+    "labelAction": "Label",
+    "moreActions": "More actions",
+    "more": "More",
+    "unstar": "Remove star",
+    "star": "Add star",
+    "spam": "Mark as spam",
+    "deleteForever": "Delete permanently"
+  },
+  "recipients": {
+    "to": "to <list/>",
+    "you": "you",
+    "more_one": "one other",
+    "more_other": "{{count, number}} others"
+  }
+}

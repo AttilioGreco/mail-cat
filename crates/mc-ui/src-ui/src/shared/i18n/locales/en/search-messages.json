@@ -1,0 +1,36 @@
+{
+  "operator": {
+    "from": "Sender (address, name or domain)",
+    "to": "Recipient",
+    "cc": "Copied in",
+    "subject": "Subject (also sbj:)",
+    "label": "Label, including sub-labels",
+    "in": "Folder: inbox, sent, trash, spam, drafts, archive or a path",
+    "account": "Account (name, address or id)",
+    "is": "State: unread, read, starred, answered",
+    "has": "Has an attachment",
+    "filename": "Attachment name",
+    "after": "Received from this date",
+    "before": "Received before this date",
+    "newer_than": "Newer than N days (d), months (m) or years (y)",
+    "older_than": "Older than N days, months or years",
+    "list": "Mailing list (List-Id)"
+  },
+  "example": {
+    "subject": "subject:invoice",
+    "account": "account:work",
+    "filename": "filename:invoice"
+  },
+  "field": {
+    "from_email": "From (email)",
+    "from_name": "From (name)",
+    "to": "To",
+    "subject": "Subject",
+    "body_text": "Body"
+  },
+  "placeholder": "Search mail",
+  "help": {
+    "title": "Search operators",
+    "syntax": "Several words are combined (AND); <mono>OR</mono> between two terms, <mono>-</mono> in front to exclude, <mono>\"a phrase\"</mono> in quotes, brackets to group. Example: <mono>label:Dev -is:read after:2026-01-01</mono>"
+  }
+}

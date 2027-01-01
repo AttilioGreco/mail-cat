@@ -1,0 +1,79 @@
+{
+  "attachment": {
+    "fallbackName": "allegato",
+    "saved": "Allegato salvato",
+    "show": "Mostra",
+    "failed": "Download di «{{name}}» non riuscito: {{error}}",
+    "download": "Scarica {{name}}"
+  },
+  "unread": "Non letto",
+  "card": {
+    "fromMail": "Dalle mail",
+    "recent": "Ultime mail",
+    "addContact": "Aggiungi ai contatti"
+  },
+  "context": {
+    "partOf_one": "Fa parte di una conversazione di {{count, number}} messaggio",
+    "partOf_other": "Fa parte di una conversazione di {{count, number}} messaggi",
+    "showOne": "Mostra solo questo",
+    "showAll": "Mostra tutta"
+  },
+  "emailContent": "Contenuto della mail",
+  "message": {
+    "collapse": "Riduci il messaggio",
+    "loading": "Caricamento messaggio…",
+    "downloadFailed": "Impossibile scaricare il messaggio.",
+    "noText": "Nessun testo."
+  },
+  "found": {
+    "count_one": "Trovato in {{count, number}} messaggio su {{total, number}}",
+    "count_other": "Trovato in {{count, number}} messaggi su {{total, number}}",
+    "previous": "Messaggio trovato precedente",
+    "next": "Messaggio trovato successivo"
+  },
+  "selected": {
+    "conversations_one": "{{count, number}} conversazione",
+    "conversations_other": "{{count, number}} conversazioni",
+    "messages_one": "{{count, number}} messaggio",
+    "messages_other": "{{count, number}} messaggi",
+    "conversationsHint": "Ogni azione vale per tutte e {{count, number}}, da menu o tastiera.",
+    "messagesHint": "Ogni azione vale per tutti e {{count, number}}, da menu o tastiera."
+  },
+  "choose": {
+    "conversation": "Scegli una conversazione",
+    "message": "Scegli un messaggio"
+  },
+  "you": "Tu",
+  "reply": {
+    "to": "Rispondi a {{name}}",
+    "allPeople_one": "Rispondi a tutti, {{count, number}} persona",
+    "allPeople_other": "Rispondi a tutti, {{count, number}} persone",
+    "allShort": "A tutti, {{count, number}}"
+  },
+  "openFailed": "Impossibile aprire la mail.",
+  "mail": {
+    "shrink": "Riduci la mail",
+    "show": "Mostra la mail"
+  },
+  "others_one": "Un altro messaggio",
+  "others_other": "Altri {{count, number}} messaggi",
+  "toolbar": {
+    "label": "Azioni sulla mail",
+    "editDraft": "Modifica bozza",
+    "replyAll": "A tutti",
+    "replyAllHint": "Rispondi a tutti",
+    "labelAction": "Etichetta",
+    "moreActions": "Altre azioni",
+    "more": "Altro",
+    "unstar": "Togli la stella",
+    "star": "Aggiungi la stella",
+    "spam": "Segna come spam",
+    "deleteForever": "Elimina definitivamente"
+  },
+  "recipients": {
+    "to": "a <list/>",
+    "you": "te",
+    "more_one": "un altro",
+    "more_other": "altri {{count, number}}"
+  }
+}

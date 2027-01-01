@@ -2,6 +2,7 @@ import { Check, Paperclip, Star } from 'lucide-react';
 import { cn, formatDate } from '@/shared/lib/utils';
 import { Highlight } from '@/shared/ui/highlight';
 import { LabelChip } from '@/shared/ui/label-chip';
+import { useTranslation } from 'react-i18next';
 
 /** What a list row shows, whether it stands for a message, a conversation or a search result. */
 export interface MailRowData {
@@ -39,6 +40,7 @@ interface MailRowProps {
 }
 
 export function MailRow({ row, isOpen, isSelected, multi, onSelect, onToggle, onOpen, onContextMenu, style }: MailRowProps) {
+  const { t } = useTranslation(['message', 'common']);
   const { isUnread, matches = [] } = row;
   const [label, ...hidden] = row.labels;
   return (
@@ -68,11 +70,11 @@ export function MailRow({ row, isOpen, isSelected, multi, onSelect, onToggle, on
           isSelected ? 'bg-accent/15' : 'hover:bg-surface-hover',
         )}
       >
-        {multi && <RowCheckbox checked={isSelected} label={`Seleziona ${row.subject}`} onToggle={onToggle} />}
+        {multi && <RowCheckbox checked={isSelected} label={t('row.select', { subject: row.subject })} onToggle={onToggle} />}
         {isOpen && !multi && <span className="absolute top-4 left-0 h-[52px] w-[3px] rounded bg-accent" />}
         {isUnread && (
           <span className={cn('absolute top-[17px] size-[7px] rounded-full bg-accent', multi ? 'left-[38px]' : 'left-1.5')}>
-            <span className="sr-only">Da leggere</span>
+            <span className="sr-only">{t('row.unread')}</span>
           </span>
         )}
 
@@ -82,15 +84,15 @@ export function MailRow({ row, isOpen, isSelected, multi, onSelect, onToggle, on
             <span className="shrink-0 text-xs text-muted-foreground">{row.count}</span>
           )}
           <span className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-            {row.hasAttachment && <Paperclip size={13} aria-label="Con allegato" />}
-            {row.isFlagged && <Star size={13} aria-label="Con stella" className="text-[hsl(var(--label-amber))]" />}
+            {row.hasAttachment && <Paperclip size={13} aria-label={t('row.hasAttachment')} />}
+            {row.isFlagged && <Star size={13} aria-label={t('row.starred')} className="text-[hsl(var(--label-amber))]" />}
             <span className="tabular-nums">{formatDate(row.date)}</span>
           </span>
         </div>
 
         <div className="mt-0.5 flex h-5 items-center gap-2 text-[13px] leading-5">
           <span className={cn('min-w-0 flex-1 truncate text-foreground', isUnread && 'font-semibold')}>
-            <Highlight text={row.subject || '(senza oggetto)'} words={matches} />
+            <Highlight text={row.subject || t('common:noSubject')} words={matches} />
           </span>
           {label && <LabelChip {...label} />}
           {hidden.length > 0 && (

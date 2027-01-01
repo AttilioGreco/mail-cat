@@ -1,0 +1,17 @@
+{
+  "cancel": "Annulla",
+  "close": "Chiudi",
+  "dialogClose": "Chiudi",
+  "loading": "Caricamento…",
+  "write": "Scrivi",
+  "noSubject": "(senza oggetto)",
+  "archive": "Archivia",
+  "reply": "Rispondi",
+  "forward": "Inoltra",
+  "moveToTrash": "Sposta nel cestino",
+  "trash": "Cestina",
+  "markRead": "Segna come letto",
+  "markUnread": "Segna come non letto",
+  "openBrowser": "Apri il browser…",
+  "reauthenticate": "Ri-autentica"
+}

@@ -10,6 +10,7 @@ import {
   useSetFlags,
   type BulkResult,
 } from './useMessageMutations';
+import { i18n } from '@/shared/i18n';
 
 /** What an action needs to know about a message. */
 export interface MailTarget {
@@ -26,13 +27,11 @@ interface TrashOptions {
   ask?: boolean;
 }
 
-const countOf = (n: number) => (n === 1 ? '1 messaggio' : `${n} messaggi`);
-
 /** The question to ask before trashing, or null when none is needed. */
 function trashQuestion(total: number, lost: number, ask: boolean): string | null {
-  if (lost === total) return `Elimini definitivamente ${countOf(total)}?`;
-  if (lost > 0) return `Sposti nel cestino ${countOf(total)}? ${lost} già nel cestino: eliminazione definitiva.`;
-  return ask ? `Sposti nel cestino ${countOf(total)}?` : null;
+  if (lost === total) return i18n.t('message-actions:confirm.deleteForever', { count: total });
+  if (lost > 0) return i18n.t('message-actions:confirm.trashSomeLost', { count: total, lost });
+  return ask ? i18n.t('message-actions:confirm.trash', { count: total }) : null;
 }
 
 /** The actions on mail, the same for the list and the reader. `onLeave` runs
@@ -54,10 +53,10 @@ export function useMailActions(mailboxes: Mailbox[]) {
   async function report(work: Promise<BulkResult>): Promise<boolean> {
     try {
       const [, failed] = await work;
-      if (failed > 0) toast.error(failed === 1 ? '1 messaggio non trovato' : `${failed} messaggi non trovati`);
+      if (failed > 0) toast.error(i18n.t('message-actions:notFound', { count: failed }));
       return failed === 0;
     } catch (e) {
-      toast.error(`Operazione non riuscita: ${String(e)}`);
+      toast.error(i18n.t('message-actions:failed', { error: String(e) }));
       return false;
     }
   }
@@ -72,7 +71,7 @@ export function useMailActions(mailboxes: Mailbox[]) {
     onLeave();
     const done = await report(deleteMessages.mutateAsync({ messages: refs(targets), permanently }));
     if (done && targets.length > 1) {
-      toast.success(`${countOf(targets.length)} ${lost ? 'eliminati' : 'spostati nel cestino'}`);
+      toast.success(i18n.t(lost ? 'message-actions:done.deleted' : 'message-actions:done.trashed', { count: targets.length }));
     }
   }
 

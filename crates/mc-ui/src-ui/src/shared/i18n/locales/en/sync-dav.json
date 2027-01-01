@@ -1,0 +1,5 @@
+{
+  "refresh": "Sync now",
+  "neverSynced": "{{account}}: not synced yet",
+  "lastSync": "{{account}}: last synced {{ago}}"
+}

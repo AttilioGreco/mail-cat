@@ -16,8 +16,10 @@ import { useRowSelection } from '../model/useRowSelection';
 import { ListHeader } from './ListHeader';
 import { MailItems } from './MailItems';
 import { RowMenu } from './RowMenu';
+import { useTranslation } from 'react-i18next';
 
 export function MessageList() {
+  const { t } = useTranslation(['message-list', 'common']);
   const {
     selectedAccountId, selectedMailboxId, selectMailbox,
     conversationMode, setConversationMode,
@@ -39,11 +41,9 @@ export function MessageList() {
 
   const items = useMemo((): ListItem[] => {
     if (!isSearching) return groupByDay(rows, new Date());
-    const noun = conversationMode
-      ? rows.length === 1 ? 'conversazione' : 'conversazioni'
-      : rows.length === 1 ? 'messaggio' : 'messaggi';
-    return [{ heading: `${rows.length} ${noun} in ${accountName}` }, ...rows.map((row) => ({ row }))];
-  }, [accountName, conversationMode, isSearching, rows]);
+    const heading = t(conversationMode ? 'results.conversations' : 'results.messages', { count: rows.length, account: accountName });
+    return [{ heading }, ...rows.map((row) => ({ row }))];
+  }, [accountName, conversationMode, isSearching, rows, t]);
 
   // ── Scrolling ─────────────────────────────────────────────────────────
   const listRef = useListRef(null);
@@ -128,17 +128,17 @@ export function MessageList() {
   });
 
   const empty = isSearching
-    ? `Nessun risultato per “${searchQuery}”`
+    ? t('empty.noResults', { query: searchQuery })
     : listFilter === 'unread'
-      ? 'Niente da leggere'
+      ? t('empty.unread')
       : listFilter === 'starred'
-        ? 'Nessuna stella'
-        : conversationMode ? 'Nessuna conversazione' : 'Nessun messaggio';
+        ? t('empty.starred')
+        : conversationMode ? t('empty.conversations') : t('empty.messages');
 
   return (
     <div className="flex h-full flex-col">
       <ListHeader
-        title={isSearching ? 'Risultati' : selectedMailbox?.name || selectedMailbox?.displayPath || 'Posta'}
+        title={isSearching ? t('results.title') : selectedMailbox?.name || selectedMailbox?.displayPath || t('title')}
         // The last chord: Ctrl+F says "search" to more people than "/".
         searchHint={keyHint(Array.isArray(focusSearch) ? focusSearch[focusSearch.length - 1] : focusSearch) ?? undefined}
         selectedCount={multiSelected ? multiIds.length : 0}
@@ -147,11 +147,11 @@ export function MessageList() {
         onTrashAll={isSearching && rows.length > 0 ? () => void actions.trash(rowIds, { ask: true }) : undefined}
       />
       {!selectedAccountId && !isSearching ? (
-        <EmptyState icon={<Inbox size={32} />} text="Scegli un account" />
+        <EmptyState icon={<Inbox size={32} />} text={t('selectAccount')} />
       ) : isLoading ? (
         <EmptyState
           icon={<RefreshCw size={20} className="animate-spin" />}
-          text={isSearching ? 'Ricerca in corso…' : 'Caricamento…'}
+          text={isSearching ? t('searching') : t('common:loading')}
         />
       ) : error ? (
         <EmptyState icon={<SearchX size={32} />} text={String(error)} />

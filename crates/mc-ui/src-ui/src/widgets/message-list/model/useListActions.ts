@@ -7,6 +7,7 @@ import { useSessionStore } from '@/entities/session';
 import { useLabelDialogs, type LabelTarget } from '@/features/manage-labels';
 import { useSearchStore } from '@/features/search-messages';
 import { conversationScope, useMailActions, type MailTarget } from '@/features/message-actions';
+import { i18n } from '@/shared/i18n';
 
 /** A message an action is about: a row's own, or each one of its conversation. */
 export interface ActionTarget extends MailTarget, LabelTarget {
@@ -67,7 +68,7 @@ export function useListActions({ rows, messages, mailboxes, isSearching, onLeave
     try {
       await action(await targetsOf(rowIds), leave);
     } catch (e) {
-      toast.error(`Impossibile caricare la conversazione: ${String(e)}`);
+      toast.error(i18n.t('message-list:loadConversationFailed', { error: String(e) }));
     }
   }
 

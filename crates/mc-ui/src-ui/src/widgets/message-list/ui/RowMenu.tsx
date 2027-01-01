@@ -2,6 +2,7 @@ import { Archive, MailOpen } from 'lucide-react';
 import { LabelMenuItems } from '@/features/manage-labels';
 import { ContextMenu } from '@/shared/ui/ContextMenu';
 import type { ActionTarget } from '../model/useListActions';
+import { useTranslation } from 'react-i18next';
 
 const MENU_ITEM =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-surface-hover';
@@ -17,6 +18,7 @@ interface RowMenuProps {
 }
 
 export function RowMenu({ x, y, targets, onArchive, onSetRead, onClose }: RowMenuProps) {
+  const { t } = useTranslation('common');
   const senders = new Set(targets.map((m) => m.fromEmail));
   // Opening the row marks it read meanwhile: do what the menu says, not the opposite of what is now.
   const allRead = targets.every((m) => m.isRead);
@@ -34,11 +36,11 @@ export function RowMenu({ x, y, targets, onArchive, onSetRead, onClose }: RowMen
       />
       <button type="button" className={MENU_ITEM} onClick={thenClose(onArchive)}>
         <Archive size={14} className="shrink-0" />
-        Archivia
+        {t('archive')}
       </button>
       <button type="button" className={MENU_ITEM} onClick={thenClose(() => onSetRead(!allRead))}>
         <MailOpen size={14} className="shrink-0" />
-        {allRead ? 'Segna come non letto' : 'Segna come letto'}
+        {allRead ? t('markUnread') : t('markRead')}
       </button>
     </ContextMenu>
   );

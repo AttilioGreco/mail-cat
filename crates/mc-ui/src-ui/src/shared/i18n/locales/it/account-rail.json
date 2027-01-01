@@ -1,0 +1,10 @@
+{
+  "section": {
+    "mail": "Posta",
+    "calendar": "Calendario",
+    "contacts": "Contatti"
+  },
+  "unreachable": "Server non raggiungibile",
+  "addAccount": "Aggiungi account",
+  "settings": "Impostazioni"
+}

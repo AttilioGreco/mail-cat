@@ -1,0 +1,19 @@
+{
+  "confirm": {
+    "deleteForever_one": "Permanently delete {{count, number}} email?",
+    "deleteForever_other": "Permanently delete {{count, number}} emails?",
+    "trashSomeLost_one": "Move {{count, number}} email to Trash? {{lost, number}} already there: permanent deletion.",
+    "trashSomeLost_other": "Move {{count, number}} emails to Trash? {{lost, number}} already there: permanent deletion.",
+    "trash_one": "Move {{count, number}} email to Trash?",
+    "trash_other": "Move {{count, number}} emails to Trash?"
+  },
+  "notFound_one": "{{count, number}} email not found",
+  "notFound_other": "{{count, number}} emails not found",
+  "failed": "That did not work: {{error}}",
+  "done": {
+    "deleted_one": "{{count, number}} email deleted",
+    "deleted_other": "{{count, number}} emails deleted",
+    "trashed_one": "{{count, number}} email moved to Trash",
+    "trashed_other": "{{count, number}} emails moved to Trash"
+  }
+}

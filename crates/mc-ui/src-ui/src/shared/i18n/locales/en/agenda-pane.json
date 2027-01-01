@@ -1,0 +1,11 @@
+{
+  "title": "Agenda",
+  "close": "Close agenda",
+  "loadFailed": "Some events could not be loaded.",
+  "today": "Today",
+  "empty": "No events.",
+  "allDay": "all day",
+  "ongoing": "ongoing",
+  "untitled": "Untitled",
+  "missingPermission": "No calendar permission for {{name}}."
+}

@@ -5,6 +5,7 @@ import { Highlight } from '@/shared/ui/highlight';
 import { MailFrame } from '@/shared/ui/mail-frame';
 import { splitLinks } from '../lib/splitLinks';
 import { markWords } from '../lib/markWords';
+import { useTranslation } from 'react-i18next';
 
 interface EmailContentProps {
   htmlBody?: string | null;
@@ -37,6 +38,7 @@ function modeCss(mode: 'auto' | 'light' | 'invert'): string {
 }
 
 export function EmailContent({ htmlBody, textBody, words = [], className }: EmailContentProps) {
+  const { t } = useTranslation('message-pane');
   const mailContentMode = useThemeStore((s) => s.mailContentMode);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const observerRef = useRef<ResizeObserver | null>(null);
@@ -81,7 +83,7 @@ export function EmailContent({ htmlBody, textBody, words = [], className }: Emai
         onLoad={onLoad}
         style={{ height: `${height}px` }}
         className={className ?? 'w-full border-0 bg-white'}
-        title="email content"
+        title={t('emailContent')}
       />
     );
   }

@@ -2,16 +2,17 @@ import { useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { toast } from 'sonner';
+import { i18n } from '@/shared/i18n';
 
 const show = (message: string) =>
-  toast.error('Il server di sincronizzazione non è partito', {
+  toast.error(i18n.t('server-autostart:notStarted'), {
     id: 'server-autostart',
     description: message,
     duration: Infinity,
   });
 
 const showMismatch = (message: string) =>
-  toast.warning('Il server non è aggiornato', {
+  toast.warning(i18n.t('server-autostart:outdated'), {
     id: 'server-version',
     description: message,
     duration: Infinity,

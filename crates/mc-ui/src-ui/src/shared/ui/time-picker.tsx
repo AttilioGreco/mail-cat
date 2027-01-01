@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem, ComboboxList } from '@/shared/ui/combobox';
+import { useTranslation } from 'react-i18next';
+import { formatNumber } from '@/shared/i18n';
 
 const SLOTS = Array.from({ length: 96 }, (_, i) => {
   const m = i * 15;
@@ -23,10 +25,11 @@ interface Props {
 
 function formatDuration(minutes: number) {
   if (minutes < 60) return `${minutes} min`;
-  return `${String(minutes / 60).replace('.', ',')} h`;
+  return `${formatNumber(minutes / 60, { maximumFractionDigits: 2 })} h`;
 }
 
 export function TimePicker({ value, onChange, disabled, durationOf }: Props) {
+  const { t: translate } = useTranslation('shared');
   const [text, setText] = useState(value);
   const [synced, setSynced] = useState(value);
   // An external change (e.g. the end following the start) replaces what is typed.
@@ -63,7 +66,7 @@ export function TimePicker({ value, onChange, disabled, durationOf }: Props) {
       <ComboboxInput
         className="w-28"
         disabled={disabled}
-        placeholder="HH:MM"
+        placeholder={translate('timeFormat')}
         onBlur={(e) => commit(e.currentTarget.value)}
         onKeyDown={(e) => {
           if (e.key !== 'Enter') return;

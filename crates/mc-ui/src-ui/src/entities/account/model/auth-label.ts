@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Account, AuthState } from './types';
+import { i18n } from '@/shared/i18n';
 
 const PROVIDER_NAMES = { google: 'Google', microsoft: 'Microsoft' } as const;
 
@@ -14,20 +15,22 @@ export function authState(account: Account): AuthState {
 export function authLabel(account: Account, secondsLeft: number | null): string {
   switch (authState(account)) {
     case 'active':
-      return 'OK';
+      return i18n.t('account:auth.ok');
     case 'offline':
-      if (secondsLeft === null) return 'Offline';
-      return secondsLeft > 0 ? `Offline · nuovo tentativo tra ${secondsLeft}s` : 'Offline · nuovo tentativo in corso';
+      if (secondsLeft === null) return i18n.t('account:auth.offline');
+      return secondsLeft > 0 ? i18n.t('account:auth.retryIn', { seconds: secondsLeft }) : i18n.t('account:auth.retrying');
     case 'needs_reauth': {
       const provider = account.auth?.oauthProvider;
-      return provider ? `Login richiesto (${PROVIDER_NAMES[provider]})` : 'Login richiesto';
+      return provider
+        ? i18n.t('account:auth.loginRequiredWith', { provider: PROVIDER_NAMES[provider] })
+        : i18n.t('account:auth.loginRequired');
     }
     case 'credentials_rejected':
-      return 'Password rifiutata';
+      return i18n.t('account:auth.passwordRefused');
     case 'oauth_client_invalid':
-      return 'Errore configurazione OAuth';
+      return i18n.t('account:auth.oauthClientInvalid');
     default:
-      return 'sconosciuto';
+      return i18n.t('account:auth.unknown');
   }
 }
 

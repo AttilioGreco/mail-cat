@@ -16,7 +16,7 @@ export interface AttachmentDto {
 export function toAttachment(d: AttachmentDto): Attachment {
   return {
     id: d.id,
-    filename: d.filename || 'allegato',
+    filename: d.filename,
     size: d.size_bytes,
   };
 }

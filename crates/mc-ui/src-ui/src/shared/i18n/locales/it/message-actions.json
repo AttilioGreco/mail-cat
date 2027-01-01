@@ -1,0 +1,19 @@
+{
+  "confirm": {
+    "deleteForever_one": "Elimini definitivamente {{count, number}} messaggio?",
+    "deleteForever_other": "Elimini definitivamente {{count, number}} messaggi?",
+    "trashSomeLost_one": "Sposti nel cestino {{count, number}} messaggio? {{lost, number}} già nel cestino: eliminazione definitiva.",
+    "trashSomeLost_other": "Sposti nel cestino {{count, number}} messaggi? {{lost, number}} già nel cestino: eliminazione definitiva.",
+    "trash_one": "Sposti nel cestino {{count, number}} messaggio?",
+    "trash_other": "Sposti nel cestino {{count, number}} messaggi?"
+  },
+  "notFound_one": "{{count, number}} messaggio non trovato",
+  "notFound_other": "{{count, number}} messaggi non trovati",
+  "failed": "Operazione non riuscita: {{error}}",
+  "done": {
+    "deleted_one": "{{count, number}} messaggio eliminato",
+    "deleted_other": "{{count, number}} messaggi eliminati",
+    "trashed_one": "{{count, number}} messaggio spostato nel cestino",
+    "trashed_other": "{{count, number}} messaggi spostati nel cestino"
+  }
+}

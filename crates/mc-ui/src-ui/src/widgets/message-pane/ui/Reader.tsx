@@ -16,13 +16,15 @@ import { ExpandedMessage } from './ExpandedMessage';
 import { FoundControl } from './FoundControl';
 import { QuickReply } from './QuickReply';
 import { ReaderToolbar } from './ReaderToolbar';
+import { useTranslation } from 'react-i18next';
 
 /** The one reader, for a message and for a conversation. */
 export function Reader({ openId }: { openId: string }) {
+  const { t } = useTranslation(['message-pane', 'common']);
   const accountId = useSessionStore((s) => s.selectedAccountId);
   const { data: thread, isLoading } = useThread(openId);
-  if (isLoading) return <Notice text="Caricamento…" />;
-  if (!accountId || !thread?.length) return <Notice text="Impossibile aprire la mail." />;
+  if (isLoading) return <Notice text={t('common:loading')} />;
+  if (!accountId || !thread?.length) return <Notice text={t('openFailed')} />;
   return <OpenMail accountId={accountId} openId={openId} thread={thread} />;
 }
 
@@ -37,6 +39,7 @@ interface OpenMailProps {
 }
 
 function OpenMail({ accountId, openId, thread }: OpenMailProps) {
+  const { t } = useTranslation(['message-pane', 'common']);
   const { conversationMode, selectedMailboxId } = useSessionStore();
   const { data: accounts = [] } = useAccounts();
   const { data: mailboxes = [] } = useMailboxes(accountId);
@@ -131,7 +134,7 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
         >
           <div className={cn('flex items-center justify-between gap-4', answered && 'border-b border-border pb-3')}>
             <h1 className={cn('min-w-0 font-semibold text-foreground', answered ? 'truncate text-xl leading-7' : 'text-2xl leading-9 break-words')}>
-              {focus.subject || '(senza oggetto)'}
+              {focus.subject || t('common:noSubject')}
             </h1>
             {answered && (
               <button
@@ -139,7 +142,7 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
                 onClick={() => setMailShown(!mailShown)}
                 className="hidden shrink-0 text-xs font-medium text-accent hover:underline [@media(max-height:700px)]:block"
               >
-                {mailShown ? 'Riduci la mail' : 'Mostra la mail'}
+                {mailShown ? t('mail.shrink') : t('mail.show')}
               </button>
             )}
             {answered && thread.length > 1 && (
@@ -151,7 +154,7 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
                   !mailShown && '[@media(max-height:700px)]:hidden',
                 )}
               >
-                {earlierShown ? 'Mostra solo questo' : `Altri ${thread.length - 1} messaggi`}
+                {earlierShown ? t('context.showOne') : t('others', { count: thread.length - 1 })}
               </button>
             )}
           </div>
@@ -233,9 +236,9 @@ function OpenMail({ accountId, openId, thread }: OpenMailProps) {
             senderEmail={menu.message.fromEmail}
             onDone={() => setMenu(null)}
           />
-          {menuAction('Rispondi', (m) => actions.compose('reply', m))}
-          {menuAction('Inoltra', (m) => actions.compose('forward', m))}
-          {menuAction('Sposta nel cestino', actions.trashOne)}
+          {menuAction(t('common:reply'), (m) => actions.compose('reply', m))}
+          {menuAction(t('common:forward'), (m) => actions.compose('forward', m))}
+          {menuAction(t('common:moveToTrash'), actions.trashOne)}
         </ContextMenu>
       )}
     </>

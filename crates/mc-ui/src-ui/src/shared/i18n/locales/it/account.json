@@ -1,0 +1,13 @@
+{
+  "auth": {
+    "ok": "OK",
+    "offline": "Offline",
+    "retryIn": "Offline · nuovo tentativo tra {{seconds}}s",
+    "retrying": "Offline · nuovo tentativo in corso",
+    "loginRequired": "Login richiesto",
+    "loginRequiredWith": "Login richiesto ({{provider}})",
+    "passwordRefused": "Password rifiutata",
+    "oauthClientInvalid": "Errore configurazione OAuth",
+    "unknown": "sconosciuto"
+  }
+}

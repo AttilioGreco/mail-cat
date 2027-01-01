@@ -2,6 +2,7 @@ import { AlertCircle, RefreshCw, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { buildLabelTree, useMailboxes, type LabelNode, type MailboxKind } from '@/entities/mailbox';
 import { useRefreshFolders, useSetSubscribed } from '../model/useSubscription';
+import { useTranslation } from 'react-i18next';
 
 interface FoldersDialogProps {
   open: boolean;
@@ -15,6 +16,7 @@ const ALWAYS_SUBSCRIBED: MailboxKind[] = ['inbox', 'sent', 'drafts', 'archive', 
 /** Thunderbird's Subscribe dialog: every mailbox of the account; the checked
  *  ones are shown in the sidebar and synced, the others hold no local mail. */
 export function FoldersDialog({ open, accountId, accountName, onClose }: FoldersDialogProps) {
+  const { t } = useTranslation(['manage-folders', 'common']);
   const { data: mailboxes = [], isLoading, error } = useMailboxes(open ? accountId : null);
   const setSubscribed = useSetSubscribed(accountId);
   const refresh = useRefreshFolders();
@@ -28,18 +30,18 @@ export function FoldersDialog({ open, accountId, accountName, onClose }: Folders
       <section
         role="dialog"
         aria-modal
-        aria-label="Gestisci cartelle"
+        aria-label={t('title')}
         className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[480px] max-w-[95vw] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-border bg-background shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-foreground">Gestisci cartelle</h2>
+            <h2 className="text-sm font-semibold text-foreground">{t('title')}</h2>
             <p className="truncate text-xs text-muted">{accountName}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              title="Aggiorna l’elenco dal server"
+              title={t('refresh')}
               disabled={refresh.isPending}
               onClick={() => refresh.mutate(accountId)}
               className="rounded border border-border bg-background p-1.5 text-muted hover:bg-surface-hover hover:text-foreground disabled:opacity-50"
@@ -49,7 +51,7 @@ export function FoldersDialog({ open, accountId, accountName, onClose }: Folders
             <button
               type="button"
               onClick={onClose}
-              title="Chiudi"
+              title={t('common:close')}
               className="rounded-md p-1 text-muted hover:bg-surface-hover hover:text-foreground"
             >
               <X size={16} />
@@ -58,19 +60,18 @@ export function FoldersDialog({ open, accountId, accountName, onClose }: Folders
         </header>
 
         <p className="px-4 pt-3 text-[11px] text-muted">
-          Le cartelle deselezionate non vengono scaricate né mostrate; i messaggi già scaricati che stanno solo
-          lì vengono tolti da questo computer. La scelta vale anche per gli altri programmi di posta.
+          {t('explanation')}
         </p>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
-          {isLoading && <p className="px-2 text-xs text-muted">Caricamento…</p>}
+          {isLoading && <p className="px-2 text-xs text-muted">{t('common:loading')}</p>}
           {error && (
             <p className="flex items-center gap-2 px-2 text-xs text-destructive">
               <AlertCircle size={12} />
               {String(error)}
             </p>
           )}
-          <ul role="tree" aria-label="Cartelle">
+          <ul role="tree" aria-label={t('folders')}>
             {roots.map((node) => (
               <FolderNode
                 key={node.key}

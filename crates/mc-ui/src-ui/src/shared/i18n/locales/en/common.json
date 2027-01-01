@@ -1,0 +1,17 @@
+{
+  "cancel": "Cancel",
+  "close": "Close",
+  "dialogClose": "Close",
+  "loading": "Loading…",
+  "write": "Compose",
+  "noSubject": "(no subject)",
+  "archive": "Archive",
+  "reply": "Reply",
+  "forward": "Forward",
+  "moveToTrash": "Move to Trash",
+  "trash": "Trash",
+  "markRead": "Mark as read",
+  "markUnread": "Mark as unread",
+  "openBrowser": "Open your browser…",
+  "reauthenticate": "Sign in again"
+}

@@ -6,6 +6,7 @@ import { useAccounts } from '@/entities/account';
 import { useContactEditor, useLookupContact } from '@/entities/contact';
 import { useComposeStore } from '@/features/compose-message';
 import { useSearchStore } from '@/features/search-messages';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   name: string;
@@ -41,6 +42,7 @@ export function ContactHover({ name, email, accountId, children }: Props) {
 }
 
 function Card({ name, email, accountId }: Omit<Props, 'children'>) {
+  const { t } = useTranslation(['message-pane', 'common']);
   const { data: card, isLoading } = useLookupContact(email, accountId);
   const { data: accounts = [] } = useAccounts();
   const openCompose = useComposeStore((s) => s.openCompose);
@@ -51,7 +53,7 @@ function Card({ name, email, accountId }: Omit<Props, 'children'>) {
     openCompose({ mode: 'new', accountId, to: [name ? `${name} <${email}>` : email] });
   const recent = () => setSearchQuery(`from:${email}`);
   const place = card?.source === 'harvested'
-    ? 'Dalle mail'
+    ? t('card.fromMail')
     : [card?.addressBookName, accounts.find((a) => a.id === card?.accountId)?.name].filter(Boolean).join(' · ');
 
   return (
@@ -68,11 +70,11 @@ function Card({ name, email, accountId }: Omit<Props, 'children'>) {
         <Line key={p} icon={<Phone size={12} />}>{p}</Line>
       ))}
       <div className="mt-1 flex flex-wrap gap-1.5">
-        <Button size="sm" onClick={compose}>Scrivi</Button>
-        <Button size="sm" variant="outline" onClick={recent}>Ultime mail</Button>
+        <Button size="sm" onClick={compose}>{t('common:write')}</Button>
+        <Button size="sm" variant="outline" onClick={recent}>{t('card.recent')}</Button>
         {!card && !isLoading && (
           <Button size="sm" variant="outline" onClick={() => openEditor({ mode: 'create', prefill: { name, email } })}>
-            Aggiungi ai contatti
+            {t('card.addContact')}
           </Button>
         )}
       </div>

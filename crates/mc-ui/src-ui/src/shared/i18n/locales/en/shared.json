@@ -1,0 +1,20 @@
+{
+  "color": {
+    "red": "Red",
+    "orange": "Orange",
+    "amber": "Amber",
+    "yellow": "Yellow",
+    "lime": "Lime",
+    "green": "Green",
+    "teal": "Teal",
+    "cyan": "Cyan",
+    "blue": "Blue",
+    "indigo": "Indigo",
+    "purple": "Purple",
+    "pink": "Pink",
+    "soft": "{{name}}, soft"
+  },
+  "pickDate": "Choose a date",
+  "timeFormat": "HH:MM",
+  "removeLabel": "Remove {{name}}"
+}

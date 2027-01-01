@@ -1,0 +1,9 @@
+{
+  "downloading": "Download aggiornamento…",
+  "downloadingPercent": "Download aggiornamento… {{percent}}%",
+  "installing": "Installazione…",
+  "failed": "Aggiornamento non riuscito",
+  "getNewVersion": "Scarica la nuova versione",
+  "available": "Versione {{version}} disponibile",
+  "update": "Aggiorna"
+}

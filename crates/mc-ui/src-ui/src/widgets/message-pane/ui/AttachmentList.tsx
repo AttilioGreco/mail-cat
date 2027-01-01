@@ -4,6 +4,7 @@ import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { formatSize, type Attachment } from '@/shared/lib/attachments';
+import { useTranslation } from 'react-i18next';
 
 interface AttachmentListProps {
   messageId: string;
@@ -25,17 +26,19 @@ export function AttachmentList({ messageId, attachments }: AttachmentListProps) 
 }
 
 function AttachmentButton({ messageId, attachment }: { messageId: string; attachment: Attachment }) {
+  const { t } = useTranslation('message-pane');
+  const filename = attachment.filename || t('attachment.fallbackName');
   const save = useMutation({
     mutationFn: () => invoke<string>('save_attachment', { messageId, attachmentId: attachment.id }),
     onSuccess: (path) =>
-      toast.success('Allegato salvato', {
+      toast.success(t('attachment.saved'), {
         description: path,
         action: {
-          label: 'Mostra',
+          label: t('attachment.show'),
           onClick: () => void revealItemInDir(path).catch((e) => toast.error(String(e))),
         },
       }),
-    onError: (e) => toast.error(`Download di «${attachment.filename}» non riuscito: ${String(e)}`),
+    onError: (e) => toast.error(t('attachment.failed', { name: filename, error: String(e) })),
   });
 
   return (
@@ -43,12 +46,12 @@ function AttachmentButton({ messageId, attachment }: { messageId: string; attach
       type="button"
       onClick={() => save.mutate()}
       disabled={save.isPending}
-      title={`Scarica ${attachment.filename}`}
+      title={t('attachment.download', { name: filename })}
       className="flex h-[54px] w-full max-w-[300px] items-center gap-3 rounded-[10px] border border-border bg-surface px-3 text-left text-foreground transition-colors hover:bg-surface-hover disabled:opacity-60"
     >
       <FileText size={20} className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-semibold">{attachment.filename}</span>
+        <span className="block truncate text-[13px] font-semibold">{filename}</span>
         <span className="block text-xs text-muted-foreground">{describe(attachment)}</span>
       </span>
       {save.isPending

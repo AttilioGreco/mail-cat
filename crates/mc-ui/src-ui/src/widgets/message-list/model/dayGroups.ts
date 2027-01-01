@@ -1,4 +1,4 @@
-import { intlLocale } from '@/shared/i18n';
+import { i18n, intlLocale } from '@/shared/i18n';
 import type { MailRowData } from '@/entities/message';
 
 export type ListItem = { heading: string } | { row: MailRowData };
@@ -11,10 +11,10 @@ const dayNumber = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate
 function dayHeading(date: Date, now: Date): string {
   const age = dayNumber(now) - dayNumber(date);
   const sinceMonday = (now.getDay() + 6) % 7;
-  if (age === 0) return 'Oggi';
-  if (age === 1) return 'Ieri';
-  if (age > 0 && age <= sinceMonday) return 'Questa settimana';
-  if (age > 0 && age <= sinceMonday + 7) return 'Settimana scorsa';
+  if (age === 0) return i18n.t('message-list:day.today');
+  if (age === 1) return i18n.t('message-list:day.yesterday');
+  if (age > 0 && age <= sinceMonday) return i18n.t('message-list:day.thisWeek');
+  if (age > 0 && age <= sinceMonday + 7) return i18n.t('message-list:day.lastWeek');
   const month = date.toLocaleDateString(intlLocale(), {
     month: 'long',
     ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }),

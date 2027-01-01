@@ -1,0 +1,6 @@
+{
+  "title": "Gestisci cartelle",
+  "refresh": "Aggiorna l’elenco dal server",
+  "explanation": "Le cartelle deselezionate non vengono scaricate né mostrate; i messaggi già scaricati che stanno solo lì vengono tolti da questo computer. La scelta vale anche per gli altri programmi di posta.",
+  "folders": "Cartelle"
+}

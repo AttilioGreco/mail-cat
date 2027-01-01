@@ -1,0 +1,8 @@
+{
+  "row": {
+    "select": "Select {{subject}}",
+    "unread": "Unread",
+    "hasAttachment": "Has attachment",
+    "starred": "Starred"
+  }
+}
