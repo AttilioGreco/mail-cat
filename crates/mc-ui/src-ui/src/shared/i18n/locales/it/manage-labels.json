@@ -14,8 +14,7 @@
     "title": "Etichette",
     "description_one": "Un messaggio. Invio o clic per aggiungere o togliere; scrivi un nome nuovo per crearlo («Dev/GitHub» crea un’etichetta annidata).",
     "description_other": "{{count, number}} messaggi. Invio o clic per aggiungere o togliere; scrivi un nome nuovo per crearlo («Dev/GitHub» crea un’etichetta annidata).",
-    "unsupported": "Questo account non supporta le etichette.",
-    "lastLabel": "Un messaggio deve avere almeno un’etichetta."
+    "unsupported": "Questo account non supporta le etichette."
   },
   "manage": {
     "queued_one": "{{count, number}} messaggio in lavorazione: l’elenco si aggiorna al termine",

@@ -5,6 +5,7 @@ mod links;
 mod service;
 
 use commands::{AppState, DeepLink, PendingDeepLink, WatchState};
+use mc_shared::language::{self, Language};
 use std::sync::atomic::AtomicBool;
 use tauri::{Emitter, Manager};
 use tokio::sync::Mutex;
@@ -52,6 +53,11 @@ async fn main() {
     }
 
     tracing_subscriber::fmt::init();
+
+    // Until the window says its language: the last one the server kept in its
+    // default folder, or else the system's.
+    let data = dirs::data_local_dir().unwrap_or_default();
+    language::set_current(Language::load(&data.join("mail-cat/language")));
 
     let socket_path = std::env::var_os("MAILCAT_SOCKET").map_or_else(
         mc_shared::ipc::default_socket_path,

@@ -2,6 +2,7 @@
 //! archiving, whose meaning depends on the account's [`MailboxModel`].
 
 use mc_domain::MailboxModel;
+use mc_shared::tr;
 
 use super::*;
 
@@ -210,9 +211,10 @@ impl<
                 }
                 if message.memberships.len() + add.len() <= remove.len() {
                     if strict {
-                        return Err(ApplicationError::PreconditionFailed(
-                            "a message must stay in at least one mailbox".into(),
-                        ));
+                        return Err(ApplicationError::PreconditionFailed(tr!(
+                            "Un messaggio deve avere almeno un’etichetta.",
+                            "An email must have at least one label."
+                        )));
                     }
                     failed += 1;
                     continue;

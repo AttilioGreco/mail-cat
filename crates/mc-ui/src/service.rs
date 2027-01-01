@@ -105,14 +105,19 @@ async fn wait_probe(url: &Path, timeout: Duration, done: impl Fn(&Probe) -> bool
 
 fn mismatch_message(probe: &Probe) -> String {
     match probe {
-        Probe::Running(i) => format!(
+        Probe::Running(i) => tr!(
             "Il server in {} è alla versione {}, ma l'app è alla {APP_VERSION}. \
              Reinstalla mail-cat per aggiornarlo.",
-            i.executable_path, i.version
+            "The server in {} is version {}, but the app is {APP_VERSION}. \
+             Reinstall mail-cat to update it.",
+            i.executable_path,
+            i.version
         ),
-        _ => format!(
+        _ => tr!(
             "Il server in esecuzione è una versione precedente alla {APP_VERSION} \
-             e non si è riavviato. Reinstalla mail-cat per aggiornarlo."
+             e non si è riavviato. Reinstalla mail-cat per aggiornarlo.",
+            "The running server is older than {APP_VERSION} and did not restart. \
+             Reinstall mail-cat to update it."
         ),
     }
 }

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use tauri::State;
 
-use super::{AppState, compose_error, get_or_connect};
+use super::{AppState, get_or_connect};
 
 /// Longest file name kept, in bytes: file systems stop at 255, and a
 /// " (n)" suffix may be added.
@@ -31,7 +31,7 @@ pub async fn save_attachment(
     let (filename, data) = client
         .download_attachment(&message_id, &attachment_id)
         .await
-        .map_err(compose_error)?;
+        .map_err(|e| e.to_string())?;
     let path = tokio::task::spawn_blocking(move || save_new(&dir, &filename, &data))
         .await
         .map_err(|e| e.to_string())?

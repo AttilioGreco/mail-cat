@@ -14,8 +14,7 @@
     "title": "Labels",
     "description_one": "One email. Press Enter or click to add or remove; type a new name to create it (“Dev/GitHub” creates a nested label).",
     "description_other": "{{count, number}} emails. Press Enter or click to add or remove; type a new name to create it (“Dev/GitHub” creates a nested label).",
-    "unsupported": "This account does not support labels.",
-    "lastLabel": "An email must have at least one label."
+    "unsupported": "This account does not support labels."
   },
   "manage": {
     "queued_one": "{{count, number}} email being processed: the list updates when done",

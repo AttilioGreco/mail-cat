@@ -1,6 +1,7 @@
 //! Moving and deleting messages on the server and recording the result.
 
 use super::*;
+use mc_shared::tr;
 
 impl<
     ES: EventStore + 'static,
@@ -359,8 +360,9 @@ impl<
         {
             return Ok(());
         }
-        Err(ApplicationError::PreconditionFailed(format!(
-            "{} is not subscribed: mail put there would be hidden. Subscribe to it first",
+        Err(ApplicationError::PreconditionFailed(tr!(
+            "{} è deselezionata nella gestione delle cartelle: la mail spostata lì non si vedrebbe",
+            "{} is unticked in the folder settings: mail put there would not be seen",
             mailbox.display_path
         )))
     }

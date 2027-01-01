@@ -74,8 +74,9 @@ impl OAuthLoginTrigger for ReauthTrigger {
                         // No gate for the address: a brand-new account, start it.
                         None => {
                             if let Err(e) = runtime.start_declared(email).await {
-                                let message = format!(
-                                    "login ok, but the account could not be started: {e:#}"
+                                let message = mc_shared::tr!(
+                                    "accesso riuscito, ma l'account non si avvia: {e:#}",
+                                    "signed in, but the account could not be started: {e:#}"
                                 );
                                 let _ = tx.send(OAuthLoginProgress::Failed { message }).await;
                                 break;

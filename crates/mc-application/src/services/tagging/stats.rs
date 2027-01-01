@@ -1,6 +1,7 @@
 //! What the background work is doing, for the user who tuned its speed:
 //! counted in memory as it happens, nothing stored.
 
+use mc_shared::tr;
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -169,7 +170,7 @@ where
                 scope: names
                     .get(&scope)
                     .cloned()
-                    .unwrap_or_else(|| "Account senza gruppo".into()),
+                    .unwrap_or_else(|| tr!("Account senza gruppo", "Account without a group")),
                 done,
                 total,
             })

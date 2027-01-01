@@ -9,10 +9,10 @@ use tokio_stream::StreamExt;
 use tokio_util::sync::CancellationToken;
 
 use mc_client::{
-    Account, Attachment, AuthStatus, ClientError, ComposeAttachment, ComposeInput, ComposeView,
-    ContactHit, ConversationSummary, FeatureStatus, ImapAccountParams, MailCatClient, Mailbox,
-    MailboxModel, MailboxNotificationKind, MessageBody, MessageFlag, MessageSummary,
-    OAuthLoginEvent, OAuthProvider, SearchHit, Suggestion, SyncPhase, SyncProgress, ThreadMessage,
+    Account, Attachment, AuthStatus, ComposeAttachment, ComposeInput, ComposeView, ContactHit,
+    ConversationSummary, FeatureStatus, ImapAccountParams, MailCatClient, Mailbox, MailboxModel,
+    MailboxNotificationKind, MessageBody, MessageFlag, MessageSummary, OAuthLoginEvent,
+    OAuthProvider, SearchHit, Suggestion, SyncPhase, SyncProgress, ThreadMessage,
 };
 
 /// Tauri managed state — single shared client instance.
@@ -1416,15 +1416,6 @@ fn compose_to_dto(v: ComposeView) -> ComposeDto {
     }
 }
 
-/// Compose errors are shown to the user as-is ("Indirizzo non valido: «x»"),
-/// so drop the gRPC status wrapping around the server's message.
-fn compose_error(e: ClientError) -> String {
-    match e {
-        ClientError::Grpc(status) => status.message().to_owned(),
-        e => e.to_string(),
-    }
-}
-
 /// `mode`: "new" | "reply" | "replyAll" | "forward" | "draft".
 #[tauri::command]
 pub async fn prepare_compose(
@@ -1438,7 +1429,7 @@ pub async fn prepare_compose(
         .prepare_compose(&mode, message_id, account_id)
         .await
         .map(compose_to_dto)
-        .map_err(compose_error)
+        .map_err(|e| e.to_string())
 }
 
 /// Returns the id of the sent message.
@@ -1449,7 +1440,7 @@ pub async fn send_compose(
 ) -> Result<String, String> {
     let input = input.into_client()?;
     let client = get_or_connect(&state).await?;
-    client.send_compose(input).await.map_err(compose_error)
+    client.send_compose(input).await.map_err(|e| e.to_string())
 }
 
 /// Returns the id of the stored draft (pass it back as `draftId` next time).
@@ -1460,13 +1451,16 @@ pub async fn save_draft(
 ) -> Result<String, String> {
     let input = input.into_client()?;
     let client = get_or_connect(&state).await?;
-    client.save_draft(input).await.map_err(compose_error)
+    client.save_draft(input).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub async fn discard_draft(draft_id: String, state: State<'_, AppState>) -> Result<(), String> {
     let client = get_or_connect(&state).await?;
-    client.discard_draft(&draft_id).await.map_err(compose_error)
+    client
+        .discard_draft(&draft_id)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

@@ -8,17 +8,11 @@ import type { LabelTarget } from '../model/dialogStore';
 import { useChangeLabels, useCreateLabel, useModifyTags } from '../model/useLabelMutations';
 import { LabelCombobox, type LabelOption } from './LabelCombobox';
 import { useTranslation } from 'react-i18next';
-import { i18n } from '@/shared/i18n';
 
 /** Labels are mailboxes on a Labels account; elsewhere only keywords exist, when the server takes them. */
 export function labelMode(account: Account | undefined): 'labels' | 'tags' | null {
   if (account?.mailboxModel === 'labels') return 'labels';
   return account?.supportsTags === true ? 'tags' : null;
-}
-
-/** The gRPC status text of a refused last-label removal is not for display. */
-function pickerError(e: Error): string {
-  return /precondition/i.test(e.message) ? i18n.t('manage-labels:picker.lastLabel') : e.message;
 }
 
 function stateOf(messages: LabelTarget[], has: (m: LabelTarget) => boolean): LabelOption['state'] {
@@ -119,7 +113,7 @@ export function LabelPickerDialog({ accountId, messages, onClose }: LabelPickerD
         )}
         {error && (
           <p role="alert" className="text-[11px] text-destructive">
-            {pickerError(error)}
+            {error.message}
           </p>
         )}
       </DialogContent>
