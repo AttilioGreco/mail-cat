@@ -10,6 +10,7 @@ import { useAppUpdate } from '@/features/app-update';
 import { useServerAutostartError } from '@/features/server-autostart';
 import { useLabelsPage } from '@/features/manage-labels';
 import { ComposeHost, useComposeStore } from '@/features/compose-message';
+import { OpenLink } from '@/features/open-link';
 import { useSyncNow } from '@/features/manage-accounts';
 import { useSyncDav } from '@/features/sync-dav';
 import { useSectionStore, useSessionStore } from '@/entities/session';
@@ -88,6 +89,7 @@ function Router() {
       )}
       {/* Above every screen: what is being written outlives a trip to the settings. */}
       <ComposeHost />
+      <OpenLink onMail={({ to, subject }) => openCompose({ mode: 'new', accountId: selectedAccountId, to, subject })} />
       {/* Above both screens: the list of what's bound must be reachable anywhere. */}
       <ShortcutsOverlay />
       {/* Clear of the commands at the bottom of the reading column. */}

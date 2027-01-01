@@ -3,11 +3,11 @@ import { invoke } from '@tauri-apps/api/core';
 import type { ComposeRequest } from './compose-store';
 import type { ComposeDto, ComposeInput } from './composeTypes';
 
-export function usePrepareCompose({ mode, messageId, accountId, to }: ComposeRequest) {
+export function usePrepareCompose({ mode, messageId, accountId, to, subject }: ComposeRequest) {
   return useQuery({
-    queryKey: ['compose', mode, messageId, accountId, to],
+    queryKey: ['compose', mode, messageId, accountId, to, subject],
     queryFn: () => invoke<ComposeDto>('prepare_compose', { mode, messageId, accountId }),
-    select: (dto) => (to ? { ...dto, to: [to] } : dto),
+    select: (dto) => ({ ...dto, to: to.length ? to : dto.to, subject: subject ?? dto.subject }),
     // One fetch per compose session: a refetch mid-edit would hand the form
     // a new baseline, and a cached one would reopen a stale draft.
     staleTime: Infinity,

@@ -5,8 +5,9 @@ export interface OpenComposeRequest {
   mode: ComposeMode;
   messageId?: string | null;
   accountId?: string | null;
-  /** Pre-filled recipient of a new message. */
-  to?: string | null;
+  /** Pre-filled in a new message. */
+  to?: string[];
+  subject?: string | null;
   /** Who else the answered message went to, offered as one-click additions. */
   people?: { to: string[]; cc: string[] };
 }
@@ -68,9 +69,9 @@ export const useComposeStore = create<ComposeState>((set) => ({
   ...start(null),
   slot: null,
 
-  openCompose: ({ mode, messageId = null, accountId = null, to = null, people = { to: [], cc: [] } }) =>
+  openCompose: ({ mode, messageId = null, accountId = null, to = [], subject = null, people = { to: [], cc: [] } }) =>
     set((s) => {
-      const request = { id: ++lastId, mode, messageId, accountId, to, people };
+      const request = { id: ++lastId, mode, messageId, accountId, to, subject, people };
       if (!s.request) return start(request);
       const same = mode === 'draft'
         ? messageId === s.draftId

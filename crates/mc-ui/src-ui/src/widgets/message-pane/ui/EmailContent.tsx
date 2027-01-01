@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { useThemeStore } from '@/entities/theme';
 import { Highlight } from '@/shared/ui/highlight';
+import { splitLinks } from '../lib/splitLinks';
 import { markWords } from '../lib/markWords';
 
 interface EmailContentProps {
@@ -39,7 +40,9 @@ function buildSrcDoc(cleanHtml: string, mode: 'auto' | 'light' | 'invert'): stri
       `
       : `body { background: #ffffff; color: #111827; }`;
 
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}${modeCss}</style></head><body>${cleanHtml}</body></html>`;
+  // Without a base of its own the frame takes the app's, and a link such as
+  // "#top" or "page.html" would load Mail Cat inside the mail.
+  return `<!doctype html><html><head><meta charset="utf-8"><base href="about:srcdoc"><style>${BASE_CSS}${modeCss}</style></head><body>${cleanHtml}</body></html>`;
 }
 
 export function EmailContent({ htmlBody, textBody, words = [], className }: EmailContentProps) {
@@ -76,7 +79,8 @@ export function EmailContent({ htmlBody, textBody, words = [], className }: Emai
         'blockquote', 'pre', 'code', 'div', 'span', 'table', 'tr', 'td', 'th', 'thead', 'tbody',
         'img', 'hr', 'mark'
       ],
-      ALLOWED_ATTR: ['href', 'target', 'rel', 'style', 'class', 'src', 'alt', 'width', 'height'],
+      // No `target`: the sandbox drops a link that wants a new window.
+      ALLOWED_ATTR: ['href', 'rel', 'style', 'class', 'src', 'alt', 'width', 'height'],
       FORCE_BODY: true,
     });
 
@@ -95,7 +99,15 @@ export function EmailContent({ htmlBody, textBody, words = [], className }: Emai
 
   return (
     <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-foreground">
-      <Highlight text={textBody ?? ''} words={words} />
+      {splitLinks(textBody ?? '').map((part, i) =>
+        i % 2 ? (
+          <a key={i} href={part} className="break-all text-accent underline">
+            <Highlight text={part} words={words} />
+          </a>
+        ) : (
+          <Highlight key={i} text={part} words={words} />
+        ),
+      )}
     </pre>
   );
 }

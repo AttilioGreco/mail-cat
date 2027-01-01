@@ -48,7 +48,7 @@ function Card({ name, email, accountId }: Omit<Props, 'children'>) {
   const openEditor = useContactEditor((s) => s.open);
 
   const compose = () =>
-    openCompose({ mode: 'new', accountId, to: name ? `${name} <${email}>` : email });
+    openCompose({ mode: 'new', accountId, to: [name ? `${name} <${email}>` : email] });
   const recent = () => setSearchQuery(`from:${email}`);
   const place = card?.source === 'harvested'
     ? 'Dalle mail'

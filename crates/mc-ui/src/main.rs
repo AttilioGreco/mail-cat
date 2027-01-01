@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod links;
 mod service;
 
 use commands::{AppState, DeepLink, PendingDeepLink, WatchState};
@@ -90,6 +91,7 @@ async fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(links::plugin())
         // tauri.conf.json starts the window undecorated (the tiling-WM case);
         // turn the titlebar back on for floating desktops.
         .setup(|app| {

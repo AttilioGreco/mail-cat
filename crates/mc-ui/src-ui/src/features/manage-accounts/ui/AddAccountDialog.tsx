@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { X, ExternalLink, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { SimpleSelect } from '@/shared/ui/select';
 import {
@@ -135,8 +136,10 @@ function OAuthForm({ onAdded }: { onAdded: () => void }) {
           {event.authorize_url && (
             <a
               href={event.authorize_url}
-              target="_blank"
-              rel="noreferrer"
+              onClick={(e) => {
+                e.preventDefault();
+                void openUrl(e.currentTarget.href);
+              }}
               className="ml-1 inline-flex items-center gap-1 text-accent underline"
             >
               apri il link <ExternalLink size={11} />

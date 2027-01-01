@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The message list shows the first words of each message; conversations also show their labels, star and attachments.
 - Open messages and conversations list their attachments. Clicking one downloads it from the mail server and saves it to the downloads folder.
 - While you write, Mail Cat points out an attachment you mention but did not add, and recipients outside your contacts when there are several.
+- Clicking a link in a mail says which site it goes to, and asks, before opening it in the system's browser. An email address opens the composer. Web addresses in plain-text mail are links too.
 - A forward can leave out the original's text and keep its files. A reply can add the other recipients of the original with one click.
 
 ### Changed
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A link in a mail no longer opens the site inside the mail itself.
 - Backspace in an empty recipient field selects the last recipient, and a second one removes it.
 - With several messages or conversations selected, archive, spam, read, star and label act on all of them, not on the open one only.
 - Archiving a conversation leaves its sent and already archived messages where they are.
