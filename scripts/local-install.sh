@@ -14,7 +14,6 @@ CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA="$DATA_HOME/mail-cat"
 BACKUP="$DATA_HOME/mail-cat.before-local"
 CONFIG="$CONFIG_HOME/mail-cat/config.toml"
-OAUTH_ENV="$CONFIG_HOME/mail-cat/oauth.env"
 PREFIX="$HOME/.local/lib/mail-cat-local"
 DROP_IN="$CONFIG_HOME/systemd/user/$UNIT.d/local.conf"
 DESKTOP="$DATA_HOME/applications/mail-cat.desktop"
@@ -22,15 +21,16 @@ LINK="$HOME/.local/bin/mail-cat-ui"
 
 die() { echo "✗ $*" >&2; exit 1; }
 
-# The release has the OAuth client IDs baked in, a local build does not: without
-# them the Gmail and Outlook accounts would stop refreshing their tokens.
+# The server takes the OAuth client IDs from the environment it is compiled in,
+# as in the release workflow: without them the Gmail and Outlook accounts would
+# stop refreshing their tokens.
 check_oauth() {
     local provider="$1" var
     shift
     grep -Eq "^\s*oauth_provider\s*=\s*\"$provider\"" "$CONFIG" || return 0
     for var in "$@"; do
-        grep -Eq "^$var=.+" "$OAUTH_ENV" 2>/dev/null ||
-            die "manca $var in $OAUTH_ENV: senza, gli account $provider non si collegano"
+        [ -n "${!var:-}" ] ||
+            die "manca $var: esportala in .envrc (poi direnv allow), o gli account $provider non si collegano"
     done
 }
 
@@ -89,7 +89,6 @@ WRAPPER
     sed "s|^Exec=mail-cat-ui|Exec=$PREFIX/bin/mail-cat-ui|" deploy/mail-cat.desktop > "$DESKTOP"
     cat > "$DROP_IN" <<UNIT_CONF
 [Service]
-EnvironmentFile=-$OAUTH_ENV
 ExecStart=
 ExecStart=$PREFIX/bin/mail-cat-server
 UNIT_CONF
