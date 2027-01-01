@@ -3,6 +3,8 @@
 //! and how a draft remembers what it was. Pure functions — the I/O around them
 //! lives in `MessageCommandHandler`.
 
+use mc_shared::language::{self, Language};
+use mc_shared::tr;
 use std::collections::HashSet;
 
 use base64::Engine as _;
@@ -228,8 +230,13 @@ pub fn format_address(a: &Address) -> String {
 
 /// Parse one recipient as typed or picked in the UI.
 pub fn parse_address(raw: &str) -> Result<Address, ApplicationError> {
-    let invalid =
-        || ApplicationError::PreconditionFailed(format!("Indirizzo non valido: «{}»", raw.trim()));
+    let invalid = || {
+        ApplicationError::PreconditionFailed(tr!(
+            "Indirizzo non valido: «{}»",
+            "Invalid address: “{}”",
+            raw.trim()
+        ))
+    };
     let list = mailparse::addrparse(raw.trim()).map_err(|_| invalid())?;
     let [MailAddr::Single(info)] = list.as_slice() else {
         return Err(invalid());
@@ -310,19 +317,31 @@ pub fn reply_recipients(
 
 // ── Quoting ──────────────────────────────────────────────────────────────────
 
-const MONTHS: [&str; 12] = [
-    "gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic",
+const MONTHS: [(&str, &str); 12] = [
+    ("gen", "Jan"),
+    ("feb", "Feb"),
+    ("mar", "Mar"),
+    ("apr", "Apr"),
+    ("mag", "May"),
+    ("giu", "Jun"),
+    ("lug", "Jul"),
+    ("ago", "Aug"),
+    ("set", "Sep"),
+    ("ott", "Oct"),
+    ("nov", "Nov"),
+    ("dic", "Dec"),
 ];
 
 /// "12 ott 2026, 09:05"
-pub fn format_date<Tz: TimeZone>(date: &DateTime<Tz>) -> String
+pub fn format_date<Tz: TimeZone>(date: &DateTime<Tz>, language: Language) -> String
 where
     Tz::Offset: std::fmt::Display,
 {
+    let (italian, english) = MONTHS[date.month0() as usize];
     format!(
         "{} {} {}, {}",
         date.format("%d"),
-        MONTHS[date.month0() as usize],
+        language.pick(italian, english),
         date.year(),
         date.format("%H:%M")
     )
@@ -335,7 +354,12 @@ pub struct Quote {
     pub text: String,
 }
 
-pub fn reply_quote<Tz: TimeZone>(original: &Envelope, date: &DateTime<Tz>, body_text: &str) -> Quote
+pub fn reply_quote<Tz: TimeZone>(
+    original: &Envelope,
+    date: &DateTime<Tz>,
+    body_text: &str,
+    language: Language,
+) -> Quote
 where
     Tz::Offset: std::fmt::Display,
 {
@@ -344,7 +368,11 @@ where
         .first()
         .map(format_address)
         .unwrap_or_default();
-    let attribution = format!("Il {}, {sender} ha scritto:", format_date(date));
+    let date = format_date(date, language);
+    let attribution = language.pick(
+        format!("Il {date}, {sender} ha scritto:"),
+        format!("On {date}, {sender} wrote:"),
+    );
     Quote {
         html: format!(
             "<div>{}</div><blockquote type=\"cite\"><div style=\"white-space: pre-wrap\">{}</div></blockquote>",
@@ -360,16 +388,20 @@ pub fn forward_quote<Tz: TimeZone>(
     date: &DateTime<Tz>,
     body_html: Option<&str>,
     body_text: &str,
+    language: Language,
 ) -> Quote
 where
     Tz::Offset: std::fmt::Display,
 {
     let join = |list: &[Address]| format_addresses(list).join(", ");
     let mut fields = vec![
-        ("Da", join(&original.from)),
-        ("Oggetto", original.subject.clone()),
-        ("Data", format_date(date)),
-        ("A", join(&original.to)),
+        (language.pick("Da", "From"), join(&original.from)),
+        (
+            language.pick("Oggetto", "Subject"),
+            original.subject.clone(),
+        ),
+        (language.pick("Data", "Date"), format_date(date, language)),
+        (language.pick("A", "To"), join(&original.to)),
     ];
     if !original.cc.is_empty() {
         fields.push(("Cc", join(&original.cc)));
@@ -383,18 +415,19 @@ where
         Some(html) => body_inner_html(html),
         None => format!("<pre>{}</pre>", escape_html(body_text)),
     };
+    let heading = language.pick("Inizio messaggio inoltrato:", "Begin forwarded message:");
     Quote {
         html: format!(
-            "<div>Inizio messaggio inoltrato:</div><blockquote type=\"cite\">{header_html}<br>{content}</blockquote>"
+            "<div>{heading}</div><blockquote type=\"cite\">{header_html}<br>{content}</blockquote>"
         ),
-        text: format!(
-            "Inizio messaggio inoltrato:\n\n{header_text}\n{}",
-            quote_lines(body_text)
-        ),
+        text: format!("{heading}\n\n{header_text}\n{}", quote_lines(body_text)),
     }
 }
 
-/// The quote a reply or forward of `source` carries; `None` for other modes.
+/// The quote a reply or forward of `source` carries, in the current language;
+/// `None` for other modes.
+// ponytail: rebuilt when the mail is sent, so a language changed while writing
+// shows in what is sent and not in the open window. Store it in the draft if it matters.
 pub fn quote_for(mode: ComposeMode, source: &mc_domain::Message) -> Option<Quote> {
     let text = source
         .body_text
@@ -402,15 +435,17 @@ pub fn quote_for(mode: ComposeMode, source: &mc_domain::Message) -> Option<Quote
         .or_else(|| source.body_html.as_deref().map(html_to_text))
         .unwrap_or_default();
     let date = source.envelope.date.with_timezone(&chrono::Local);
+    let language = language::current();
     match mode {
         ComposeMode::Reply | ComposeMode::ReplyAll => {
-            Some(reply_quote(&source.envelope, &date, &text))
+            Some(reply_quote(&source.envelope, &date, &text, language))
         }
         ComposeMode::Forward => Some(forward_quote(
             &source.envelope,
             &date,
             source.body_html.as_deref(),
             &text,
+            language,
         )),
         ComposeMode::New | ComposeMode::Draft => None,
     }
@@ -756,8 +791,12 @@ pub struct ParsedSource {
 }
 
 pub fn parse_source(raw: &[u8]) -> Result<ParsedSource, ApplicationError> {
-    let mail = mailparse::parse_mail(raw)
-        .map_err(|e| ApplicationError::Internal(format!("messaggio originale illeggibile: {e}")))?;
+    let mail = mailparse::parse_mail(raw).map_err(|e| {
+        ApplicationError::Internal(tr!(
+            "messaggio originale illeggibile: {e}",
+            "the original email cannot be read: {e}"
+        ))
+    })?;
     let addresses = |key: &str| -> Vec<String> {
         let Some(header) = mail.headers.get_first_header(key) else {
             return vec![];
@@ -918,7 +957,12 @@ pub fn attachment_part<'a>(
 
 /// `<message id>:<fingerprint>` → its parts.
 pub fn parse_attachment_id(id: &str) -> Result<(MessageId, String), ApplicationError> {
-    let invalid = || ApplicationError::PreconditionFailed(format!("allegato sconosciuto: {id}"));
+    let invalid = || {
+        ApplicationError::PreconditionFailed(tr!(
+            "allegato sconosciuto: {id}",
+            "unknown attachment: {id}"
+        ))
+    };
     let (message, fingerprint) = id.split_once(':').ok_or_else(invalid)?;
     let message = uuid::Uuid::parse_str(message).map_err(|_| invalid())?;
     Ok((MessageId::from_uuid(message), fingerprint.to_owned()))

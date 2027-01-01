@@ -2,28 +2,33 @@
 //! redirect (`http://127.0.0.1:<port>/callback?code=...&state=...`).
 
 use mc_domain::DomainError;
+use mc_shared::language::{self, Language};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpListener;
 
 /// The page the browser lands on after the provider redirects back.
-fn page(ok: bool) -> String {
+fn page(ok: bool, language: Language) -> String {
     let (mark, color, title, text) = if ok {
         (
             "✓",
             "#2f9e5b",
-            "Login completato",
-            "Puoi chiudere questa scheda e tornare a mail-cat.",
+            language.pick("Login completato", "You are signed in"),
+            language.pick(
+                "Puoi chiudere questa scheda e tornare a mail-cat.",
+                "You can close this tab and go back to mail-cat.",
+            ),
         )
     } else {
         (
             "✕",
             "#d9534f",
-            "Login non completato",
-            "L'accesso è stato annullato o rifiutato. Chiudi questa scheda e riprova da mail-cat.",
+            language.pick("Login non completato", "You are not signed in"),
+            language.pick("L'accesso è stato annullato o rifiutato. Chiudi questa scheda e riprova da mail-cat.", "The sign-in was cancelled or refused. Close this tab and try again from mail-cat."),
         )
     };
+    let lang = language.code();
     format!(
-        r#"<!doctype html><html lang="it"><head><meta charset="utf-8"><title>mail-cat</title>
+        r#"<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><title>mail-cat</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f5f7;color:#1f2328">
 <style>@media (prefers-color-scheme:dark){{body{{background:#16181d!important;color:#d7dae0!important}}.card{{background:#1e2128!important;border-color:#2c3038!important}}}}</style>
@@ -71,7 +76,7 @@ pub async fn accept_one_redirect(listener: &TcpListener) -> Result<(String, Stri
         }
     }
 
-    let body = page(code.is_some());
+    let body = page(code.is_some(), language::current());
     let response = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()

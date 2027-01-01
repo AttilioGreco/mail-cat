@@ -1,6 +1,7 @@
 //! Calendar reminders: the VALARMs of the user's own events, shown as desktop
 //! notifications beside the mail ones, even with the UI closed.
 
+use mc_shared::language::{self, Language};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -202,7 +203,7 @@ impl Reminders {
 }
 
 /// `Oggi 14:30–15:00`, `Domani, tutto il giorno`, then the location.
-fn body(due: &Due, now: DateTime<Utc>) -> String {
+fn body(due: &Due, now: DateTime<Utc>, language: Language) -> String {
     let event = &due.event;
     let (start, end) = if event.all_day {
         // Stored as midnight UTC of the date, which is the date itself.
@@ -219,12 +220,12 @@ fn body(due: &Due, now: DateTime<Utc>) -> String {
     };
     let today = now.with_timezone(&Local).date_naive();
     let day = match (start.date() - today).num_days() {
-        0 => "Oggi".to_owned(),
-        1 => "Domani".to_owned(),
+        0 => language.pick("Oggi", "Today").to_owned(),
+        1 => language.pick("Domani", "Tomorrow").to_owned(),
         _ => start.format("%d/%m").to_string(),
     };
     let when = if event.all_day {
-        format!("{day}, tutto il giorno")
+        format!("{day}, {}", language.pick("tutto il giorno", "all day"))
     } else {
         format!("{day} {}–{}", start.format("%H:%M"), end.format("%H:%M"))
     };
@@ -254,16 +255,17 @@ async fn show(
     let (center, ui_bin) = (center.clone(), ui_bin.to_owned());
     let (shown, result) = tokio::sync::oneshot::channel();
     tokio::task::spawn_blocking(move || {
+        let language = language::current();
         let mut notification = notify_rust::Notification::new();
         notification
             .summary(&due.event.summary)
-            .body(&body(&due, now))
+            .body(&body(&due, now, language))
             .icon(&crate::wiring::app_icon_path())
             // The body click, which carries no button label.
-            .action("default", "Apri")
-            .action("open-event", "Apri evento");
+            .action("default", language.pick("Apri", "Open"))
+            .action("open-event", language.pick("Apri evento", "Open event"));
         if target.meeting_url.is_some() {
-            notification.action("join", "Unisciti");
+            notification.action("join", language.pick("Unisciti", "Join"));
         }
         #[cfg(target_os = "macos")]
         notification.subtitle(&due.calendar_name);

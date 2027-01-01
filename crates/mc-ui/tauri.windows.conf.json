@@ -11,7 +11,8 @@
       "bundleVCRuntime": true,
       "nsis": {
         "installMode": "currentUser",
-        "installerHooks": "windows/hooks.nsh"
+        "installerHooks": "windows/hooks.nsh",
+        "languages": ["English", "Italian"]
       }
     }
   },

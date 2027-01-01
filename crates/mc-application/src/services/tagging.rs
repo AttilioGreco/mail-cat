@@ -22,6 +22,7 @@ mod vectors;
 #[cfg(test)]
 mod tests;
 
+use mc_shared::tr;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
@@ -746,8 +747,9 @@ where
         }
         let status = self.label_status(account, label).await?;
         if mode != LabelMode::Off && status.positives < LabelSettings::MIN_POSITIVES {
-            return Err(ApplicationError::PreconditionFailed(format!(
+            return Err(ApplicationError::PreconditionFailed(tr!(
                 "servono altri esempi: {} di {}",
+                "more examples are needed: {} of {}",
                 status.positives,
                 LabelSettings::MIN_POSITIVES
             )));

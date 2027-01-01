@@ -146,14 +146,16 @@ fn store_tokens(
         Err(DomainError::AuthenticationFailed(detail))
             if mc_infrastructure::email::imap::asks_the_user_to_act(&detail) =>
         {
-            return Err(format!(
-                "{provider:?} chiede un'azione prima dell'accesso: {detail}"
+            return Err(mc_shared::tr!(
+                "{provider:?} chiede un'azione prima dell'accesso: {detail}",
+                "{provider:?} asks for something before signing in: {detail}"
             ));
         }
         Err(DomainError::AuthenticationFailed(detail)) => {
             tracing::warn!(%email, %detail, "IMAP rejected the newly granted OAuth token");
-            return Err(format!(
-                "{provider:?} ha autorizzato un account diverso da {email}: rifai il login scegliendo {email}"
+            return Err(mc_shared::tr!(
+                "{provider:?} ha autorizzato un account diverso da {email}: rifai il login scegliendo {email}",
+                "{provider:?} authorised an account other than {email}: sign in again and choose {email}"
             ));
         }
         Err(e) => {

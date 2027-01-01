@@ -7,6 +7,7 @@
 
 #[allow(unused_imports)]
 use async_trait::async_trait;
+use mc_shared::tr;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -520,9 +521,10 @@ impl<
             }
         }
         Err(first_error.unwrap_or_else(|| {
-            ApplicationError::PreconditionFailed(
-                "il messaggio non è più su nessuna cartella".into(),
-            )
+            ApplicationError::PreconditionFailed(tr!(
+                "il messaggio non è più su nessuna cartella",
+                "the email is no longer in any folder"
+            ))
         }))
     }
 

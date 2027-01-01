@@ -5,6 +5,7 @@
 //! incl. Italian and English. Each is pinned to a Hugging Face revision and
 //! every file to its SHA-256.
 
+use mc_shared::tr;
 use std::fmt;
 use std::str::FromStr;
 
@@ -239,8 +240,9 @@ impl ExecutionTarget {
         if self.is_available() {
             return Ok(());
         }
-        Err(DomainError::Validation(format!(
+        Err(DomainError::Validation(tr!(
             "{}: non disponibile su questa build/macchina",
+            "{}: not available in this build or on this computer",
             self.id()
         )))
     }

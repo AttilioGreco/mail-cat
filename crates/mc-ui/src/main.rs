@@ -126,6 +126,7 @@ async fn main() {
             commands::reauth_account,
             commands::set_account_password,
             service::restart_server,
+            service::set_language,
             service::server_status,
             service::take_server_version_mismatch,
             commands::list_mailboxes,

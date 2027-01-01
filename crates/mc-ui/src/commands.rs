@@ -1338,9 +1338,13 @@ impl ComposeInputDto {
             .attachments
             .into_iter()
             .map(|a| {
-                let data = BASE64
-                    .decode(a.data_base64.as_bytes())
-                    .map_err(|e| format!("Allegato «{}» non leggibile: {e}", a.filename))?;
+                let data = BASE64.decode(a.data_base64.as_bytes()).map_err(|e| {
+                    mc_shared::tr!(
+                        "Allegato «{}» non leggibile: {e}",
+                        "Attachment “{}” cannot be read: {e}",
+                        a.filename
+                    )
+                })?;
                 Ok(ComposeAttachment {
                     filename: a.filename,
                     mime_type: a.mime_type,

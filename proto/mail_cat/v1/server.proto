@@ -11,6 +11,9 @@ service ServerService {
   // (systemd, launchd, the Windows task) relaunches it. A server started by
   // hand has no supervisor and simply stays down.
   rpc Restart(RestartRequest) returns (RestartResponse);
+
+  // The language of notifications and errors, remembered across restarts.
+  rpc SetLanguage(SetLanguageRequest) returns (SetLanguageResponse);
 }
 
 message GetServerInfoRequest {}
@@ -25,3 +28,9 @@ message GetServerInfoResponse {
 message RestartRequest {}
 
 message RestartResponse {}
+
+message SetLanguageRequest {
+  string language = 1;  // "it" or "en"
+}
+
+message SetLanguageResponse {}

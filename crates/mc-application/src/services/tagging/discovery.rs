@@ -12,6 +12,7 @@ mod relabel;
 mod tests;
 mod undo;
 
+use mc_shared::tr;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -136,9 +137,10 @@ where
         account: Option<AccountId>,
     ) -> Result<bool, ApplicationError> {
         if !self.embeddings_enabled() {
-            return Err(ApplicationError::PreconditionFailed(
-                "servono gli embedding attivi per cercare nuove etichette".into(),
-            ));
+            return Err(ApplicationError::PreconditionFailed(tr!(
+                "servono gli embedding attivi per cercare nuove etichette",
+                "finding new labels needs the local model turned on"
+            )));
         }
         let only = match account {
             Some(a) => Some(self.store.scope_of(a).await?),

@@ -1,6 +1,7 @@
 //! Composing, sending and drafts.
 
 use super::*;
+use mc_shared::tr;
 
 impl<
     ES: EventStore + 'static,
@@ -22,7 +23,10 @@ impl<
         account_id: Option<AccountId>,
     ) -> Result<CommandResult, ApplicationError> {
         let first = accounts.first().ok_or_else(|| {
-            ApplicationError::PreconditionFailed("Nessun account configurato".into())
+            ApplicationError::PreconditionFailed(tr!(
+                "Nessun account configurato",
+                "No account set up"
+            ))
         })?;
         let mut view = ComposeView {
             draft_id: None,
@@ -46,8 +50,9 @@ impl<
 
         if mode != ComposeMode::New {
             let id = message_id.ok_or_else(|| {
-                ApplicationError::PreconditionFailed(format!(
+                ApplicationError::PreconditionFailed(tr!(
                     "{}: manca il messaggio di partenza",
+                    "{}: the original email is missing",
                     mode.as_str()
                 ))
             })?;
@@ -254,9 +259,10 @@ impl<
             .into_iter()
             .find(|m| m.mailbox_type == MailboxType::Drafts)
             .ok_or_else(|| {
-                ApplicationError::PreconditionFailed(
-                    "Cartella Bozze non trovata: sincronizza l'account".into(),
-                )
+                ApplicationError::PreconditionFailed(tr!(
+                    "Cartella Bozze non trovata: sincronizza l'account",
+                    "Drafts folder not found: sync the account"
+                ))
             })?;
 
         let replacing = match input.draft_id {
@@ -325,9 +331,10 @@ impl<
         let cc = compose::parse_addresses(&input.cc)?;
         let bcc = compose::parse_addresses(&input.bcc)?;
         if !draft && to.is_empty() && cc.is_empty() && bcc.is_empty() {
-            return Err(ApplicationError::PreconditionFailed(
-                "Aggiungi almeno un destinatario".into(),
-            ));
+            return Err(ApplicationError::PreconditionFailed(tr!(
+                "Aggiungi almeno un destinatario",
+                "Add at least one recipient"
+            )));
         }
 
         let mode = input.mode;
@@ -384,9 +391,10 @@ impl<
                 .flat_map(|(_, parsed)| &parsed.parts)
                 .find(|p| compose::part_fingerprint(p) == fingerprint)
                 .ok_or_else(|| {
-                    ApplicationError::PreconditionFailed(
-                        "un allegato inoltrato non è più disponibile".into(),
-                    )
+                    ApplicationError::PreconditionFailed(tr!(
+                        "un allegato inoltrato non è più disponibile",
+                        "a forwarded attachment is no longer available"
+                    ))
                 })?;
             attachments.push(part.clone());
         }
@@ -473,9 +481,10 @@ impl<
         let parsed = compose::parse_source(&self.fetch_raw(&message).await?)?;
         let part =
             compose::attachment_part(&message.attachments, index, &parsed).ok_or_else(|| {
-                ApplicationError::PreconditionFailed(
-                    "l'allegato non si trova nel messaggio sul server".into(),
-                )
+                ApplicationError::PreconditionFailed(tr!(
+                    "l'allegato non si trova nel messaggio sul server",
+                    "the attachment is not in the email on the server"
+                ))
             })?;
         Ok(CommandResult::AttachmentDownloaded(part.clone()))
     }
@@ -484,9 +493,10 @@ impl<
         let (mut aggregate, mut seq) = match self.load_message(&message.id).await {
             Ok(loaded) => loaded,
             Err(ApplicationError::NotFound(..)) => {
-                return Err(ApplicationError::PreconditionFailed(
-                    "il messaggio non esiste più".into(),
-                ));
+                return Err(ApplicationError::PreconditionFailed(tr!(
+                    "il messaggio non esiste più",
+                    "the email no longer exists"
+                )));
             }
             Err(e) => return Err(e),
         };
@@ -564,7 +574,10 @@ impl<
             .into_iter()
             .find(|m| m.mailbox_type == MailboxType::Drafts && message.membership(m.id).is_some())
             .ok_or_else(|| {
-                ApplicationError::PreconditionFailed("il messaggio non è una bozza".into())
+                ApplicationError::PreconditionFailed(tr!(
+                    "il messaggio non è una bozza",
+                    "the email is not a draft"
+                ))
             })?;
         // No server copy to find is no reason to keep the local one.
         let remote_id = self

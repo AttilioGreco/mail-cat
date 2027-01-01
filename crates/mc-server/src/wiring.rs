@@ -1,6 +1,7 @@
 //! Dependency injection and application wiring.
 
 use anyhow::Context;
+use mc_shared::tr;
 use std::collections::HashSet;
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
@@ -519,7 +520,7 @@ impl AppContext {
                                 .from
                                 .first()
                                 .map(|a| a.name.as_deref().unwrap_or(a.email.as_str()).to_owned())
-                                .unwrap_or_else(|| "Unknown".to_owned());
+                                .unwrap_or_else(|| tr!("mittente sconosciuto", "unknown sender"));
                             let subject = mail_envelope.subject.clone();
                             let cmd = notif_cmd_bus.clone();
                             let q = notif_q_bus.clone();
@@ -536,15 +537,15 @@ impl AppContext {
                             let rt = tokio::runtime::Handle::current();
                             tokio::task::spawn_blocking(move || {
                                 let handle = match notify_rust::Notification::new()
-                                    .summary(&format!("New message from {from}"))
+                                    .summary(&tr!("Nuova mail da {from}", "New email from {from}"))
                                     .body(&subject)
                                     .icon(&app_icon_path())
                                     // "default" is the freedesktop action fired when the
                                     // notification body itself is clicked, which is what
                                     // most people reach for. It carries no button label.
-                                    .action("default", "Apri")
-                                    .action("archive", "Archivia")
-                                    .action("open", "Apri Mail Cat")
+                                    .action("default", &tr!("Apri", "Open"))
+                                    .action("archive", &tr!("Archivia", "Archive"))
+                                    .action("open", &tr!("Apri Mail Cat", "Open Mail Cat"))
                                     .show()
                                 {
                                     Ok(h) => h,
@@ -597,7 +598,11 @@ impl AppContext {
                         mc_domain::DomainEvent::AccountSyncFailed { account_id, error } => {
                             tokio::task::spawn_blocking(move || {
                                 if let Err(e) = notify_rust::Notification::new()
-                                    .summary(&format!("Sync error – {}", account_id.as_uuid()))
+                                    .summary(&tr!(
+                                        "Errore di sincronizzazione – {}",
+                                        "Sync error – {}",
+                                        account_id.as_uuid()
+                                    ))
                                     .body(&error)
                                     .icon("dialog-error")
                                     .show()
@@ -631,8 +636,14 @@ impl AppContext {
                             };
                             tokio::task::spawn_blocking(move || {
                                 if let Err(e) = notify_rust::Notification::new()
-                                    .summary(&format!("Password rifiutata per {email}"))
-                                    .body("Aggiorna la password nelle impostazioni dell'account.")
+                                    .summary(&tr!(
+                                        "Password rifiutata per {email}",
+                                        "Password refused for {email}"
+                                    ))
+                                    .body(&tr!(
+                                        "Aggiorna la password nelle impostazioni dell'account.",
+                                        "Update the password in the account settings."
+                                    ))
                                     .icon("dialog-error")
                                     .show()
                                 {
@@ -723,7 +734,10 @@ impl AppContext {
                 spawn_reauth_notification(
                     account.id,
                     gate.email().to_owned(),
-                    "Autenticazione scaduta — accedi di nuovo".to_owned(),
+                    tr!(
+                        "Autenticazione scaduta — accedi di nuovo",
+                        "Your sign-in has expired: sign in again"
+                    ),
                     oauth_trigger.clone(),
                 );
             }
@@ -792,10 +806,13 @@ fn spawn_reauth_notification(
 ) {
     tokio::task::spawn_blocking(move || {
         let handle = match notify_rust::Notification::new()
-            .summary(&format!("{} richiede una nuova autenticazione", email))
+            .summary(&tr!(
+                "{email} richiede una nuova autenticazione",
+                "{email} needs you to sign in again"
+            ))
             .body(&error)
             .icon("dialog-error")
-            .action("reauth", "Ri-autentica")
+            .action("reauth", &tr!("Ri-autentica", "Sign in again"))
             .show()
         {
             Ok(h) => h,
@@ -826,15 +843,21 @@ fn spawn_reauth_notification(
                         }
                         mc_application::OAuthLoginProgress::Succeeded { .. } => {
                             let _ = notify_rust::Notification::new()
-                                .summary(&format!("{} ri-autenticato", email))
-                                .body("Account riattivato con successo.")
+                                .summary(&tr!("{email} ri-autenticato", "{email} signed in again"))
+                                .body(&tr!(
+                                    "Account riattivato con successo.",
+                                    "The account is working again."
+                                ))
                                 .icon("dialog-information")
                                 .show();
                         }
                         mc_application::OAuthLoginProgress::Failed { message } => {
                             tracing::warn!("Re-auth failed for {}: {message}", email);
                             let _ = notify_rust::Notification::new()
-                                .summary(&format!("Ri-autenticazione fallita per {}", email))
+                                .summary(&tr!(
+                                    "Ri-autenticazione fallita per {email}",
+                                    "Could not sign in again as {email}"
+                                ))
                                 .body(&message)
                                 .icon("dialog-error")
                                 .show();

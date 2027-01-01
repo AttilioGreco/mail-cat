@@ -278,12 +278,20 @@ fn the_body_says_when_and_where() {
             .with_timezone(&Utc)
     };
     assert_eq!(
-        body(&due(false, local(14, 30), local(15, 0)), now),
+        body(
+            &due(false, local(14, 30), local(15, 0)),
+            now,
+            Language::Italian
+        ),
         "Oggi 14:30–15:00\nRoom 1"
     );
     let tomorrow = at("2026-11-11T00:00:00Z");
     assert_eq!(
-        body(&due(true, tomorrow, tomorrow), now),
+        body(&due(true, tomorrow, tomorrow), now, Language::Italian),
         "Domani, tutto il giorno\nRoom 1"
+    );
+    assert_eq!(
+        body(&due(true, tomorrow, tomorrow), now, Language::English),
+        "Tomorrow, all day\nRoom 1"
     );
 }

@@ -1,6 +1,8 @@
 //! Registers the bundled `mail-cat-server` as a per-user autostart on launch, so a
 //! fresh install syncs mail at login without anyone opening a terminal.
 
+use mc_shared::language::{self, Language};
+use mc_shared::tr;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -135,7 +137,7 @@ async fn restart_flow(url: &Path) -> Result<Probe, String> {
             )
             .await;
             if matches!(after, Probe::Running(_)) {
-                return Err("il server non si è fermato".into());
+                return Err(tr!("il server non si è fermato", "the server did not stop"));
             }
         }
         // No restart RPC: the supervisor's stop is the only way to end it.
@@ -153,7 +155,10 @@ async fn restart_flow(url: &Path) -> Result<Probe, String> {
     }
     let after = wait_probe(url, START_TIMEOUT, |p| !matches!(p, Probe::Down)).await;
     if matches!(after, Probe::Down) {
-        return Err("il server non è tornato raggiungibile".into());
+        return Err(tr!(
+            "il server non è tornato raggiungibile",
+            "the server did not come back"
+        ));
     }
     Ok(after)
 }
@@ -307,7 +312,10 @@ fn ensure_blocking() -> Result<bool, String> {
     let server = registrable_server()?;
     // The server refuses too; checking here gives the user an actionable message.
     if cfg!(target_os = "macos") && is_ephemeral(&server) {
-        return Err("Sposta mail-cat nella cartella Applicazioni e riaprilo".into());
+        return Err(tr!(
+            "Sposta mail-cat nella cartella Applicazioni e riaprilo",
+            "Move mail-cat to the Applications folder and open it again"
+        ));
     }
     let status = run(&server, "status").map_err(|e| format!("`service status`: {e}"))?;
     let stdout = String::from_utf8_lossy(&status.stdout);
@@ -407,6 +415,19 @@ pub async fn restart_server(state: State<'_, AppState>) -> Result<ServerStatus, 
     // The old connection died with the old process.
     *state.client.lock().await = None;
     Ok(after.into())
+}
+
+/// The window's language, for the errors written here and for the server, which
+/// keeps it for its notifications.
+#[tauri::command]
+pub async fn set_language(language: String, state: State<'_, AppState>) -> Result<(), String> {
+    let known = Language::from_code(&language).ok_or("unknown language")?;
+    language::set_current(known);
+    let client = crate::commands::get_or_connect(&state).await?;
+    client
+        .set_language(&language)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Windows cannot replace an executable that is running, so the updater stops the

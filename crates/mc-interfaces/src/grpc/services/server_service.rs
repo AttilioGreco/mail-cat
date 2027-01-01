@@ -1,11 +1,13 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
+use mc_shared::language::{self, Language};
 use tokio::sync::Notify;
 use tonic::{Request, Response, Status};
 
 use crate::grpc::proto::{
     GetServerInfoRequest, GetServerInfoResponse, RestartRequest, RestartResponse,
-    server_service_server::ServerService,
+    SetLanguageRequest, SetLanguageResponse, server_service_server::ServerService,
 };
 
 /// Exit status of a requested restart: sysexits EX_TEMPFAIL, non-zero so every
@@ -15,15 +17,17 @@ pub const RESTART_EXIT_CODE: i32 = 75;
 pub struct ServerServiceImpl {
     started_at: i64,
     restart: Arc<Notify>,
+    language_file: PathBuf,
 }
 
 impl ServerServiceImpl {
     /// `restart` is notified once a client asks for a restart; the caller owns
-    /// the graceful shutdown and the exit code.
-    pub fn new(restart: Arc<Notify>) -> Self {
+    /// the graceful shutdown and the exit code. `language_file` keeps the language.
+    pub fn new(restart: Arc<Notify>, language_file: PathBuf) -> Self {
         Self {
             started_at: chrono::Utc::now().timestamp(),
             restart,
+            language_file,
         }
     }
 
@@ -57,6 +61,20 @@ impl ServerService for ServerServiceImpl {
         self.restart.notify_one();
         Ok(Response::new(RestartResponse {}))
     }
+
+    async fn set_language(
+        &self,
+        request: Request<SetLanguageRequest>,
+    ) -> Result<Response<SetLanguageResponse>, Status> {
+        let code = request.into_inner().language;
+        let language = Language::from_code(&code)
+            .ok_or_else(|| Status::invalid_argument(format!("unknown language: {code}")))?;
+        language::set_current(language);
+        language
+            .save(&self.language_file)
+            .map_err(|e| Status::internal(format!("cannot save the language: {e}")))?;
+        Ok(Response::new(SetLanguageResponse {}))
+    }
 }
 
 #[cfg(test)]
@@ -66,7 +84,7 @@ mod tests {
     #[tokio::test]
     async fn reports_this_build_and_restart_notifies() {
         let restart = Arc::new(Notify::new());
-        let svc = ServerServiceImpl::new(restart.clone());
+        let svc = ServerServiceImpl::new(restart.clone(), PathBuf::new());
 
         let info = svc
             .get_server_info(Request::new(GetServerInfoRequest {}))
@@ -81,5 +99,28 @@ mod tests {
         tokio::time::timeout(std::time::Duration::from_secs(1), restart.notified())
             .await
             .expect("restart must notify");
+    }
+
+    #[tokio::test]
+    async fn the_language_is_remembered_and_an_unknown_one_refused() {
+        let file =
+            std::env::temp_dir().join(format!("mail-cat-set-language-{}", std::process::id()));
+        let svc = ServerServiceImpl::new(Arc::new(Notify::new()), file.clone());
+        let set = |language: &str| {
+            svc.set_language(Request::new(SetLanguageRequest {
+                language: language.to_owned(),
+            }))
+        };
+
+        set("en").await.unwrap();
+        assert_eq!(language::current(), Language::English);
+        assert_eq!(Language::load(&file), Language::English);
+        set("it").await.unwrap();
+        assert_eq!(language::current(), Language::Italian);
+
+        let refused = set("xx").await.unwrap_err();
+        assert_eq!(refused.code(), tonic::Code::InvalidArgument);
+        assert_eq!(Language::load(&file), Language::Italian);
+        std::fs::remove_file(&file).unwrap();
     }
 }

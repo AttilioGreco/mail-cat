@@ -221,7 +221,10 @@ mod tests {
         // A live listener makes a second instance back off.
         assert!(listen(&path).unwrap().is_none());
 
-        let service = ServerServiceServer::new(ServerServiceImpl::new(Arc::new(Notify::new())));
+        let service = ServerServiceServer::new(ServerServiceImpl::new(
+            Arc::new(Notify::new()),
+            Default::default(),
+        ));
         tokio::spawn(
             tonic::transport::Server::builder()
                 .add_service(service)

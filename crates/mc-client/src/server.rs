@@ -40,4 +40,14 @@ impl MailCatClient {
             .await?;
         Ok(())
     }
+
+    /// The language of notifications and errors: `it` or `en`.
+    pub async fn set_language(&self, language: &str) -> Result<()> {
+        ServerServiceClient::new(self.channel())
+            .set_language(pb::SetLanguageRequest {
+                language: language.to_owned(),
+            })
+            .await?;
+        Ok(())
+    }
 }

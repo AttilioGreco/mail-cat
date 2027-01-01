@@ -1,5 +1,6 @@
 //! Saving received attachments to the downloads folder.
 
+use mc_shared::tr;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
@@ -20,7 +21,12 @@ pub async fn save_attachment(
 ) -> Result<String, String> {
     let dir = dirs::download_dir()
         .or_else(dirs::home_dir)
-        .ok_or("Cartella dei download non trovata")?;
+        .ok_or_else(|| {
+            tr!(
+                "Cartella dei download non trovata",
+                "Downloads folder not found"
+            )
+        })?;
     let client = get_or_connect(&state).await?;
     let (filename, data) = client
         .download_attachment(&message_id, &attachment_id)
@@ -29,7 +35,12 @@ pub async fn save_attachment(
     let path = tokio::task::spawn_blocking(move || save_new(&dir, &filename, &data))
         .await
         .map_err(|e| e.to_string())?
-        .map_err(|e| format!("Impossibile salvare l'allegato: {e}"))?;
+        .map_err(|e| {
+            tr!(
+                "Impossibile salvare l'allegato: {e}",
+                "Could not save the attachment: {e}"
+            )
+        })?;
     Ok(path.to_string_lossy().into_owned())
 }
 

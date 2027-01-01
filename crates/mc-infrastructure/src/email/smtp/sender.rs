@@ -1,3 +1,4 @@
+use mc_shared::tr;
 use std::sync::Arc;
 
 use lettre::{
@@ -374,7 +375,11 @@ fn attachment_part(a: &OutgoingAttachment) -> SinglePart {
 
 fn to_mailbox(addr: &Address) -> Result<Mailbox, DomainError> {
     let email: lettre::Address = addr.email.as_str().parse().map_err(|e| {
-        DomainError::Provider(format!("Indirizzo non valido '{}': {e}", addr.email))
+        DomainError::Provider(tr!(
+            "Indirizzo non valido '{}': {e}",
+            "Invalid address '{}': {e}",
+            addr.email
+        ))
     })?;
     Ok(Mailbox::new(addr.name.clone(), email))
 }

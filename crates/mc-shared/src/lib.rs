@@ -1,6 +1,7 @@
 pub mod browser;
 pub mod error;
 pub mod ipc;
+pub mod language;
 pub mod memory;
 pub mod pagination;
 pub mod priority;

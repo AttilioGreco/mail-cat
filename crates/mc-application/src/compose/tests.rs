@@ -189,7 +189,7 @@ fn plain_text_quote_prefixes_every_line() {
         "> ciao\n>\n>> prima\n> fine"
     );
     let date = Utc.with_ymd_and_hms(2026, 10, 2, 9, 5, 0).unwrap();
-    let quote = reply_quote(&envelope(), &date, "riga 1\nriga <2>");
+    let quote = reply_quote(&envelope(), &date, "riga 1\nriga <2>", Language::Italian);
     assert_eq!(
         quote.text,
         "Il 02 ott 2026, 09:05, Anna Bianchi <anna@example.com> ha scritto:\n> riga 1\n> riga <2>"
@@ -203,7 +203,7 @@ fn forward_quote_has_header_block_and_original_html() {
     let date = Utc.with_ymd_and_hms(2026, 1, 15, 18, 30, 0).unwrap();
     let html =
         "<html><head><style>p{}</style></head><body><p>Ciao</p><script>x()</script></body></html>";
-    let quote = forward_quote(&envelope(), &date, Some(html), "Ciao");
+    let quote = forward_quote(&envelope(), &date, Some(html), "Ciao", Language::Italian);
     assert!(
         quote
             .html
@@ -366,4 +366,27 @@ fn source_parts_split_bodies_from_attachments_and_inline_images() {
         part_fingerprint(&parsed.parts[0]),
         part_fingerprint(&parsed.parts[1])
     );
+}
+
+#[test]
+fn quotes_speak_english_too() {
+    let date = chrono::DateTime::parse_from_rfc3339("2026-10-02T09:05:00+02:00").unwrap();
+    let reply = reply_quote(&envelope(), &date, "line", Language::English);
+    assert_eq!(
+        reply.text,
+        "On 02 Oct 2026, 09:05, Anna Bianchi <anna@example.com> wrote:\n> line"
+    );
+    let forward = forward_quote(&envelope(), &date, None, "line", Language::English);
+    assert!(
+        forward
+            .text
+            .starts_with("Begin forwarded message:\n\nFrom: Anna")
+    );
+    for field in ["\nSubject: ", "\nDate: 02 Oct 2026, 09:05\n", "\nTo: "] {
+        assert!(
+            forward.text.contains(field),
+            "{field:?} in {}",
+            forward.text
+        );
+    }
 }

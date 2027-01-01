@@ -147,6 +147,10 @@ async fn run() -> anyhow::Result<()> {
         tracing::info!("Accounts: {}", config.accounts.len());
     }
 
+    // Notifications go out before any window has said which language it speaks.
+    let language_file = Path::new(&config.db_path).with_file_name("language");
+    mc_shared::language::set_current(mc_shared::language::Language::load(&language_file));
+
     // Secret store (OS keychain). No fallback: if the system keychain is
     // unavailable this surfaces as a clear error below.
     let secret_store: Arc<dyn mc_domain::SecretStore> =
@@ -211,6 +215,7 @@ async fn run() -> anyhow::Result<()> {
         .add_service(TaggingServiceServer::new(app_ctx.tagging_service))
         .add_service(ServerServiceServer::new(ServerServiceImpl::new(
             restart.clone(),
+            language_file,
         )))
         .serve_with_incoming_shutdown(incoming, {
             let socket_path = socket_path.clone();

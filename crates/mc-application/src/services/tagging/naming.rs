@@ -1,5 +1,6 @@
 //! Names a cluster of similar mail from its distinctive words and senders.
 
+use mc_shared::tr;
 use std::collections::HashMap;
 
 use async_trait::async_trait;
@@ -11,7 +12,6 @@ use mc_domain::{ClusterSummary, LabelNamer, ProposedName};
 const BRAND_SHARE: f64 = 0.6;
 /// Terms shown next to the name.
 const SHOWN: usize = 3;
-const FALLBACK: &str = "Messaggi simili";
 
 /// Words that tell nothing about a topic, Italian and English.
 const STOP_WORDS: &[&str] = &[
@@ -160,7 +160,7 @@ fn name(cluster: &ClusterSummary) -> ProposedName {
         (None, Some(top)) => capitalize(top),
         (None, None) => {
             return ProposedName {
-                name: FALLBACK.into(),
+                name: tr!("Messaggi simili", "Similar emails"),
                 keywords: Vec::new(),
             };
         }
@@ -323,7 +323,7 @@ mod tests {
     #[test]
     fn nothing_to_go_on_gets_a_plain_name() {
         let named = name(&cluster(5, &[("e", 1.0)], &[("gmail.com", 5)]));
-        assert_eq!(named.name, FALLBACK);
+        assert_eq!(named.name, "Messaggi simili");
         assert!(named.keywords.is_empty());
     }
 
