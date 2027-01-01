@@ -17,5 +17,7 @@
   "delete": "Delete",
   "save": "Save",
   "add": "Add",
-  "untitled": "Untitled"
+  "untitled": "Untitled",
+  "continue": "Continue",
+  "backToMail": "Back to mail"
 }

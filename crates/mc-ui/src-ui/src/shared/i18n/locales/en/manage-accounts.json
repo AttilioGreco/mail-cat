@@ -1,0 +1,81 @@
+{
+  "title": "Accounts",
+  "subtitle": "Status, download progress and credentials",
+  "add": "Add account",
+  "loading": "Loading accounts…",
+  "unreachable": "Server not reachable",
+  "none": "No accounts set up.",
+  "card": {
+    "syncNow": "Sync now",
+    "restart": "Restart account",
+    "password": "Update password",
+    "remove": "Remove account",
+    "downloaded": "Emails downloaded",
+    "toDownload": "{{count, number}} to download",
+    "bodies": "Content (bodies)",
+    "queued": "{{count, number}} queued",
+    "taskError": "{{error}}: use Restart account",
+    "confirmRemove": "Remove <email/>? All local data of the account is deleted (emails, search index, settings and password in the keychain). The mailbox on the mail server is not touched.",
+    "removing": "Removing…",
+    "removeConfirm": "Remove"
+  },
+  "batch": {
+    "seconds": "last batch +{{added, number}} · {{seconds}}s ago",
+    "minutes": "last batch +{{added, number}} · {{minutes}} min ago"
+  },
+  "feature": {
+    "contacts": "Contacts",
+    "calendar": "Calendar",
+    "enabled": "active",
+    "missing": "permission missing: {{scopes}}",
+    "unavailable": "not available",
+    "reauthHint": "Sign in again and grant the missing permission to turn the feature on."
+  },
+  "organisation": {
+    "label": "Organisation",
+    "folders": "Folders",
+    "labels": "Labels",
+    "help": "Only changes how you see your mail (folders, or labels on emails); the data is not modified."
+  },
+  "password": {
+    "new": "New IMAP/SMTP password (saved in the keychain)",
+    "note": "IMAP uses it at once; for sending (SMTP), restart the account."
+  },
+  "saving": "Saving…",
+  "dialog": {
+    "gmailOutlook": "Gmail / Outlook",
+    "manualImap": "Manual IMAP"
+  },
+  "oauth": {
+    "intro": "Signing in happens in the browser. When done, the account is saved on the server and the tokens go into the system keychain.",
+    "provider": "Provider",
+    "google": "Google (Gmail)",
+    "microsoft": "Microsoft (Outlook)",
+    "emailPlaceholder": "me@gmail.com",
+    "waiting": "Waiting for the sign-in in the browser…",
+    "openLink": "open the link",
+    "added": "Account {{email}} added and active.",
+    "failed": "Sign-in failed",
+    "inProgress": "Signing in…",
+    "signIn": "Sign in with the browser"
+  },
+  "field": {
+    "email": "Email",
+    "displayName": "Display name",
+    "optionalEmail": "optional — default: the email address",
+    "optional": "optional",
+    "work": "Work",
+    "imapServer": "IMAP server",
+    "smtpServer": "SMTP server",
+    "emailPlaceholder": "me@example.com",
+    "hostPlaceholder": "mail.example.com",
+    "port": "Port",
+    "tls": "Use TLS (recommended)",
+    "username": "Username",
+    "password": "Password",
+    "smtpOptional": "optional — without it, sending is off"
+  },
+  "imap": {
+    "intro": "The password is saved in the server’s system keychain, not in the configuration file."
+  }
+}

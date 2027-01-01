@@ -1,0 +1,22 @@
+{
+  "title": "Etichette",
+  "foldersAccount": "Questo account organizza la posta in cartelle, non in etichette.",
+  "namePlaceholder": "Nome (usa / per annidare, es. Lavoro/Fatture)",
+  "newName": "Nome della nuova etichetta",
+  "new": "Nuova etichetta",
+  "none": "Nessuna etichetta.",
+  "colorOf": "Colore di {{label}}",
+  "noColor": "Nessun colore",
+  "mode": {
+    "off": "Disattivata",
+    "suggest": "Suggerisce",
+    "apply": "Applica",
+    "applyArchive": "Applica e archivia"
+  },
+  "autoOf": "Etichetta automatica di {{label}}",
+  "auto": "Etichetta automatica…",
+  "renameOf": "Rinomina o sposta {{label}}",
+  "rename": "Rinomina o sposta…",
+  "deleteOf": "Elimina {{label}}",
+  "delete": "Elimina…"
+}

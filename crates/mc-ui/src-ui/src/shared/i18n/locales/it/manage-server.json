@@ -1,0 +1,15 @@
+{
+  "title": "Server",
+  "subtitle": "Il processo in background che sincronizza la posta",
+  "checking": "Verifica in corso…",
+  "down": "Non raggiungibile",
+  "outdated": "Raggiungibile, versione diversa dall’app",
+  "reachable": "Raggiungibile",
+  "restarting": "Riavvio in corso…",
+  "restart": "Riavvia server",
+  "version": "Versione",
+  "app": "App",
+  "executable": "Eseguibile",
+  "legacy": "precedente alla 0.1.3",
+  "restartFailed": "Riavvio non riuscito: {{error}}"
+}

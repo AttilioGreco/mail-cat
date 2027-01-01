@@ -1,15 +1,15 @@
 import type { BlockedRule, SuggestionReason } from './types';
+import { i18n } from '@/shared/i18n';
 
 /** The rule behind a reason and the words to switch it off; null when the reason is not a rule. */
 export function ruleToBlock(name: string, { kind, values }: SuggestionReason) {
-  const ask = `Non suggerire «${name}»`;
   switch (kind) {
     case 'sender':
-      return { kind, value: values[0], text: `${ask} per questo mittente` };
+      return { kind, value: values[0], text: i18n.t('auto-label:block.sender', { name }) };
     case 'list':
-      return { kind, value: values[0], text: `${ask} per questa lista` };
+      return { kind, value: values[0], text: i18n.t('auto-label:block.list', { name }) };
     case 'goes_with':
-      return { kind, value: values[1], text: `${ask} insieme a «${values[0]}»` };
+      return { kind, value: values[1], text: i18n.t('auto-label:block.goesWith', { name, other: values[0] }) };
     default:
       return null;
   }
@@ -18,11 +18,11 @@ export function ruleToBlock(name: string, { kind, values }: SuggestionReason) {
 export function ruleText({ kind, value }: BlockedRule): string {
   switch (kind) {
     case 'sender':
-      return `Mittente: ${value}`;
+      return i18n.t('auto-label:rule.sender', { value });
     case 'list':
-      return `Lista: ${value}`;
+      return i18n.t('auto-label:rule.list', { value });
     case 'goes_with':
-      return `Insieme a: «${value}»`;
+      return i18n.t('auto-label:rule.goesWith', { value });
   }
 }
 
@@ -30,15 +30,15 @@ export function ruleText({ kind, value }: BlockedRule): string {
 export function reasonText({ kind, values, matching, of }: SuggestionReason): string | null {
   switch (kind) {
     case 'sender':
-      return `Dallo stesso mittente: ${values[0]}`;
+      return i18n.t('auto-label:reason.sender', { value: values[0] });
     case 'list':
-      return `Dalla stessa lista: ${values[0]}`;
+      return i18n.t('auto-label:reason.list', { value: values[0] });
     case 'words':
-      return `Parole: ${values.join(', ')}`;
+      return i18n.t('auto-label:reason.words', { words: values.join(', ') });
     case 'similar':
-      return `Mail simili con questa etichetta: ${matching} su ${of}`;
+      return i18n.t('auto-label:reason.similar', { matching, of });
     case 'goes_with':
-      return `Spesso insieme a: ${values[0]}`;
+      return i18n.t('auto-label:reason.goesWith', { label: values[0] });
     default:
       return null;
   }

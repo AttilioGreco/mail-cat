@@ -3,10 +3,13 @@ import {
   useHotkeyRegistrations,
   type HotkeyRegistrationView,
 } from '@tanstack/react-hotkeys';
-import { CATEGORY_ORDER, type ShortcutCategory } from '../model/presets';
+import { useTranslation } from 'react-i18next';
+import { ACTION_META, CATEGORY_ORDER, type ShortcutAction, type ShortcutCategory } from '../model/presets';
+
+const isAction = (name: string): name is ShortcutAction => name in ACTION_META;
 
 interface Row {
-  label: string;
+  action: ShortcutAction;
   category: string;
   /** One entry per interchangeable binding; a sequence is its own step list. */
   keys: string[][];
@@ -19,13 +22,13 @@ interface Row {
  * conversation mode because the thread view owns them there).
  */
 function buildRows(registrations: HotkeyRegistrationView[]): Row[] {
-  const byLabel = new Map<string, Row>();
+  const byAction = new Map<ShortcutAction, Row>();
 
-  const add = (label: string | undefined, category: string | undefined, keys: string[]) => {
-    if (!label) return; // not one of ours — skip library/internal registrations
-    const row = byLabel.get(label) ?? { label, category: category ?? '', keys: [] };
+  const add = (action: string | undefined, category: string | undefined, keys: string[]) => {
+    if (!action || !isAction(action)) return; // not one of ours — skip library/internal registrations
+    const row = byAction.get(action) ?? { action, category: category ?? '', keys: [] };
     row.keys.push(keys);
-    byLabel.set(label, row);
+    byAction.set(action, row);
   };
 
   for (const reg of registrations) {
@@ -37,17 +40,18 @@ function buildRows(registrations: HotkeyRegistrationView[]): Row[] {
     );
   }
 
-  return [...byLabel.values()];
+  return [...byAction.values()];
 }
 
 export function ShortcutList() {
+  const { t } = useTranslation('keyboard-shortcuts');
   const registrations = useHotkeyRegistrations();
   const rows = buildRows(registrations);
 
   if (rows.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted">
-        Nessuna scorciatoia attiva.
+        {t('none')}
       </p>
     );
   }
@@ -60,12 +64,12 @@ export function ShortcutList() {
     <div className="space-y-4">
       {categories.map((category) => (
         <section key={category} className="rounded-lg border border-border bg-surface p-3">
-          <div className="mb-2 text-sm font-medium text-foreground">{category}</div>
+          <div className="mb-2 text-sm font-medium text-foreground">{t(`category.${category}`)}</div>
           <dl className="divide-y divide-border">
             {rows
               .filter((r) => r.category === category)
               .map((row) => (
-                <RowLine key={row.label} row={row} />
+                <RowLine key={row.action} row={row} />
               ))}
           </dl>
         </section>
@@ -73,10 +77,10 @@ export function ShortcutList() {
 
       {others.length > 0 && (
         <section className="rounded-lg border border-border bg-surface p-3">
-          <div className="mb-2 text-sm font-medium text-foreground">Altro</div>
+          <div className="mb-2 text-sm font-medium text-foreground">{t('category.other')}</div>
           <dl className="divide-y divide-border">
             {others.map((row) => (
-              <RowLine key={row.label} row={row} />
+              <RowLine key={row.action} row={row} />
             ))}
           </dl>
         </section>
@@ -86,16 +90,17 @@ export function ShortcutList() {
 }
 
 function RowLine({ row }: { row: Row }) {
+  const { t } = useTranslation('keyboard-shortcuts');
   return (
     <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <dt className="text-xs text-muted">{row.label}</dt>
+      <dt className="text-xs text-muted">{t(`action.${row.action}`)}</dt>
       <dd className="flex shrink-0 items-center gap-2">
         {row.keys.map((steps, i) => (
           <span key={i} className="flex items-center gap-1">
-            {i > 0 && <span className="text-[10px] text-muted">o</span>}
+            {i > 0 && <span className="text-[10px] text-muted">{t('or')}</span>}
             {steps.map((step, j) => (
               <span key={j} className="flex items-center gap-1">
-                {j > 0 && <span className="text-[10px] text-muted">poi</span>}
+                {j > 0 && <span className="text-[10px] text-muted">{t('then')}</span>}
                 <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground">
                   {step}
                 </kbd>

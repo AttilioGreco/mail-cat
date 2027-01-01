@@ -1,0 +1,40 @@
+{
+  "tab": {
+    "accounts": "Account",
+    "labels": "Etichette automatiche",
+    "shortcuts": "Scorciatoie",
+    "appearance": "Aspetto",
+    "server": "Server"
+  },
+  "appearance": {
+    "title": "Aspetto",
+    "clientOnly": "Valide solo su questo client"
+  },
+  "language": {
+    "title": "Lingua",
+    "system": "Come il sistema",
+    "it": "Italiano",
+    "en": "English"
+  },
+  "theme": {
+    "title": "Tema App",
+    "system": "Sistema",
+    "dark": "Scuro",
+    "light": "Chiaro"
+  },
+  "colors": {
+    "dark": "Colori del tema scuro",
+    "light": "Colori del tema chiaro",
+    "help": "Scegli le tinte di pulsanti, selezioni e superfici. L’app adatta la luminosità al tema.",
+    "accent": "Colore di accento",
+    "surface": "Tinta delle superfici",
+    "reset": "Ripristina colori predefiniti"
+  },
+  "mail": {
+    "title": "Lettura Email HTML",
+    "help": "Quando il tema app è scuro, alcune email con sfondo neutro possono risultare poco leggibili.",
+    "light": "Chiaro (consigliato)",
+    "auto": "Auto",
+    "invert": "Inverti contenuto"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Labels",
+  "foldersAccount": "This account organises mail into folders, not labels.",
+  "namePlaceholder": "Name (use / to nest, e.g. Work/Invoices)",
+  "newName": "Name of the new label",
+  "new": "New label",
+  "none": "No labels.",
+  "colorOf": "Colour of {{label}}",
+  "noColor": "No colour",
+  "mode": {
+    "off": "Off",
+    "suggest": "Suggests",
+    "apply": "Applies",
+    "applyArchive": "Applies and archives"
+  },
+  "autoOf": "Automatic label for {{label}}",
+  "auto": "Automatic label…",
+  "renameOf": "Rename or move {{label}}",
+  "rename": "Rename or move…",
+  "deleteOf": "Delete {{label}}",
+  "delete": "Delete…"
+}

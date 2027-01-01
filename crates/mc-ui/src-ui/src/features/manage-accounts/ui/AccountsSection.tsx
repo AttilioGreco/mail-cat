@@ -24,9 +24,10 @@ import {
 } from '../model/useAccountMutations';
 import { AddAccountDialog } from './AddAccountDialog';
 import { SimpleSelect } from '@/shared/ui/select';
-import { formatNumber } from '@/shared/i18n';
+import { Trans, useTranslation } from 'react-i18next';
 
 export function AccountsSection({ accountActions }: { accountActions?: (account: Account) => ReactNode }) {
+  const { t } = useTranslation(['manage-accounts', 'common']);
   const { data: accounts = [], isLoading, error } = useAccounts();
   const [addOpen, setAddOpen] = useState(false);
 
@@ -34,8 +35,8 @@ export function AccountsSection({ accountActions }: { accountActions?: (account:
     <section className="space-y-4">
       <header className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">Account</h2>
-          <p className="text-xs text-muted">Stato, avanzamento download e credenziali</p>
+          <h2 className="text-sm font-semibold text-foreground">{t('title')}</h2>
+          <p className="text-xs text-muted">{t('subtitle')}</p>
         </div>
         <button
           type="button"
@@ -43,27 +44,27 @@ export function AccountsSection({ accountActions }: { accountActions?: (account:
           className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-medium text-accent-foreground transition-colors hover:bg-accent/90"
         >
           <Plus size={13} />
-          Aggiungi account
+          {t('add')}
         </button>
       </header>
 
       {isLoading && (
         <p className="flex items-center gap-2 text-xs text-muted">
           <RefreshCw size={12} className="animate-spin" />
-          Caricamento account…
+          {t('loading')}
         </p>
       )}
 
       {error && (
         <p className="flex items-center gap-2 text-xs text-destructive">
           <AlertCircle size={12} />
-          Server non raggiungibile
+          {t('unreachable')}
         </p>
       )}
 
       {!isLoading && accounts.length === 0 && (
         <p className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted">
-          Nessun account configurato.
+          {t('none')}
         </p>
       )}
 
@@ -90,6 +91,7 @@ function AccountCard({
   /** Buttons other features add next to the built-in ones. */
   actions?: ReactNode;
 }) {
+  const { t } = useTranslation(['manage-accounts', 'common']);
   const { data: stats } = useAccountStats(account.id);
   const progress = useSyncStore((s) => s.byAccount[account.id]);
   const lastBatch = useSyncStore((s) => s.lastBodyBatch[account.id]);
@@ -131,7 +133,7 @@ function AccountCard({
           {actions}
           <button
             type="button"
-            title="Sincronizza ora"
+            title={t('card.syncNow')}
             disabled={syncNow.isPending || syncing}
             onClick={() => syncNow.mutate(account.id)}
             className="rounded border border-border bg-background p-1.5 text-muted hover:bg-surface-hover hover:text-foreground disabled:opacity-50"
@@ -140,7 +142,7 @@ function AccountCard({
           </button>
           <button
             type="button"
-            title="Riavvia account"
+            title={t('card.restart')}
             disabled={restartAccount.isPending}
             onClick={() => restartAccount.mutate(account.id)}
             className="rounded border border-border bg-background p-1.5 text-muted hover:bg-surface-hover hover:text-foreground disabled:opacity-50"
@@ -157,12 +159,12 @@ function AccountCard({
               }}
               className="flex items-center gap-1.5 rounded border border-border bg-background px-2 py-1.5 text-xs text-foreground hover:bg-surface-hover disabled:opacity-50"
             >
-              {reauthStarted && reauthPending ? 'Apri il browser…' : 'Ri-autentica'}
+              {reauthStarted && reauthPending ? t('common:openBrowser') : t('common:reauthenticate')}
             </button>
           )}
           <button
             type="button"
-            title="Aggiorna password"
+            title={t('card.password')}
             onClick={() => setEditingPassword((v) => !v)}
             className="rounded border border-border bg-background p-1.5 text-muted hover:bg-surface-hover hover:text-foreground"
           >
@@ -170,7 +172,7 @@ function AccountCard({
           </button>
           <button
             type="button"
-            title="Rimuovi account"
+            title={t('card.remove')}
             onClick={() => setConfirming(true)}
             className="rounded border border-border bg-background p-1.5 text-muted hover:bg-surface-hover hover:text-destructive"
           >
@@ -182,16 +184,16 @@ function AccountCard({
       {stats && (
         <div className="mt-3 space-y-2">
           <ProgressRow
-            label="Messaggi scaricati"
+            label={t('card.downloaded')}
             done={stats.syncedMessages}
             total={stats.totalMessages}
-            missingLabel={`${formatNumber(missingEnvelopes)} da scaricare`}
+            missingLabel={t('card.toDownload', { count: missingEnvelopes })}
           />
           <ProgressRow
-            label="Contenuti (body)"
+            label={t('card.bodies')}
             done={stats.syncedMessages - stats.pendingBodies}
             total={stats.syncedMessages}
-            missingLabel={`${formatNumber(stats.pendingBodies)} in coda`}
+            missingLabel={t('card.queued', { count: stats.pendingBodies })}
           />
           {lastBatch && stats.pendingBodies > 0 && <BodyBatchLine batch={lastBatch} />}
         </div>
@@ -200,7 +202,7 @@ function AccountCard({
       {account.auth?.taskError && (
         <p className="mt-2 flex items-center gap-1.5 text-[11px] text-destructive">
           <AlertCircle size={10} />
-          <span>{account.auth.taskError}: usa Riavvia account</span>
+          <span>{t('card.taskError', { error: account.auth.taskError })}</span>
         </p>
       )}
       {restartAccount.isError && (
@@ -237,9 +239,7 @@ function AccountCard({
       {confirming && (
         <div className="mt-3 rounded border border-destructive/40 bg-background p-3">
           <p className="text-xs text-foreground">
-            Rimuovere <strong>{account.email}</strong>? Vengono cancellati tutti i dati locali
-            dell'account (messaggi, indice di ricerca, configurazione e password nel keychain).
-            La casella sul server di posta non viene toccata.
+            <Trans t={t} i18nKey="card.confirmRemove" components={{ email: <strong>{account.email}</strong> }} />
           </p>
           {removeAccount.isError && (
             <p className="mt-1 text-xs text-destructive">{String(removeAccount.error)}</p>
@@ -255,14 +255,14 @@ function AccountCard({
               }
               className="rounded bg-destructive px-2.5 py-1.5 text-xs font-medium text-destructive-foreground disabled:opacity-50"
             >
-              {removeAccount.isPending ? 'Rimozione…' : 'Rimuovi'}
+              {removeAccount.isPending ? t('card.removing') : t('card.removeConfirm')}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
               className="rounded border border-border bg-background px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover"
             >
-              Annulla
+              {t('common:cancel')}
             </button>
           </div>
         </div>
@@ -272,25 +272,25 @@ function AccountCard({
 }
 
 function DavFeatures({ contacts, calendar }: { contacts: FeatureStatus; calendar: FeatureStatus }) {
+  const { t } = useTranslation(['manage-accounts', 'common']);
   const missing = [contacts, calendar].some((f) => f.state === 'missing_permission');
   return (
     <div className="mt-3 space-y-1">
-      <FeatureLine label="Contatti" feature={contacts} />
-      <FeatureLine label="Calendario" feature={calendar} />
+      <FeatureLine label={t('feature.contacts')} feature={contacts} />
+      <FeatureLine label={t('feature.calendar')} feature={calendar} />
       {missing && (
-        <p className="text-[11px] text-muted">
-          Ri-autenticati e concedi il permesso mancante per attivare la funzione.
-        </p>
+        <p className="text-[11px] text-muted">{t('feature.reauthHint')}</p>
       )}
     </div>
   );
 }
 
 function FeatureLine({ label, feature }: { label: string; feature: FeatureStatus }) {
+  const { t } = useTranslation('manage-accounts');
   const text = {
-    enabled: 'attivo',
-    missing_permission: `permesso mancante: ${feature.missingScopes.join(', ')}`,
-    unavailable: 'non disponibile',
+    enabled: t('feature.enabled'),
+    missing_permission: t('feature.missing', { scopes: feature.missingScopes.join(', ') }),
+    unavailable: t('feature.unavailable'),
   }[feature.state];
   return (
     <p className="flex items-center gap-1.5 text-xs text-foreground">
@@ -301,12 +301,13 @@ function FeatureLine({ label, feature }: { label: string; feature: FeatureStatus
 }
 
 function MailboxModelField({ account }: { account: Account }) {
+  const { t } = useTranslation(['manage-accounts', 'common']);
   const setModel = useSetMailboxModel();
   const id = `mailbox-model-${account.id}`;
   return (
     <div className="mt-3">
       <div className="flex items-center gap-2">
-        <label htmlFor={id} className="text-xs text-foreground">Organizzazione</label>
+        <label htmlFor={id} className="text-xs text-foreground">{t('organisation.label')}</label>
         <SimpleSelect
           id={id}
           size="sm"
@@ -315,14 +316,12 @@ function MailboxModelField({ account }: { account: Account }) {
           disabled={setModel.isPending}
           onChange={(v) => setModel.mutate({ accountId: account.id, labels: v === 'labels' })}
           items={[
-            { value: 'folders', label: 'Cartelle' },
-            { value: 'labels', label: 'Etichette' },
+            { value: 'folders', label: t('organisation.folders') },
+            { value: 'labels', label: t('organisation.labels') },
           ]}
         />
       </div>
-      <p className="mt-1 text-[11px] text-muted">
-        Cambia solo come vedi la posta (cartelle o etichette sui messaggi); i dati non vengono modificati.
-      </p>
+      <p className="mt-1 text-[11px] text-muted">{t('organisation.help')}</p>
       {setModel.isError && <p className="mt-1 text-xs text-destructive">{String(setModel.error)}</p>}
     </div>
   );
@@ -337,6 +336,7 @@ function PasswordForm({
   onDone: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation(['manage-accounts', 'common']);
   const [password, setPassword] = useState('');
   const setAccountPassword = useSetAccountPassword();
 
@@ -349,10 +349,8 @@ function PasswordForm({
       }}
     >
       <label className="block text-xs text-foreground">
-        Nuova password IMAP/SMTP (salvata nel keychain)
-        <span className="block text-[11px] text-muted">
-          IMAP la usa subito; per l'invio (SMTP) riavvia l'account.
-        </span>
+        {t('password.new')}
+        <span className="block text-[11px] text-muted">{t('password.note')}</span>
         <input
           type="password"
           autoFocus
@@ -371,14 +369,14 @@ function PasswordForm({
           disabled={!password || setAccountPassword.isPending}
           className="rounded bg-accent px-2.5 py-1.5 text-xs font-medium text-accent-foreground disabled:opacity-50"
         >
-          {setAccountPassword.isPending ? 'Salvataggio…' : 'Salva'}
+          {setAccountPassword.isPending ? t('saving') : t('common:save')}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="rounded border border-border bg-background px-2.5 py-1.5 text-xs text-foreground hover:bg-surface-hover"
         >
-          Annulla
+          {t('common:cancel')}
         </button>
       </div>
     </form>
@@ -388,6 +386,7 @@ function PasswordForm({
 /** Bodies arrive in one batch a minute; a ticking "how long ago" shows the
  *  worker is alive between batches instead of looking stuck. */
 function BodyBatchLine({ batch }: { batch: BodyBatch }) {
+  const { t } = useTranslation('manage-accounts');
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -401,7 +400,9 @@ function BodyBatchLine({ batch }: { batch: BodyBatch }) {
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
         <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
       </span>
-      ultimo lotto +{formatNumber(batch.added)} · {seconds < 60 ? `${seconds}s fa` : `${Math.floor(seconds / 60)} min fa`}
+      {seconds < 60
+        ? t('batch.seconds', { added: batch.added, seconds })
+        : t('batch.minutes', { added: batch.added, minutes: Math.floor(seconds / 60) })}
     </p>
   );
 }

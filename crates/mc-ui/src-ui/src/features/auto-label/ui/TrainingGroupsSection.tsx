@@ -16,18 +16,21 @@ import {
   useLabelProposals,
   useTrainingGroups,
 } from '../model/useAutoLabel';
+import { useTranslation } from 'react-i18next';
+import { formatNumber } from '@/shared/i18n';
 
 const NO_GROUP = '';
 
 const SPEEDS = [
-  { value: 'light', label: 'Leggera' },
-  { value: 'normal', label: 'Normale' },
-  { value: 'max', label: 'Massima' },
+  { value: 'light', label: 'speed.light' },
+  { value: 'normal', label: 'speed.normal' },
+  { value: 'max', label: 'speed.max' },
 ] as const;
 
 /** Which accounts learn their labels together. Accounts of a group share what
  *  each label looks like, matched by name. */
 export function TrainingGroupsSection() {
+  const { t } = useTranslation(['auto-label', 'common']);
   const { data: groups = [] } = useTrainingGroups();
   const { data: accounts = [] } = useAccounts();
   const { create, rename, remove, assign } = useGroupMutations();
@@ -41,16 +44,14 @@ export function TrainingGroupsSection() {
   const downloadMb = Math.round(
     (embeddings?.models.find((m) => m.profile === embeddings.profile)?.downloadBytes ?? 120e6) / 1e6,
   );
-  const groupItems = [{ value: NO_GROUP, label: 'Nessun gruppo' }, ...groups.map((g) => ({ value: g.id, label: g.name }))];
+  const speeds = SPEEDS.map((s) => ({ value: s.value, label: t(s.label) }));
+  const groupItems = [{ value: NO_GROUP, label: t('groups.none') }, ...groups.map((g) => ({ value: g.id, label: g.name }))];
 
   return (
     <section className="space-y-6">
       <header>
-        <h2 className="text-sm font-semibold text-foreground">Etichette automatiche</h2>
-        <p className="text-xs text-muted">
-          Gli account dello stesso gruppo imparano insieme: le etichette con lo stesso nome (maiuscole escluse) valgono
-          come una sola. Un account senza gruppo impara da solo.
-        </p>
+        <h2 className="text-sm font-semibold text-foreground">{t('section.title')}</h2>
+        <p className="text-xs text-muted">{t('section.description')}</p>
       </header>
 
       {embeddings?.available && (
@@ -62,10 +63,7 @@ export function TrainingGroupsSection() {
             disabled={setEmbeddings.isPending}
             onChange={(e) => setEmbeddings.mutate(e.target.checked, { onError: fail })}
           />
-          <span>
-            Riconosci anche i messaggi simili (scarica una volta il modello scelto, ~{downloadMb} MB; tutto resta sul
-            tuo computer)
-          </span>
+          <span>{t('section.similar', { size: formatNumber(downloadMb) })}</span>
         </label>
       )}
 
@@ -74,15 +72,12 @@ export function TrainingGroupsSection() {
       {embeddings && (
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs">
-            <div className="text-foreground">Velocità elaborazione in background</div>
-            <p className="text-muted">
-              Quanto computer possono usare apprendimento e analisi dei messaggi; hanno sempre priorità bassa, quindi non
-              rallentano le altre app.
-            </p>
+            <div className="text-foreground">{t('speed.title')}</div>
+            <p className="text-muted">{t('speed.help')}</p>
           </div>
           <Select
             value={embeddings.speed}
-            items={SPEEDS}
+            items={speeds}
             onValueChange={(v: string | null) =>
               v !== null && setSpeed.mutate(v as typeof embeddings.speed, { onError: fail })
             }
@@ -91,7 +86,7 @@ export function TrainingGroupsSection() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {SPEEDS.map((s) => (
+              {speeds.map((s) => (
                 <SelectItem key={s.value} value={s.value}>
                   {s.label}
                 </SelectItem>
@@ -104,12 +99,12 @@ export function TrainingGroupsSection() {
 
       <div className="flex items-center justify-between gap-3">
         <div className="text-xs">
-          <h3 className="font-medium text-muted-foreground">Posta esistente</h3>
-          <p className="text-muted">Applica le etichette già imparate ai messaggi che ancora non le hanno.</p>
+          <h3 className="font-medium text-muted-foreground">{t('existing.title')}</h3>
+          <p className="text-muted">{t('existing.help')}</p>
         </div>
         <Button size="sm" variant="outline" className="shrink-0" onClick={() => setApplyAllOpen(true)}>
           <Tags />
-          Auto-etichetta tutta la posta…
+          {t('existing.open')}
         </Button>
       </div>
       {applyAllOpen && <AutoLabelAllDialog onClose={() => setApplyAllOpen(false)} />}
@@ -118,11 +113,8 @@ export function TrainingGroupsSection() {
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
             <div className="text-xs">
-              <h3 className="font-medium text-muted-foreground">Etichette proposte</h3>
-              <p className="text-muted">
-                Cerca gruppi di messaggi simili senza etichetta e propone un nome. Parte da sola ogni poche ore e
-                quando finisce l&apos;analisi dei messaggi.
-              </p>
+              <h3 className="font-medium text-muted-foreground">{t('proposals.title')}</h3>
+              <p className="text-muted">{t('discover.help')}</p>
             </div>
             <Button
               size="sm"
@@ -131,13 +123,13 @@ export function TrainingGroupsSection() {
               disabled={discover.isPending}
               onClick={() =>
                 discover.mutate(undefined, {
-                  onSuccess: (started) => started || toast.info('Una ricerca è già in corso'),
+                  onSuccess: (started) => started || toast.info(t('discover.running')),
                   onError: fail,
                 })
               }
             >
               <Search />
-              Cerca nuove etichette
+              {t('discover.action')}
             </Button>
           </div>
           {proposals.length > 0 && <ProposalsList proposals={proposals} />}
@@ -145,7 +137,7 @@ export function TrainingGroupsSection() {
       )}
 
       <div className="space-y-2">
-        <h3 className="text-xs font-medium text-muted-foreground">Account</h3>
+        <h3 className="text-xs font-medium text-muted-foreground">{t('groups.accounts')}</h3>
         {accounts.map((a) => {
           const current = groups.find((g) => g.accountIds.includes(a.id))?.id ?? NO_GROUP;
           return (
@@ -178,23 +170,23 @@ export function TrainingGroupsSection() {
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-xs font-medium text-muted-foreground">Gruppi</h3>
+        <h3 className="text-xs font-medium text-muted-foreground">{t('groups.title')}</h3>
         {groups.map((g) => (
           <div key={g.id} className="flex items-center gap-2">
             <Input
               defaultValue={g.name}
-              aria-label={`Nome del gruppo ${g.name}`}
+              aria-label={t('groups.nameOf', { name: g.name })}
               onBlur={(e) => {
                 const next = e.target.value.trim();
                 if (next && next !== g.name) rename.mutate({ id: g.id, name: next }, { onError: fail });
               }}
               className="h-8 text-xs"
             />
-            <span className="w-20 shrink-0 text-[11px] text-muted">{g.accountIds.length} account</span>
+            <span className="w-20 shrink-0 text-[11px] text-muted">{t('groups.count', { count: g.accountIds.length })}</span>
             <Button
               variant="ghost"
               size="icon-sm"
-              title="Elimina gruppo"
+              title={t('groups.delete')}
               disabled={g.isDefault}
               onClick={() => remove.mutate(g.id, { onError: fail })}
             >
@@ -213,13 +205,13 @@ export function TrainingGroupsSection() {
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nuovo gruppo"
-            aria-label="Nome del nuovo gruppo"
+            placeholder={t('groups.new')}
+            aria-label={t('groups.newName')}
             className="h-8 text-xs"
           />
           <Button type="submit" size="sm" variant="outline" disabled={!name.trim() || create.isPending}>
             <Plus />
-            Crea
+            {t('groups.create')}
           </Button>
         </form>
       </div>

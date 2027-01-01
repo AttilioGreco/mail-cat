@@ -1,0 +1,15 @@
+{
+  "title": "Server",
+  "subtitle": "The background process that syncs your mail",
+  "checking": "Checking…",
+  "down": "Not reachable",
+  "outdated": "Reachable, different version from the app",
+  "reachable": "Reachable",
+  "restarting": "Restarting…",
+  "restart": "Restart server",
+  "version": "Version",
+  "app": "App",
+  "executable": "Executable",
+  "legacy": "older than 0.1.3",
+  "restartFailed": "Could not restart: {{error}}"
+}

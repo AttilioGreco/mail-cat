@@ -1,0 +1,197 @@
+{
+  "reason": {
+    "sender": "From the same sender: {{value}}",
+    "list": "From the same list: {{value}}",
+    "words": "Words: {{words}}",
+    "similar": "Similar emails with this label: {{matching}} of {{of}}",
+    "goesWith": "Often together with: {{label}}"
+  },
+  "block": {
+    "sender": "Do not suggest “{{name}}” for this sender",
+    "list": "Do not suggest “{{name}}” for this list",
+    "goesWith": "Do not suggest “{{name}}” together with “{{other}}”"
+  },
+  "rule": {
+    "sender": "Sender: {{value}}",
+    "list": "List: {{value}}",
+    "goesWith": "Together with: “{{value}}”"
+  },
+  "groupNotFound": "Group {{scope}} not found",
+  "applyAll": {
+    "started": "Labelling started: progress is shown under Background processing",
+    "title": "Auto-label all mail",
+    "description": "Applies the labels (at least 5 examples each) to existing emails the model is sure of. Archives nothing and changes no mode.",
+    "computing": "Calculating…",
+    "none": "No label has enough examples.",
+    "examples": "Examples of {{name}}",
+    "run_one": "Label {{count, number}} email",
+    "run_other": "Label {{count, number}} emails"
+  },
+  "state": {
+    "off": "Off",
+    "loading": "Loading the model",
+    "active": "Active",
+    "idle": "Idle",
+    "unloaded": "Idle (model unloaded from memory)",
+    "pausedForRetrain": "Paused: retraining"
+  },
+  "phase": {
+    "loading": "reading emails",
+    "clustering": "grouping similar emails",
+    "naming": "choosing names"
+  },
+  "stats": {
+    "discovery": "Looking for new labels",
+    "discoveryIn": "Looking for new labels: {{scope}}",
+    "etaShort": "less than 2 minutes",
+    "etaMinutes_one": "about {{count, number}} minute",
+    "etaMinutes_other": "about {{count, number}} minutes",
+    "etaHours": "about {{hours}} hours",
+    "threads": "{{workers}} × {{threads}} threads · batches of {{batch}}",
+    "memory": "~{{size}} MB per model",
+    "analysed": "Emails analysed",
+    "allAnalysed": "All analysed",
+    "toAnalyse": "{{count, number}} to analyse",
+    "applying": "Applying: {{label}}",
+    "undoing": "Undoing: {{label}}",
+    "toProcess_one": "{{count, number}} email to process",
+    "toProcess_other": "{{count, number}} emails to process",
+    "archived_one": "{{count, number}} removed from the Inbox",
+    "archived_other": "{{count, number}} removed from the Inbox",
+    "restored_one": "{{count, number}} returned to the Inbox",
+    "restored_other": "{{count, number}} returned to the Inbox",
+    "retraining": "Retraining: {{scope}}",
+    "toLearn_one": "{{count, number}} example to learn",
+    "toLearn_other": "{{count, number}} examples to learn",
+    "rate": "{{rate}} emails/s"
+  },
+  "model": {
+    "title": "Analysis model",
+    "change": "{{hint}}. After changing model, emails are analysed again in the background.",
+    "hint": "{{download}} MB to download · ~{{memory}} MB of memory per model · quality {{stars}}",
+    "light": "Light",
+    "balanced": "Balanced",
+    "quality": "Quality"
+  },
+  "target": {
+    "title": "Where it runs",
+    "help": "Greyed-out options are not available in this version or on this computer.",
+    "cpu": "Processor (CPU)"
+  },
+  "proposals": {
+    "title": "Suggested labels",
+    "description": "Groups of similar emails with no label. Accepting one creates its label and applies it to them.",
+    "accepted_one": "Label “{{name}}”: {{count, number}} email in the Inbox",
+    "accepted_other": "Label “{{name}}”: {{count, number}} emails in the Inbox",
+    "name": "Label name",
+    "size_one": "{{count, number}} email",
+    "size_other": "{{count, number}} emails",
+    "inbox": "{{count, number}} in the Inbox",
+    "discard": "Discard",
+    "confirmArchive": "Remove them from the Inbox ({{count, number}})?",
+    "confirm": "Confirm",
+    "nothingInInbox": "No emails in the Inbox",
+    "acceptArchive": "Accept and archive",
+    "accept": "Accept"
+  },
+  "section": {
+    "title": "Automatic labels",
+    "description": "Accounts in the same group learn together: labels with the same name (ignoring case) count as one. An account with no group learns on its own.",
+    "similar": "Recognise similar emails too (downloads the chosen model once, ~{{size}} MB; everything stays on your computer)"
+  },
+  "speed": {
+    "title": "Background processing speed",
+    "help": "How much of your computer learning and email analysis may use; they always run at low priority, so other apps are not slowed down.",
+    "light": "Light",
+    "normal": "Normal",
+    "max": "Maximum"
+  },
+  "existing": {
+    "title": "Existing mail",
+    "help": "Applies the labels already learnt to emails that do not have them yet.",
+    "open": "Auto-label all mail…"
+  },
+  "discover": {
+    "help": "Looks for groups of similar emails with no label and suggests a name. Runs by itself every few hours and when email analysis finishes.",
+    "running": "A search is already running",
+    "action": "Find new labels"
+  },
+  "groups": {
+    "accounts": "Accounts",
+    "title": "Groups",
+    "none": "No group",
+    "nameOf": "Name of group {{name}}",
+    "count_one": "{{count, number}} account",
+    "count_other": "{{count, number}} accounts",
+    "delete": "Delete group",
+    "new": "New group",
+    "newName": "Name of the new group",
+    "create": "Create"
+  },
+  "tags": {
+    "label": "Automatic labels",
+    "why": "Why {{name}}",
+    "ruleOff": "Rule switched off for “{{name}}”",
+    "auto": "automatic",
+    "autoArchived": "automatic, archived",
+    "undoTitle": "Undo automatic label",
+    "undo": "Undo {{name}}",
+    "high": "high",
+    "medium": "medium",
+    "apply": "Apply label",
+    "applyName": "Apply {{name}}",
+    "wrong": "Not this one",
+    "reject": "Reject {{name}}"
+  },
+  "dialog": {
+    "title": "Automatic label",
+    "behaviour": "Behaviour",
+    "weights": "When vectors are available: words {{words}}% and similar emails {{similar}}%.",
+    "analysing": "Analysing history…",
+    "calibrate": "Calibrate from history",
+    "weightsSelected": "Recommended weights selected ({{words}}% / {{similar}}%)",
+    "useWeights": "Use recommended weights ({{words}}% / {{similar}}%)",
+    "noBetterWeights": "History shows no improvement over the default weights.",
+    "resetWeights": "Reset to 60% / 40%",
+    "confidence": "Confidence needed to apply it",
+    "needsExamples": "More examples needed: {{positives}} of {{minimum}} emails with this label.",
+    "paused": "Paused: you removed this label from 2 of the last 5 emails Mail Cat had put it on by itself. For now it is only suggested.",
+    "resume": "Resume",
+    "switchedOff": "Switched-off rules",
+    "turnOn": "Turn on",
+    "turnOnRule": "Turn on {{rule}}",
+    "back": "Back",
+    "newOnly": "New emails only",
+    "applyExisting": "Apply to existing too",
+    "started_one": "Labelling of {{count, number}} email started",
+    "started_other": "Labelling of {{count, number}} emails started"
+  },
+  "mode": {
+    "off": "Off",
+    "suggest": "Suggest",
+    "apply": "Apply automatically",
+    "applyArchive": "Apply and archive"
+  },
+  "threshold": {
+    "veryHigh": "Very high",
+    "high": "High",
+    "medium": "Medium",
+    "option": "{{label}} ({{value}})",
+    "custom": "Custom ({{value}})"
+  },
+  "advice": {
+    "summary": "Threshold {{threshold}} with similar emails weighted at {{weight}}%. In the latest check, {{correct}} of {{flagged}} predictions matched the existing labels. With words alone, {{bayesCorrect}} of {{bayesFlagged}}.",
+    "selected": "Calibration selected ({{value}})",
+    "use": "Use calibration ({{value}})",
+    "none": "No threshold has been verified for this mode. There is not enough data or the precision is too low. We recommend “Suggest”."
+  },
+  "preview": {
+    "labelled_one": "{{count, number}} existing email would be labelled.",
+    "labelled_other": "{{count, number}} existing emails would be labelled.",
+    "labelledAndArchived_one": "{{count, number}} existing email would be labelled, {{archived}}.",
+    "labelledAndArchived_other": "{{count, number}} existing emails would be labelled, {{archived}}.",
+    "archived_one": "{{count, number}} archived",
+    "archived_other": "{{count, number}} archived",
+    "note": "Changes reach the server in small batches and can be undone from the email."
+  }
+}

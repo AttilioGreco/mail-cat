@@ -17,6 +17,7 @@
  */
 
 import type { HotkeyChord, HotkeySequence } from '@tanstack/react-hotkeys';
+import { i18n } from '@/shared/i18n';
 
 /** Marks a binding as "press these in order" rather than "any one of these". */
 export interface SequenceBinding {
@@ -76,47 +77,45 @@ export type PresetId = 'vim' | 'outlook' | 'none';
 export type Keymap = Partial<Record<ShortcutAction, ShortcutBinding>>;
 
 /** Category shown in the help overlay, carried through as hotkey metadata. */
-export type ShortcutCategory = 'Navigazione' | 'Scrittura' | 'Messaggio' | 'Vista';
+export type ShortcutCategory = 'navigation' | 'writing' | 'message' | 'view';
 
-export const ACTION_META: Record<
-  ShortcutAction,
-  { label: string; category: ShortcutCategory }
-> = {
-  nextMessage: { label: 'Messaggio successivo', category: 'Navigazione' },
-  prevMessage: { label: 'Messaggio precedente', category: 'Navigazione' },
-  nextUnread: { label: 'Non letto successivo', category: 'Navigazione' },
-  prevUnread: { label: 'Non letto precedente', category: 'Navigazione' },
-  focusSearch: { label: 'Cerca', category: 'Navigazione' },
-  goInbox: { label: 'Posta in arrivo', category: 'Navigazione' },
-  goSent: { label: 'Inviati', category: 'Navigazione' },
-  goDrafts: { label: 'Bozze', category: 'Navigazione' },
-  goArchive: { label: 'Archivio', category: 'Navigazione' },
-  goSpam: { label: 'Spam', category: 'Navigazione' },
-  goTrash: { label: 'Cestino', category: 'Navigazione' },
-  goMail: { label: 'Sezione Posta', category: 'Navigazione' },
-  goCalendar: { label: 'Sezione Calendario', category: 'Navigazione' },
-  goContacts: { label: 'Sezione Contatti', category: 'Navigazione' },
+/** Names are texts, `keyboard-shortcuts:action.<action>`. */
+export const ACTION_META: Record<ShortcutAction, { category: ShortcutCategory }> = {
+  nextMessage: { category: 'navigation' },
+  prevMessage: { category: 'navigation' },
+  nextUnread: { category: 'navigation' },
+  prevUnread: { category: 'navigation' },
+  focusSearch: { category: 'navigation' },
+  goInbox: { category: 'navigation' },
+  goSent: { category: 'navigation' },
+  goDrafts: { category: 'navigation' },
+  goArchive: { category: 'navigation' },
+  goSpam: { category: 'navigation' },
+  goTrash: { category: 'navigation' },
+  goMail: { category: 'navigation' },
+  goCalendar: { category: 'navigation' },
+  goContacts: { category: 'navigation' },
 
-  compose: { label: 'Nuovo messaggio', category: 'Scrittura' },
-  reply: { label: 'Rispondi', category: 'Scrittura' },
-  replyAll: { label: 'Rispondi a tutti', category: 'Scrittura' },
-  forward: { label: 'Inoltra', category: 'Scrittura' },
+  compose: { category: 'writing' },
+  reply: { category: 'writing' },
+  replyAll: { category: 'writing' },
+  forward: { category: 'writing' },
 
-  toggleRead: { label: 'Letto / non letto', category: 'Messaggio' },
-  toggleFlag: { label: 'Stella', category: 'Messaggio' },
-  archiveMessage: { label: 'Archivia', category: 'Messaggio' },
-  labelMessage: { label: 'Etichette', category: 'Messaggio' },
-  markSpam: { label: 'Segna come spam', category: 'Messaggio' },
-  deleteMessage: { label: 'Sposta nel cestino', category: 'Messaggio' },
-  deletePermanently: { label: 'Elimina definitivamente', category: 'Messaggio' },
+  toggleRead: { category: 'message' },
+  toggleFlag: { category: 'message' },
+  archiveMessage: { category: 'message' },
+  labelMessage: { category: 'message' },
+  markSpam: { category: 'message' },
+  deleteMessage: { category: 'message' },
+  deletePermanently: { category: 'message' },
 
-  toggleUnreadFilter: { label: 'Solo non letti', category: 'Vista' },
-  toggleConversations: { label: 'Modalità conversazioni', category: 'Vista' },
-  toggleAgenda: { label: 'Mostra/nascondi agenda', category: 'Vista' },
-  markFolderRead: { label: 'Segna cartella come letta', category: 'Vista' },
-  syncNow: { label: 'Sincronizza ora', category: 'Vista' },
-  openSettings: { label: 'Impostazioni', category: 'Vista' },
-  showShortcuts: { label: 'Elenco scorciatoie', category: 'Vista' },
+  toggleUnreadFilter: { category: 'view' },
+  toggleConversations: { category: 'view' },
+  toggleAgenda: { category: 'view' },
+  markFolderRead: { category: 'view' },
+  syncNow: { category: 'view' },
+  openSettings: { category: 'view' },
+  showShortcuts: { category: 'view' },
 };
 
 /**
@@ -204,15 +203,10 @@ export const PRESETS: Record<PresetId, Keymap> = {
   none: {},
 };
 
-export const PRESET_LABELS: Record<PresetId, string> = {
-  vim: 'Vim / Gmail',
-  outlook: 'Outlook',
-  none: 'Disattivate',
-};
+/** Names of other programs, the same in every language. */
+const PRESET_NAMES = { vim: 'Vim / Gmail', outlook: 'Outlook' } as const;
 
-export const CATEGORY_ORDER: ShortcutCategory[] = [
-  'Navigazione',
-  'Scrittura',
-  'Messaggio',
-  'Vista',
-];
+export const presetLabel = (id: PresetId) =>
+  id === 'none' ? i18n.t('keyboard-shortcuts:presetOff') : PRESET_NAMES[id];
+
+export const CATEGORY_ORDER: ShortcutCategory[] = ['navigation', 'writing', 'message', 'view'];

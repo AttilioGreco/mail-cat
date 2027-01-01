@@ -31,10 +31,10 @@ export function useShortcuts(handlers: ShortcutHandlers) {
     const binding = keymap[action];
     if (!binding || !handler) continue;
 
-    // Carried into the registry so the help overlay can label what it finds
-    // instead of keeping a second copy of these strings.
+    // Carried into the registry so the help overlay can name what it finds: ids,
+    // translated when shown.
     const meta = {
-      name: ACTION_META[action].label,
+      name: action,
       description: ACTION_META[action].category,
     };
 

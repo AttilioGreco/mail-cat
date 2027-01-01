@@ -1,0 +1,40 @@
+{
+  "tab": {
+    "accounts": "Accounts",
+    "labels": "Automatic labels",
+    "shortcuts": "Shortcuts",
+    "appearance": "Appearance",
+    "server": "Server"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "clientOnly": "Only for this client"
+  },
+  "language": {
+    "title": "Language",
+    "system": "Same as the system",
+    "it": "Italiano",
+    "en": "English"
+  },
+  "theme": {
+    "title": "App theme",
+    "system": "System",
+    "dark": "Dark",
+    "light": "Light"
+  },
+  "colors": {
+    "dark": "Dark theme colours",
+    "light": "Light theme colours",
+    "help": "Choose the tints of buttons, selections and surfaces. The app adapts their brightness to the theme.",
+    "accent": "Accent colour",
+    "surface": "Surface tint",
+    "reset": "Reset default colours"
+  },
+  "mail": {
+    "title": "Reading HTML email",
+    "help": "With the dark app theme, some emails with a neutral background can be hard to read.",
+    "light": "Light (recommended)",
+    "auto": "Auto",
+    "invert": "Invert content"
+  }
+}

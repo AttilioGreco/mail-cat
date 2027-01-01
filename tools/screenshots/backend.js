@@ -19,6 +19,8 @@ window.Date = class extends RealDate {
 const theme = new URLSearchParams(location.search).get('theme') ?? 'light';
 localStorage.clear();
 localStorage.setItem('mc.appTheme', theme);
+// The app follows the system's languages, and Chrome takes those from the machine: the shots are Italian everywhere.
+localStorage.setItem('mc.language', 'it');
 localStorage.setItem('mc.sidebarWidth', '200');
 localStorage.setItem('mc.messageListWidth', '380');
 localStorage.setItem(

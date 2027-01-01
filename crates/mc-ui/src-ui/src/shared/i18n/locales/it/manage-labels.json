@@ -1,0 +1,77 @@
+{
+  "changeFailed": "Modifica etichette non riuscita",
+  "combobox": {
+    "placeholder": "Cerca o crea un’etichetta…",
+    "label": "Etichetta",
+    "create": "Crea etichetta «{{name}}»",
+    "some": "alcuni"
+  },
+  "menu": {
+    "label": "Etichetta…",
+    "sender": "Etichetta tutte le mail di questo mittente…"
+  },
+  "picker": {
+    "title": "Etichette",
+    "description_one": "Un messaggio. Invio o clic per aggiungere o togliere; scrivi un nome nuovo per crearlo («Dev/GitHub» crea un’etichetta annidata).",
+    "description_other": "{{count, number}} messaggi. Invio o clic per aggiungere o togliere; scrivi un nome nuovo per crearlo («Dev/GitHub» crea un’etichetta annidata).",
+    "unsupported": "Questo account non supporta le etichette.",
+    "lastLabel": "Un messaggio deve avere almeno un’etichetta."
+  },
+  "manage": {
+    "queued_one": "{{count, number}} messaggio in lavorazione: l’elenco si aggiorna al termine",
+    "queued_other": "{{count, number}} messaggi in lavorazione: l’elenco si aggiorna al termine",
+    "renameTitle": "Rinomina o sposta etichetta",
+    "deleteTitle": "Elimina etichetta",
+    "renameHelp": "Scrivi il percorso completo, ad esempio Archivio/Vecchie.",
+    "deleteHelp": "«{{label}}»: le mail restano.",
+    "newPath": "Nuovo percorso",
+    "mailOnly": "Sposta solo le mail di questa etichetta, mantieni l’etichetta e le sottoetichette",
+    "computing": "Calcolo le modifiche…",
+    "merge": "Attenzione: «{{label}}» verrà UNITA all’etichetta esistente «{{into}}».",
+    "involved_one": "{{count, number}} messaggio coinvolto.",
+    "involved_other": "{{count, number}} messaggi coinvolti.",
+    "involvedRehomed_one": "{{count, number}} messaggio coinvolto, {{rehomed}}.",
+    "involvedRehomed_other": "{{count, number}} messaggi coinvolti, {{rehomed}}.",
+    "rehomed_one": "{{count, number}} finirà in Archivio perché non ha altre etichette",
+    "rehomed_other": "{{count, number}} finiranno in Archivio perché non hanno altre etichette",
+    "account_one": "{{name}}: {{count, number}} messaggio",
+    "account_other": "{{name}}: {{count, number}} messaggi",
+    "accountMerge_one": "{{name}}: {{count, number}} messaggio (unione)",
+    "accountMerge_other": "{{name}}: {{count, number}} messaggi (unione)",
+    "mergeAction": "Unisci",
+    "renameAction": "Rinomina"
+  },
+  "how": {
+    "rename": "rinomina {{label}}",
+    "merge": "unisce {{label}}",
+    "createMove": "crea e sposta {{label}}",
+    "delete": "elimina {{label}}"
+  },
+  "message": {
+    "change": "Modifica etichette",
+    "add": "Aggiungi etichetta",
+    "addTag": "Aggiungi tag",
+    "tagPlaceholder": "+ tag"
+  },
+  "sender": {
+    "queued_one": "{{count, number}} messaggio in coda: l’avanzamento è in Impostazioni → Etichette",
+    "queued_other": "{{count, number}} messaggi in coda: l’avanzamento è in Impostazioni → Etichette",
+    "title": "Etichetta le mail di questo mittente",
+    "wholeDomain": "Tutto il dominio {{domain}}",
+    "change": "Cambia",
+    "byDomain": "Tutto il dominio {{domain}}, non solo questo indirizzo",
+    "archive": "Togli dalla Posta in arrivo",
+    "counting": "Conto i messaggi…",
+    "toLabel_one": "{{count, number}} da etichettare",
+    "toLabel_other": "{{count, number}} da etichettare",
+    "already_one": "{{count, number}} già etichettato",
+    "already_other": "{{count, number}} già etichettati",
+    "removed_one": "{{count, number}} tolto dalla Posta in arrivo",
+    "removed_other": "{{count, number}} tolti dalla Posta in arrivo",
+    "willCreate": "L’etichetta verrà creata dove manca.",
+    "inArchive": " ({{count, number}} in archivio)",
+    "runUnknown": "Etichetta",
+    "run_one": "Etichetta {{count, number}} messaggio",
+    "run_other": "Etichetta {{count, number}} messaggi"
+  }
+}

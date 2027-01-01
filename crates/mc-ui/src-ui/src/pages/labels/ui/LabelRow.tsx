@@ -3,13 +3,14 @@ import { cn } from '@/shared/lib/utils';
 import type { LabelMode } from '@/features/auto-label';
 import type { LabelNode } from '@/entities/mailbox';
 import { ColorPicker } from './ColorPicker';
+import { useTranslation } from 'react-i18next';
 
-const MODE_NAMES: Record<LabelMode, string> = {
-  off: 'Disattivata',
-  suggest: 'Suggerisce',
-  apply: 'Applica',
-  apply_archive: 'Applica e archivia',
-};
+const MODE_NAMES = {
+  off: 'mode.off',
+  suggest: 'mode.suggest',
+  apply: 'mode.apply',
+  apply_archive: 'mode.applyArchive',
+} as const satisfies Record<LabelMode, string>;
 
 interface LabelRowProps {
   node: LabelNode;
@@ -26,6 +27,7 @@ const ACTION = 'rounded p-1 text-muted transition-colors hover:bg-surface-hover 
 
 /** One label of the tree. A grouping node (a parent no mailbox exists for) is only a heading. */
 export function LabelRow({ node, depth, color, mode, onColor, onAuto, onRename, onDelete }: LabelRowProps) {
+  const { t } = useTranslation('labels');
   const { mailbox } = node;
   return (
     <li
@@ -47,19 +49,19 @@ export function LabelRow({ node, depth, color, mode, onColor, onAuto, onRename, 
               mode === 'off' ? 'text-muted' : 'bg-accent/15 text-accent',
             )}
           >
-            {MODE_NAMES[mode]}
+            {t(MODE_NAMES[mode])}
           </span>
           <div className="flex shrink-0 items-center gap-0.5">
-            <button type="button" aria-label={`Etichetta automatica di ${node.key}`} title="Etichetta automatica…" onClick={onAuto} className={ACTION}>
+            <button type="button" aria-label={t('autoOf', { label: node.key })} title={t('auto')} onClick={onAuto} className={ACTION}>
               <Sparkles size={14} />
             </button>
-            <button type="button" aria-label={`Rinomina o sposta ${node.key}`} title="Rinomina o sposta…" onClick={onRename} className={ACTION}>
+            <button type="button" aria-label={t('renameOf', { label: node.key })} title={t('rename')} onClick={onRename} className={ACTION}>
               <Pencil size={14} />
             </button>
             <button
               type="button"
-              aria-label={`Elimina ${node.key}`}
-              title="Elimina…"
+              aria-label={t('deleteOf', { label: node.key })}
+              title={t('delete')}
               onClick={onDelete}
               className={cn(ACTION, 'hover:text-destructive')}
             >

@@ -1,0 +1,197 @@
+{
+  "reason": {
+    "sender": "Dallo stesso mittente: {{value}}",
+    "list": "Dalla stessa lista: {{value}}",
+    "words": "Parole: {{words}}",
+    "similar": "Mail simili con questa etichetta: {{matching}} su {{of}}",
+    "goesWith": "Spesso insieme a: {{label}}"
+  },
+  "block": {
+    "sender": "Non suggerire «{{name}}» per questo mittente",
+    "list": "Non suggerire «{{name}}» per questa lista",
+    "goesWith": "Non suggerire «{{name}}» insieme a «{{other}}»"
+  },
+  "rule": {
+    "sender": "Mittente: {{value}}",
+    "list": "Lista: {{value}}",
+    "goesWith": "Insieme a: «{{value}}»"
+  },
+  "groupNotFound": "Gruppo {{scope}} non trovato",
+  "applyAll": {
+    "started": "Etichettatura avviata: l’avanzamento è nella scheda Elaborazione in background",
+    "title": "Auto-etichetta tutta la posta",
+    "description": "Applica le etichette (almeno 5 esempi ciascuna) ai messaggi esistenti di cui il modello è sicuro. Non archivia nulla e non cambia le modalità.",
+    "computing": "Calcolo in corso…",
+    "none": "Nessuna etichetta ha abbastanza esempi.",
+    "examples": "Esempi di {{name}}",
+    "run_one": "Etichetta {{count, number}} messaggio",
+    "run_other": "Etichetta {{count, number}} messaggi"
+  },
+  "state": {
+    "off": "Spento",
+    "loading": "Caricamento del modello",
+    "active": "Attivo",
+    "idle": "Inattivo",
+    "unloaded": "Inattivo (modello scaricato dalla memoria)",
+    "pausedForRetrain": "In pausa: riaddestramento in corso"
+  },
+  "phase": {
+    "loading": "lettura dei messaggi",
+    "clustering": "raggruppamento dei messaggi simili",
+    "naming": "scelta dei nomi"
+  },
+  "stats": {
+    "discovery": "Ricerca di nuove etichette",
+    "discoveryIn": "Ricerca di nuove etichette: {{scope}}",
+    "etaShort": "meno di 2 minuti",
+    "etaMinutes_one": "circa {{count, number}} minuto",
+    "etaMinutes_other": "circa {{count, number}} minuti",
+    "etaHours": "circa {{hours}} ore",
+    "threads": "{{workers}} × {{threads}} thread · gruppi da {{batch}}",
+    "memory": "~{{size}} MB per modello",
+    "analysed": "Messaggi analizzati",
+    "allAnalysed": "Tutti analizzati",
+    "toAnalyse": "{{count, number}} da analizzare",
+    "applying": "Applicazione: {{label}}",
+    "undoing": "Annullamento: {{label}}",
+    "toProcess_one": "{{count, number}} messaggio da elaborare",
+    "toProcess_other": "{{count, number}} messaggi da elaborare",
+    "archived_one": "{{count, number}} tolto dalla posta in arrivo",
+    "archived_other": "{{count, number}} tolti dalla posta in arrivo",
+    "restored_one": "{{count, number}} rimesso in posta in arrivo",
+    "restored_other": "{{count, number}} rimessi in posta in arrivo",
+    "retraining": "Riaddestramento: {{scope}}",
+    "toLearn_one": "{{count, number}} esempio da imparare",
+    "toLearn_other": "{{count, number}} esempi da imparare",
+    "rate": "{{rate}} messaggi/s"
+  },
+  "model": {
+    "title": "Modello di analisi",
+    "change": "{{hint}}. Cambiando modello i messaggi vengono analizzati di nuovo in background.",
+    "hint": "{{download}} MB da scaricare · ~{{memory}} MB di memoria per modello · qualità {{stars}}",
+    "light": "Leggero",
+    "balanced": "Bilanciato",
+    "quality": "Qualità"
+  },
+  "target": {
+    "title": "Dove viene eseguito",
+    "help": "Le opzioni grigie non sono disponibili su questa versione o su questo computer.",
+    "cpu": "Processore (CPU)"
+  },
+  "proposals": {
+    "title": "Etichette proposte",
+    "description": "Gruppi di messaggi simili senza etichetta. Accettando se ne crea l'etichetta e la si applica ai messaggi.",
+    "accepted_one": "Etichetta “{{name}}”: {{count, number}} messaggio in arrivo",
+    "accepted_other": "Etichetta “{{name}}”: {{count, number}} messaggi in arrivo",
+    "name": "Nome dell'etichetta",
+    "size_one": "{{count, number}} messaggio",
+    "size_other": "{{count, number}} messaggi",
+    "inbox": "{{count, number}} in arrivo",
+    "discard": "Scarta",
+    "confirmArchive": "Toglierli da Posta in arrivo ({{count, number}})?",
+    "confirm": "Conferma",
+    "nothingInInbox": "Nessun messaggio in Posta in arrivo",
+    "acceptArchive": "Accetta e archivia",
+    "accept": "Accetta"
+  },
+  "section": {
+    "title": "Etichette automatiche",
+    "description": "Gli account dello stesso gruppo imparano insieme: le etichette con lo stesso nome (maiuscole escluse) valgono come una sola. Un account senza gruppo impara da solo.",
+    "similar": "Riconosci anche i messaggi simili (scarica una volta il modello scelto, ~{{size}} MB; tutto resta sul tuo computer)"
+  },
+  "speed": {
+    "title": "Velocità elaborazione in background",
+    "help": "Quanto computer possono usare apprendimento e analisi dei messaggi; hanno sempre priorità bassa, quindi non rallentano le altre app.",
+    "light": "Leggera",
+    "normal": "Normale",
+    "max": "Massima"
+  },
+  "existing": {
+    "title": "Posta esistente",
+    "help": "Applica le etichette già imparate ai messaggi che ancora non le hanno.",
+    "open": "Auto-etichetta tutta la posta…"
+  },
+  "discover": {
+    "help": "Cerca gruppi di messaggi simili senza etichetta e propone un nome. Parte da sola ogni poche ore e quando finisce l'analisi dei messaggi.",
+    "running": "Una ricerca è già in corso",
+    "action": "Cerca nuove etichette"
+  },
+  "groups": {
+    "accounts": "Account",
+    "title": "Gruppi",
+    "none": "Nessun gruppo",
+    "nameOf": "Nome del gruppo {{name}}",
+    "count_one": "{{count, number}} account",
+    "count_other": "{{count, number}} account",
+    "delete": "Elimina gruppo",
+    "new": "Nuovo gruppo",
+    "newName": "Nome del nuovo gruppo",
+    "create": "Crea"
+  },
+  "tags": {
+    "label": "Etichette automatiche",
+    "why": "Perché {{name}}",
+    "ruleOff": "Regola spenta per «{{name}}»",
+    "auto": "automatica",
+    "autoArchived": "automatica, archiviata",
+    "undoTitle": "Annulla etichetta automatica",
+    "undo": "Annulla {{name}}",
+    "high": "alta",
+    "medium": "media",
+    "apply": "Applica etichetta",
+    "applyName": "Applica {{name}}",
+    "wrong": "Non è questa",
+    "reject": "Rifiuta {{name}}"
+  },
+  "dialog": {
+    "title": "Etichetta automatica",
+    "behaviour": "Comportamento",
+    "weights": "Con i vettori disponibili, parole {{words}}% e messaggi simili {{similar}}%.",
+    "analysing": "Analisi dello storico…",
+    "calibrate": "Calibra dallo storico",
+    "weightsSelected": "Pesi consigliati selezionati ({{words}}% / {{similar}}%)",
+    "useWeights": "Usa pesi consigliati ({{words}}% / {{similar}}%)",
+    "noBetterWeights": "Lo storico non conferma un miglioramento rispetto ai pesi predefiniti.",
+    "resetWeights": "Ripristina 60% / 40%",
+    "confidence": "Sicurezza richiesta per applicarla",
+    "needsExamples": "Servono altri esempi: {{positives}} di {{minimum}} messaggi con questa etichetta.",
+    "paused": "In pausa: hai tolto questa etichetta da 2 delle ultime 5 mail in cui Mail Cat l’aveva messa da solo. Per ora viene solo suggerita.",
+    "resume": "Riattiva",
+    "switchedOff": "Regole spente",
+    "turnOn": "Riattiva",
+    "turnOnRule": "Riattiva {{rule}}",
+    "back": "Indietro",
+    "newOnly": "Solo ai nuovi",
+    "applyExisting": "Applica anche agli esistenti",
+    "started_one": "Etichettatura di {{count, number}} messaggio avviata",
+    "started_other": "Etichettatura di {{count, number}} messaggi avviata"
+  },
+  "mode": {
+    "off": "Disattivata",
+    "suggest": "Suggerisci",
+    "apply": "Applica automaticamente",
+    "applyArchive": "Applica e archivia"
+  },
+  "threshold": {
+    "veryHigh": "Molto alta",
+    "high": "Alta",
+    "medium": "Media",
+    "option": "{{label}} ({{value}})",
+    "custom": "Personalizzata ({{value}})"
+  },
+  "advice": {
+    "summary": "Soglia {{threshold}} con peso dei messaggi simili al {{weight}}%. Nella verifica più recente, {{correct}} previsioni su {{flagged}} coincidevano con le etichette presenti. Con le sole parole, {{bayesCorrect}} su {{bayesFlagged}}.",
+    "selected": "Calibrazione selezionata ({{value}})",
+    "use": "Usa calibrazione ({{value}})",
+    "none": "Nessuna soglia verificata per questa modalità. I dati sono insufficienti o la precisione è troppo bassa. Ti consigliamo “Suggerisci”."
+  },
+  "preview": {
+    "labelled_one": "{{count, number}} messaggio esistente verrebbe etichettato.",
+    "labelled_other": "{{count, number}} messaggi esistenti verrebbero etichettati.",
+    "labelledAndArchived_one": "{{count, number}} messaggio esistente verrebbe etichettato, {{archived}}.",
+    "labelledAndArchived_other": "{{count, number}} messaggi esistenti verrebbero etichettati, {{archived}}.",
+    "archived_one": "{{count, number}} archiviato",
+    "archived_other": "{{count, number}} archiviati",
+    "note": "Le modifiche arrivano al server a piccoli gruppi e si possono annullare dal messaggio."
+  }
+}

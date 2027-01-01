@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
 import type { MessageEnvelope } from '@/entities/message';
+import { i18n } from '@/shared/i18n';
 
 /** Every cached view that shows labels or tags. Label changes arrive on the
  *  bus but WatchMailbox doesn't carry them, so the views are re-queried. */
@@ -31,7 +32,7 @@ export function useChangeLabels() {
         addMailboxIds: add,
         removeMailboxIds: remove,
       });
-      if (failed > 0) throw new Error('Modifica etichette non riuscita');
+      if (failed > 0) throw new Error(i18n.t('manage-labels:changeFailed'));
     },
     onMutate: ({ messageIds, add = [], remove = [] }) =>
       patchMessages(qc, messageIds, (m) => ({

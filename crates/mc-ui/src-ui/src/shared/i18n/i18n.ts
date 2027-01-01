@@ -9,15 +9,27 @@ const inBrowser = typeof document !== 'undefined';
 
 export type Language = 'it' | 'en';
 
-// ponytail: Italian unless chosen otherwise, and no choice in the settings, until
-// every slice is translated (docs/i18n.md); then the system's language decides.
-const storedLanguage = (): Language => (inBrowser && localStorage.getItem(LANGUAGE_KEY) === 'en' ? 'en' : 'it');
+/** What the user picked in the settings; 'system' stores nothing. */
+export type LanguageChoice = 'system' | Language;
+
+export function languageChoice(): LanguageChoice {
+  const stored = inBrowser ? localStorage.getItem(LANGUAGE_KEY) : null;
+  return stored === 'it' || stored === 'en' ? stored : 'system';
+}
+
+/** The first of the system's languages that the app speaks, else English. */
+function systemLanguage(): Language {
+  const found = navigator.languages.find((tag) => /^(it|en)/i.test(tag));
+  return found?.toLowerCase().startsWith('it') ? 'it' : 'en';
+}
+
+const resolve = (choice: LanguageChoice): Language => (choice === 'system' ? systemLanguage() : choice);
 
 if (inBrowser) i18n.on('languageChanged', (language) => document.documentElement.setAttribute('lang', language));
 
 void i18n.use(initReactI18next).init({
   resources: { it, en },
-  lng: storedLanguage(),
+  lng: inBrowser ? resolve(languageChoice()) : 'it',
   fallbackLng: 'it',
   defaultNS: false,
   // The texts are bundled: ready before the first render.
@@ -28,9 +40,10 @@ void i18n.use(initReactI18next).init({
 
 export const currentLanguage = () => i18n.language as Language;
 
-export function setLanguage(language: Language) {
-  localStorage.setItem(LANGUAGE_KEY, language);
-  void i18n.changeLanguage(language);
+export function setLanguage(choice: LanguageChoice) {
+  if (choice === 'system') localStorage.removeItem(LANGUAGE_KEY);
+  else localStorage.setItem(LANGUAGE_KEY, choice);
+  void i18n.changeLanguage(resolve(choice));
 }
 
 export { i18n };

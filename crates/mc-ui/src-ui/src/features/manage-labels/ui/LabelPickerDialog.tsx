@@ -7,6 +7,8 @@ import { useMailboxes, subscribedOnly } from '@/entities/mailbox';
 import type { LabelTarget } from '../model/dialogStore';
 import { useChangeLabels, useCreateLabel, useModifyTags } from '../model/useLabelMutations';
 import { LabelCombobox, type LabelOption } from './LabelCombobox';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/shared/i18n';
 
 /** Labels are mailboxes on a Labels account; elsewhere only keywords exist, when the server takes them. */
 export function labelMode(account: Account | undefined): 'labels' | 'tags' | null {
@@ -16,7 +18,7 @@ export function labelMode(account: Account | undefined): 'labels' | 'tags' | nul
 
 /** The gRPC status text of a refused last-label removal is not for display. */
 function pickerError(e: Error): string {
-  return /precondition/i.test(e.message) ? 'Un messaggio deve avere almeno un’etichetta.' : e.message;
+  return /precondition/i.test(e.message) ? i18n.t('manage-labels:picker.lastLabel') : e.message;
 }
 
 function stateOf(messages: LabelTarget[], has: (m: LabelTarget) => boolean): LabelOption['state'] {
@@ -45,6 +47,7 @@ interface LabelPickerDialogProps {
 
 /** Toggle labels on `messages` (all of them at once), or create one by typing it. */
 export function LabelPickerDialog({ accountId, messages, onClose }: LabelPickerDialogProps) {
+  const { t } = useTranslation(['manage-labels', 'common']);
   const account = useAccounts().data?.find((a) => a.id === accountId);
   const mode = labelMode(account);
   const { data: mailboxes = [] } = useMailboxes(accountId);
@@ -102,11 +105,8 @@ export function LabelPickerDialog({ accountId, messages, onClose }: LabelPickerD
         }}
       >
         <DialogHeader>
-          <DialogTitle>Etichette</DialogTitle>
-          <DialogDescription>
-            {current.length === 1 ? 'Un messaggio' : `${current.length} messaggi`}. Invio o clic per aggiungere o
-            togliere; scrivi un nome nuovo per crearlo («Dev/GitHub» crea un’etichetta annidata).
-          </DialogDescription>
+          <DialogTitle>{t('picker.title')}</DialogTitle>
+          <DialogDescription>{t('picker.description', { count: current.length })}</DialogDescription>
         </DialogHeader>
         {mode ? (
           <LabelCombobox
@@ -115,7 +115,7 @@ export function LabelPickerDialog({ accountId, messages, onClose }: LabelPickerD
             onCreate={(path) => void create(path)}
           />
         ) : (
-          <p className="text-xs text-muted">Questo account non supporta le etichette.</p>
+          <p className="text-xs text-muted">{t('picker.unsupported')}</p>
         )}
         {error && (
           <p role="alert" className="text-[11px] text-destructive">
