@@ -1,0 +1,80 @@
+---
+import Base from '../../layouts/Base.astro';
+import { downloads, version } from '../../data/downloads';
+const { appimage, deb, rpm } = downloads;
+---
+<Base title="Install Mail Cat on Linux: AppImage, deb, rpm and NixOS" description={`How to install the Mail Cat email client on Linux: AppImage, Ubuntu and Debian (.deb), Fedora and openSUSE (.rpm), and NixOS with the flake.`} prose>
+	<p><a href="/install/">All systems</a></p>
+	<h1>Install Mail Cat on Linux</h1>
+	<p>
+		The packages are for x86_64 and need glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 or later. A keyring
+		that speaks the Secret Service protocol, such as GNOME Keyring, is needed to store passwords. The app is in Italian
+		only for now.
+	</p>
+
+	<h2>Debian and Ubuntu (.deb)</h2>
+	<ol>
+		<li>Download <a href={deb.url}>{deb.name}</a>.</li>
+		<li>In the download folder, run <code>sudo apt install ./{deb.name}</code></li>
+		<li>Open Mail Cat from the application menu and add your account.</li>
+	</ol>
+
+	<h2>Fedora and openSUSE (.rpm)</h2>
+	<ol>
+		<li>Download <a href={rpm.url}>{rpm.name}</a>.</li>
+		<li>Run <code>sudo dnf install ./{rpm.name}</code></li>
+		<li>Open Mail Cat and add your account.</li>
+	</ol>
+	<p>The .deb and .rpm also install the background service <code>mail-cat-server</code> and the <code>mc</code> command in <code>/usr/bin</code>.</p>
+
+	<h2>AppImage</h2>
+	<ol>
+		<li>Download <a href={appimage.url}>{appimage.name}</a>.</li>
+		<li>Make it executable: <code>chmod +x {appimage.name}</code></li>
+		<li>Run it. Some distributions need FUSE 2 (<code>libfuse2</code>).</li>
+	</ol>
+	<p>
+		On first launch the bundled service is copied to <code>~/.local/share/mail-cat/bin/</code>, so it can keep running
+		after the app closes.
+	</p>
+
+	<h2 id="nixos">NixOS, or Nix on any Linux</h2>
+	<p>The .deb, .rpm and AppImage do not start on NixOS. Use the flake in the repository.</p>
+	<p>
+		<strong>Gmail and Outlook:</strong> the flake’s default package is built from source and cannot sign in to Google or
+		Microsoft. Use the <code>mail-cat-bin</code> package (x86_64 only), which repackages the official release, if you
+		need those accounts.
+	</p>
+	<pre><code>{`# prebuilt release, with Gmail and Outlook sign-in
+nix profile install github:AttilioGreco/mail-cat#mail-cat-bin
+
+# built from the latest source
+nix profile install github:AttilioGreco/mail-cat`}</code></pre>
+	<p>Installing into a profile does not set up the background service. For that, add the flake as an input of your configuration and use a module.</p>
+	<h3>home-manager</h3>
+	<p>Installs the app and runs the service for your user:</p>
+	<pre><code>{`imports = [ mail-cat.homeModules.default ];
+services.mail-cat.enable = true;
+# for Gmail and Outlook:
+services.mail-cat.package = mail-cat.packages.\${pkgs.system}.mail-cat-bin;`}</code></pre>
+	<h3>NixOS</h3>
+	<p>Installs it for every user and turns on GNOME Keyring; accounts stay in each user’s own settings:</p>
+	<pre><code>{`imports = [ mail-cat.nixosModules.default ];
+programs.mail-cat.enable = true;
+# for Gmail and Outlook:
+programs.mail-cat.package = mail-cat.packages.\${pkgs.system}.mail-cat-bin;`}</code></pre>
+	<p>
+		With either module the window uses the service from your configuration. A new version comes with
+		<code>nix flake update</code>; <code>mail-cat-bin</code> may still show the in-app update notice, which cannot
+		update a Nix installation. A source build follows the development branch, so it can be ahead
+		of {version}.
+	</p>
+
+	<h2 id="uninstall">Uninstall</h2>
+	<ul>
+		<li>Before removing a package, each user can run <code>mail-cat-server service uninstall</code> to remove the autostart.</li>
+		<li>Then <code>sudo apt remove mail-cat</code> or <code>sudo dnf remove mail-cat</code>.</li>
+		<li>AppImage: run <code>~/.local/share/mail-cat/bin/mail-cat-server service uninstall</code>, then delete the file.</li>
+	</ul>
+	<p>Your mail database and settings are kept. See <a href="/install/#data">where your data lives</a>.</p>
+</Base>

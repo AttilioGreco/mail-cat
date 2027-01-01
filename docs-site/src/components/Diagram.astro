@@ -1,0 +1,24 @@
+---
+const box = 'rounded-xl border border-line bg-card p-4 text-center';
+const arrow = 'flex items-center justify-center text-2xl text-accent';
+---
+<figure class="my-8" aria-label="Your mail servers exchange mail with the background service on your computer, which serves the window, the mc command line and notifications">
+	<div class="grid gap-3 md:grid-cols-[1fr_auto_1.3fr_auto_1fr]">
+		<div class={`${box} flex flex-col justify-center`}>
+			<strong>Your mail servers</strong>
+			<span class="text-sm text-muted">Gmail, Outlook, IMAP, JMAP, CalDAV, CardDAV</span>
+		</div>
+		<div class={arrow} aria-hidden="true"><span class="rotate-90 md:rotate-0">⇄</span></div>
+		<div class="flex flex-col justify-center rounded-xl border-2 border-accent bg-tint p-5 text-center">
+			<span class="text-xs font-semibold uppercase tracking-wider text-muted">On your computer</span>
+			<strong class="mt-1 text-lg">Background service</strong>
+			<span class="text-sm text-muted">sync, storage, search, labels</span>
+		</div>
+		<div class={arrow} aria-hidden="true"><span class="rotate-90 md:rotate-0">⇄</span></div>
+		<ul class="grid content-center gap-2">
+			<li class={`${box} py-2`}>Window</li>
+			<li class={`${box} py-2`}><code>mc</code> command line</li>
+			<li class={`${box} py-2`}>Desktop notifications</li>
+		</ul>
+	</div>
+</figure>

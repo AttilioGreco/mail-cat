@@ -1,0 +1,200 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+import Diagram from '../components/Diagram.astro';
+import { downloads, repo, version, date, is030 } from '../data/downloads';
+import readerLight from '../assets/screenshots/screenshot-reader-light.png';
+import readerDark from '../assets/screenshots/screenshot-reader-dark.png';
+import replyDark from '../assets/screenshots/screenshot-reply-dark.png';
+import composeLight from '../assets/screenshots/screenshot-compose-light.png';
+import searchDark from '../assets/screenshots/screenshot-search-dark.png';
+import calendarDark from '../assets/screenshots/screenshot-calendar-dark.png';
+
+const description = 'Mail Cat is an open source desktop email client for Linux, Windows and Mac. Gmail, Outlook, IMAP and JMAP, local search, and mail that stays on your computer.';
+
+const softwareLd = {
+	'@context': 'https://schema.org',
+	'@type': 'SoftwareApplication',
+	name: 'Mail Cat',
+	alternateName: 'mail-cat',
+	description,
+	applicationCategory: 'CommunicationApplication',
+	operatingSystem: 'Linux, Windows, macOS',
+	softwareVersion: version,
+	datePublished: date,
+	downloadUrl: new URL('/install/', Astro.site).href,
+	screenshot: new URL('/og.png', Astro.site).href,
+	offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+	license: 'https://spdx.org/licenses/MIT.html',
+	url: new URL('/', Astro.site).href,
+	sameAs: [repo],
+};
+
+const faq = [
+	['Is Mail Cat free?', 'Yes. It is open source under the MIT license, with no paid version and no account to create with us.'],
+	['Where is my mail stored?', 'On your computer, in a SQLite database with a local search index. Your messages stay on your provider’s server too. The database is not encrypted by Mail Cat, so use disk encryption if the computer can be lost or stolen.'],
+	['Does Mail Cat work with Gmail and Outlook?', 'Yes. You sign in with Google or Microsoft in your browser. Other providers work over IMAP and SMTP, or JMAP. Calendar and contact sync works with Google and with CalDAV and CardDAV servers, not with Outlook yet.'],
+	['Which operating systems does it run on?', 'Linux (x86_64, glibc 2.39 or newer, or NixOS through the flake), Windows (x64) and macOS 12 or newer on Apple Silicon. There is no Intel Mac build and no mobile app.'],
+	['Is it ready for daily use?', 'It is alpha software. It has bugs, and it can move, delete or fail to send mail. Try it next to the client you use now and keep your mail server as the source of truth.'],
+	['What language is the interface?', 'Italian only today. An English interface is planned. This website, the documentation and the mc command line are in English.'],
+];
+const faqLd = {
+	'@context': 'https://schema.org',
+	'@type': 'FAQPage',
+	mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+};
+const json = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
+
+const features = [
+	{
+		title: 'Close the window. Your mail keeps arriving.',
+		text: [
+			'A small background service starts when you log in. It syncs your accounts and sends desktop notifications even when the window is closed, so you do not miss mail because you forgot to open the app.',
+			'Conversations keep a thread together, and you can reply from where you are reading.',
+		],
+		shot: replyDark,
+		alt: 'A conversation in Mail Cat with a reply being written under the message',
+	},
+	{
+		title: 'Search that works on your computer',
+		text: [
+			'Subjects, addresses and bodies are indexed locally, so search also works offline. Narrow it with Gmail-style operators such as from:, label:, has:attachment or older_than:1y.',
+		],
+		link: ['/search/', 'All the search operators'],
+		shot: searchDark,
+		alt: 'Mail Cat search results with the searched word highlighted in the list and in the open email',
+	},
+	{
+		title: 'Gmail, Outlook, IMAP and JMAP, side by side',
+		text: [
+			'Each account behaves the way its server does: folders for traditional IMAP, labels for Gmail and JMAP. Mail Cat can also suggest labels, worked out on your computer, with an optional local model to recognise similar messages.',
+		],
+		link: ['/how-it-works/#labels', 'How labelling works'],
+		shot: readerLight,
+		alt: 'Mail Cat in the light theme: inbox with coloured labels and an open conversation',
+	},
+	{
+		title: 'Write in a visual editor or in Markdown',
+		text: [
+			'Compose, reply and forward with a visual HTML editor, or switch to Markdown if you prefer to type the formatting. Recipients are completed from your contacts.',
+		],
+		shot: composeLight,
+		alt: 'Writing a new email in the Mail Cat editor, next to the inbox',
+	},
+	{
+		title: 'Calendars and contacts',
+		text: [
+			'Two-way CalDAV and CardDAV sync, Google included: a calendar, an agenda pane, contact cards and event reminders as desktop notifications. You can subscribe to colleagues’ calendars. Outlook calendars and contacts are not synced yet.',
+		],
+		shot: calendarDark,
+		alt: 'The Mail Cat calendar in week view, with events from four calendars',
+	},
+];
+const sizes = '(min-width: 1152px) 660px, (min-width: 1024px) 58vw, 100vw';
+---
+<Base title="Mail Cat: open source desktop email client for Linux, Windows and Mac" description={description}>
+	<script slot="head" type="application/ld+json" set:html={json(softwareLd)} />
+	<script slot="head" type="application/ld+json" set:html={json(faqLd)} />
+
+	<section class="py-8 text-center sm:py-14">
+		<h1 class="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-6xl">An open source desktop email client</h1>
+		<p class="mx-auto mt-5 max-w-2xl text-lg text-muted text-pretty">
+			Mail Cat brings your Gmail, Outlook, IMAP and JMAP accounts into one app for Linux, Windows and Mac. Your mail
+			is kept and searched on your own computer, and it keeps arriving when the window is closed.
+		</p>
+		<p class="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+			<a href="/install/" class="btn">Download Mail Cat {version}</a>
+			<a href={repo} class="font-semibold text-accent underline underline-offset-4">Source on GitHub</a>
+		</p>
+		<p class="mt-4 text-sm text-muted">
+			Free, MIT licensed. Alpha software. <strong class="text-ink">The interface is in Italian only for now</strong>; English is planned.
+		</p>
+		<div class="mt-10">
+			<Shot src={readerLight} dark={readerDark} eager sizes="(min-width: 1152px) 1112px, 100vw" alt="The Mail Cat window: accounts and labels on the left, the message list and an open email" />
+		</div>
+		{is030 && <p class="mt-3 text-sm text-muted">Screenshots show the upcoming version; some details differ from {version}.</p>}
+	</section>
+
+	{features.map((f, i) => (
+		<section class="grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-12">
+			<div class:list={['lg:col-span-5', i % 2 === 1 && 'lg:order-2']}>
+				<h2 class="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{f.title}</h2>
+				{f.text.map((t) => <p class="mt-4 text-muted">{t}</p>)}
+				{f.link && <p class="mt-4"><a href={f.link[0]} class="font-semibold text-accent underline underline-offset-4">{f.link[1]}</a></p>}
+			</div>
+			<div class="lg:col-span-7"><Shot src={f.shot} alt={f.alt} sizes={sizes} /></div>
+		</section>
+	))}
+
+	<section class="grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-12">
+		<div class="lg:col-span-5">
+			<h2 class="text-2xl font-bold tracking-tight sm:text-3xl">Keyboard and command line</h2>
+			<p class="mt-4 text-muted">
+				Move around, reply and file mail with keyboard shortcuts, in a Vim-like or an Outlook-like preset. The window
+				follows a light or dark theme.
+			</p>
+			<p class="mt-4 text-muted">
+				The <code class="text-ink">mc</code> command talks to the same background service, for searching and scripting.
+			</p>
+		</div>
+		<pre class="card overflow-x-auto font-mono text-xs leading-7 sm:text-sm lg:col-span-7"><code>{`mc accounts list
+mc messages search 'from:anna is:unread'
+mc events list
+mc --help`}</code></pre>
+	</section>
+
+	<section id="how" class="py-12">
+		<h2 class="text-2xl font-bold tracking-tight sm:text-3xl">How it works</h2>
+		<p class="mt-4 max-w-2xl text-muted">
+			Mail Cat is split in two. The background service does the work; the window is a view on it that you can open and
+			close whenever you like. Only the service exchanges mail with your provider.
+		</p>
+		<Diagram />
+		<p class="mt-6"><a href="/how-it-works/" class="font-semibold text-accent underline underline-offset-4">Read how Mail Cat works</a></p>
+	</section>
+
+	<section class="grid gap-5 py-10 md:grid-cols-2">
+		<div class="card sm:p-8">
+			<h2 class="text-2xl font-bold tracking-tight">Private by default</h2>
+			<p class="mt-4 text-muted">
+				No telemetry, no analytics, no account with us. Your mail never touches a server of ours, and passwords and
+				sign-in tokens go to your system’s keychain.
+			</p>
+			<p class="mt-3 text-muted">
+				The app does use the network: your mail provider, Google or Microsoft to sign in, GitHub to look for updates,
+				and one download if you turn on the local model. Images inside an email may load from the sender’s server.
+			</p>
+			<p class="mt-3"><a href="/privacy/" class="font-semibold text-accent underline underline-offset-4">Privacy policy</a></p>
+		</div>
+		<div class="card sm:p-8">
+			<h2 class="text-2xl font-bold tracking-tight">Where it is today</h2>
+			<p class="mt-4 text-muted">Mail Cat {version} is <strong class="text-ink">alpha</strong> software, and it is better to know this before you start:</p>
+			<ul class="mt-3 list-disc space-y-2 pl-5 text-muted">
+				<li>The interface and notifications are in Italian only.</li>
+				{is030 && <li>You can see that a received email has an attachment, but not yet open or save it from the app.</li>}
+				<li>The installers are not code-signed, so your system warns you the first time.</li>
+				<li>The Windows and macOS builds are not tested on those systems before each release.</li>
+			</ul>
+			<p class="mt-3"><a href={`${repo}/issues`} class="font-semibold text-accent underline underline-offset-4">Report what breaks</a></p>
+		</div>
+	</section>
+
+	<section class="mx-auto max-w-3xl py-12">
+		<h2 class="text-2xl font-bold tracking-tight sm:text-3xl">Questions</h2>
+		<div class="mt-6 space-y-3">
+			{faq.map(([q, a]) => (
+				<details class="card">
+					<summary class="cursor-pointer font-semibold">{q}</summary>
+					<p class="mt-3 text-muted">{a}</p>
+				</details>
+			))}
+		</div>
+		<p class="mt-6 text-muted">Wondering how this compares with what you use? <a href="/why/" class="text-accent underline">Why Mail Cat, and not Thunderbird or mutt</a>.</p>
+	</section>
+
+	<section class="card bg-tint py-10 text-center">
+		<h2 class="text-2xl font-bold tracking-tight">Try Mail Cat</h2>
+		<p class="mt-3 text-muted">Installers for <a class="text-accent underline" href="/install/linux/">Linux</a>, <a class="text-accent underline" href="/install/windows/">Windows</a> and <a class="text-accent underline" href="/install/macos/">macOS</a>. Interface in Italian for now.</p>
+		<p class="mt-6"><a href="/install/" class="btn">Download Mail Cat {version}</a></p>
+	</section>
+</Base>

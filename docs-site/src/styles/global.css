@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* Warm paper and the violet of the app icon; the same names flip in dark mode. */
+@theme {
+	--font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	--color-paper: #fbf7f1;
+	--color-card: #ffffff;
+	--color-ink: #221d2b;
+	--color-muted: #5d5768;
+	--color-line: #e6ddd0;
+	--color-accent: #4a2fbd;
+	--color-on-accent: #ffffff;
+	--color-tint: #f0ebfb;
+	--color-warn: #fdf0d5;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--color-paper: #15121c;
+		--color-card: #1f1b29;
+		--color-ink: #f1edf7;
+		--color-muted: #b6afc6;
+		--color-line: #353044;
+		--color-accent: #b9a8ff;
+		--color-on-accent: #1b1230;
+		--color-tint: #251f38;
+		--color-warn: #33270f;
+	}
+}
+
+@layer base {
+	html { background: var(--color-paper); color: var(--color-ink); color-scheme: light dark; scroll-behavior: smooth; }
+	a:focus-visible, summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+}
+
+@utility btn {
+	display: inline-block;
+	border-radius: 9999px;
+	padding: 0.7rem 1.4rem;
+	font-weight: 600;
+	background: var(--color-accent);
+	color: var(--color-on-accent);
+	&:hover { opacity: 0.9; }
+}
+
+@utility card {
+	border: 1px solid var(--color-line);
+	background: var(--color-card);
+	border-radius: 1rem;
+	padding: 1.25rem;
+}
+
+@utility doc {
+	max-width: 48rem;
+	--tw-prose-body: var(--color-ink);
+	--tw-prose-headings: var(--color-ink);
+	--tw-prose-links: var(--color-accent);
+	--tw-prose-bold: var(--color-ink);
+	--tw-prose-code: var(--color-ink);
+	--tw-prose-bullets: var(--color-muted);
+	--tw-prose-counters: var(--color-muted);
+	--tw-prose-hr: var(--color-line);
+	--tw-prose-th-borders: var(--color-line);
+	--tw-prose-td-borders: var(--color-line);
+	--tw-prose-pre-bg: var(--color-tint);
+	--tw-prose-pre-code: var(--color-ink);
+}
+
+/* The typography plugin prints literal backticks around inline code. */
+.prose code::before,
+.prose code::after { content: none; }

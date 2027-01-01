@@ -25,7 +25,7 @@ A tag `vX.Y.Z` makes GitHub Actions (`.github/workflows/release.yml`) build inst
 3. `just release-watch` follows the build. The workflow fails immediately, with a message, if the tag differs from either version.
 4. Nothing to click: the `publish` job runs once the three builds are green. If one fails, the release stays a draft (visible only to the owner, under Releases); fix it and release the next version. Installed apps are offered only the latest non-pre-release, because the updater endpoint is `releases/latest/download/latest.json`, so an `-rc` is for testing by hand.
 
-A `screenshots` job also attaches pictures of the UI on invented mail to the release, for the website (`tools/screenshots/README.md`); if it fails, the release is published without them.
+A `screenshots` job also attaches pictures of the UI on invented mail to the release, for the website (`tools/screenshots/README.md`); if it fails, the release is published without them. When the release is out, `site.yml` rebuilds the website (`docs-site/`) with the new version and pictures.
 
 The release body links to `docs/install.md` (first launch without code signing).
 

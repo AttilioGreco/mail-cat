@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Privacy" prose>
+	<h1>Privacy</h1>
+	<p>Short version: I don't collect anything. I never see your mail, your accounts or how you use the app.</p>
+
+	<h2>The app</h2>
+	<ul>
+		<li>No telemetry, no analytics, no crash reports.</li>
+		<li><strong>Updates:</strong> the app asks GitHub whether a new version exists, when it starts and every six hours. GitHub sees your IP address, as with any download; nothing about you or your mail is sent. Only the Nix package built from source does not do this.</li>
+		<li>Your messages, index and settings are stored only on your computer. I have no copies and no server that could hold them.</li>
+		<li>Passwords and tokens are stored in your operating system keychain.</li>
+		<li>The app connects to your mail provider (IMAP/SMTP or JMAP) and, if you use them, to your calendar and contacts server (CalDAV/CardDAV). For Gmail and Outlook sign-in it also talks to Google or Microsoft to authenticate; their privacy policies apply to that.</li>
+		<li><strong>Label suggestions</strong> are worked out on your computer. If you turn on the optional model, it is downloaded from Hugging Face; your messages are never sent there.</li>
+		<li><strong>Remote images:</strong> an email can embed images hosted by the sender. Opening such an email may load them, which tells the sender you opened it and your IP address. This is how email works, and is not something I receive.</li>
+	</ul>
+
+	<h2>This website</h2>
+	<p>No cookies, no analytics, no third-party scripts, fonts or embeds. The site is hosted on GitHub Pages: GitHub logs visitors' IP addresses for security, under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its own privacy statement</a>. I do not see them.</p>
+
+	<h2>Your data</h2>
+	<p>It is yours. To remove it, delete the <a href="/install/#data">Mail Cat folders for your system</a> and the <code>mail-cat</code> entries in your keychain.</p>
+</Base>

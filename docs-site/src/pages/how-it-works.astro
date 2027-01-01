@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import Diagram from '../components/Diagram.astro';
+import { repo } from '../data/downloads';
+---
+<Base title="How Mail Cat works: background sync and local storage" description="The parts of the Mail Cat email client: a background service and a window, local SQLite storage, full-text search, the system keychain and label suggestions.">
+	<article class="prose doc py-6">
+		<h1>How Mail Cat works</h1>
+		<p>A short tour for the curious. The code is all <a href={repo}>on GitHub</a>.</p>
+	</article>
+
+	<Diagram />
+
+	<article class="prose doc py-6">
+		<h2>A service and a window</h2>
+		<p>
+			<code>mail-cat-server</code> runs in the background and starts when you log in. It syncs your accounts, stores the
+			mail, answers searches and sends notifications. The window and the <code>mc</code> command line only ask it for
+			things, over a local socket that only your user can use. The service does not listen on a network port.
+		</p>
+		<p>
+			Closing the window does not stop sync. There is no tray icon. On a first sync the service fetches the headers
+			first and the message text afterwards, at a limited rate where a provider caps daily downloads, as Gmail does.
+		</p>
+
+		<h2>Storage on your computer</h2>
+		<p>
+			Mail is kept in a SQLite database, with the search index next to it. The folders are listed under
+			<a href="/install/#data">where your data lives</a>. Your provider keeps its own copy, and changes you make, such as
+			read, moved or deleted, are synced back to it. The database is not encrypted by Mail Cat.
+		</p>
+
+		<h2>Search</h2>
+		<p>
+			Subject, addresses and bodies go into a local full-text index built with
+			<a href="https://github.com/quickwit-oss/tantivy">Tantivy</a>. Search does not depend on what your server supports.
+			It matches words, not meaning. See the <a href="/search/">search guide</a>.
+		</p>
+
+		<h2>Passwords and sign-in</h2>
+		<p>
+			Passwords and OAuth tokens go into the keychain your system already has: Secret Service on Linux (for example
+			GNOME Keyring), Keychain on macOS, Credential Manager on Windows. Gmail and Outlook sign-in happens in your
+			browser, so Mail Cat never sees that password.
+		</p>
+
+		<h2 id="labels">Folders and labels</h2>
+		<p>
+			Traditional IMAP accounts work as folders. Gmail and JMAP accounts work as labels, so a message can be in several
+			places at once.
+		</p>
+		<p>
+			Mail Cat can learn from the mail you have already filed and suggest labels, or apply them by itself. The work is
+			done on your computer. Optionally it downloads a multilingual model once (from Hugging Face) to recognise similar
+			messages; your mail is not sent anywhere to be analysed. Suggestions can be wrong, so check them, especially at
+			the beginning.
+		</p>
+
+		<h2>Adding accounts</h2>
+		<p>
+			In the window you can add Gmail, Outlook and IMAP/SMTP accounts. JMAP accounts are added from the command line:
+		</p>
+		<pre><code>mc accounts add you@example.com --jmap-url example.com --password-stdin</code></pre>
+	</article>
+</Base>

@@ -1,0 +1,68 @@
+---
+import Base from '../../layouts/Base.astro';
+import { downloads, releasesUrl, repo, version, date } from '../../data/downloads';
+
+const systems = [
+	{ name: 'Linux', href: '/install/linux/', needs: 'x86_64, glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or later). NixOS through the flake.', files: [['AppImage', downloads.appimage], ['.deb', downloads.deb], ['.rpm', downloads.rpm]] as const },
+	{ name: 'Windows', href: '/install/windows/', needs: '64-bit (x64) Windows. Installs for your user, without administrator rights.', files: [['Installer (.exe)', downloads.windows]] as const },
+	{ name: 'macOS', href: '/install/macos/', needs: 'Apple Silicon only, macOS 12 or newer. No Intel build.', files: [['Disk image (.dmg)', downloads.macos]] as const },
+];
+---
+<Base title="Download and install Mail Cat for Linux, Windows and Mac" description={`Download Mail Cat ${version}, the open source email client: installers and step-by-step guides for Linux (AppImage, deb, rpm, NixOS), Windows and macOS.`}>
+	<section class="py-6">
+		<h1 class="text-4xl font-bold tracking-tight">Install Mail Cat</h1>
+		<p class="mt-4 max-w-2xl text-lg text-muted">
+			Download the file for your system, install it, open it and add your account from the app. There is no
+			configuration file to write. Latest version: {version}, released {date} (<a class="text-accent underline" href={releasesUrl}>release notes</a>).
+		</p>
+		<p class="mt-5 max-w-2xl rounded-xl bg-warn p-4">
+			<strong>The app is in Italian only for now.</strong> English is planned. It is also alpha software, and it is not
+			code-signed, so your system warns you the first time you open it.
+		</p>
+		<div class="mt-8 grid gap-5 lg:grid-cols-3">
+			{systems.map((s) => (
+				<section class="card flex flex-col">
+					<h2 class="text-2xl font-bold">{s.name}</h2>
+					<p class="mt-2 grow text-muted">{s.needs}</p>
+					<ul class="mt-4 space-y-2">
+						{s.files.map(([label, f]) => <li><a href={f.url} class="btn block text-center" title={f.name}>Download {label}</a></li>)}
+					</ul>
+					<p class="mt-4"><a href={s.href} class="font-semibold text-accent underline underline-offset-4">{s.name} installation guide</a></p>
+				</section>
+			))}
+		</div>
+	</section>
+
+	<article class="prose doc py-6">
+		<h2 id="updates">Updates</h2>
+		<p>
+			The app looks for a new version at startup and every six hours and shows a small notice,
+			<em>Versione X disponibile, Aggiorna</em> (“version X available, update”). Nothing is installed without your
+			confirmation. With the .deb or .rpm, an update asks for your password; if it fails, download the new package by
+			hand. Installations made with Nix are updated through Nix.
+		</p>
+
+		<h2 id="data">Where your data lives</h2>
+		<ul>
+			<li><strong>Linux:</strong> settings in <code>~/.config/mail-cat/</code>, database and search index in <code>~/.local/share/mail-cat/</code>.</li>
+			<li><strong>macOS:</strong> both in <code>~/Library/Application Support/mail-cat/</code>.</li>
+			<li><strong>Windows:</strong> settings in <code>%APPDATA%\mail-cat\</code>, database and search index in <code>%LOCALAPPDATA%\mail-cat\</code>.</li>
+		</ul>
+		<p>Passwords and OAuth tokens are in the system keyring. Server logs:</p>
+		<ul>
+			<li>Linux: <code>journalctl --user -u mail-cat-server</code></li>
+			<li>macOS: <code>~/Library/Logs/mail-cat/</code></li>
+			<li>Windows: <code>%LOCALAPPDATA%\mail-cat\server.log</code></li>
+		</ul>
+
+		<h2 id="uninstall">Uninstall</h2>
+		<p>
+			Uninstalling removes the program and the background service’s autostart and <strong>keeps</strong> your data,
+			settings and keyring secrets. Delete the folders above by hand if you want them gone. The steps for each system are
+			in the <a href="/install/linux/#uninstall">Linux</a>, <a href="/install/windows/#uninstall">Windows</a> and
+			<a href="/install/macos/#uninstall">macOS</a> guides.
+		</p>
+		<h2>Build from source</h2>
+		<p>See the <a href={`${repo}#requirements`}>requirements and instructions in the repository</a>.</p>
+	</article>
+</Base>

@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import { downloads } from '../../data/downloads';
+const dmg = downloads.macos;
+---
+<Base title="Install Mail Cat on macOS (Apple Silicon)" description="How to install the Mail Cat email client on an Apple Silicon Mac, open it the first time with the Open Anyway button, and uninstall it." prose>
+	<p><a href="/install/">All systems</a></p>
+	<h1>Install Mail Cat on macOS</h1>
+	<p>For Macs with Apple Silicon running macOS 12 or newer. There is no Intel build. The app is in Italian only for now.</p>
+
+	<h2>Steps</h2>
+	<ol>
+		<li>Download <a href={dmg.url}>{dmg.name}</a>.</li>
+		<li>Open it and drag mail-cat to Applications.</li>
+		<li>Open mail-cat. macOS refuses (“Apple could not verify…”), because the app is not signed with an Apple certificate.</li>
+		<li>Open System Settings, Privacy &amp; Security, scroll to the Security section and click <strong>Open Anyway</strong> next to the mail-cat message. Confirm with your password.</li>
+		<li>Add your account in the app.</li>
+	</ol>
+	<p>
+		On macOS 15 and later the old right-click, Open shortcut no longer works; the Privacy &amp; Security button is the
+		way. Updates installed from the app do not ask again.
+	</p>
+	<p>Closing the window does not stop mail sync: a background service starts when you log in.</p>
+
+	<h2 id="uninstall">Uninstall</h2>
+	<ol>
+		<li>Run <code>/Applications/mail-cat.app/Contents/MacOS/mail-cat-server service uninstall</code>. Otherwise the login item keeps pointing at a missing file.</li>
+		<li>Drag the app to the Trash.</li>
+	</ol>
+	<p>Your data is kept in <code>~/Library/Application Support/mail-cat/</code>; delete that folder if you want it gone.</p>
+</Base>

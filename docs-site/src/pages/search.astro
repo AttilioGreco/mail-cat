@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+
+const operators = [
+	['from:', 'Sender address or name. A domain also matches its subdomains.', 'from:example.org'],
+	['to:  cc:', 'Recipient addresses.', 'to:anna@example.com'],
+	['subject:  sbj:', 'Words in the subject.', 'subject:invoice'],
+	['label:', 'Label, ignoring case. A parent matches its children: label:Dev finds Dev/GitHub.', 'label:Dev'],
+	['in:', 'inbox, sent, trash, spam, drafts, archive, or a folder path.', 'in:"Clients/Rossi"'],
+	['account:', 'Account name, email or id.', 'account:work'],
+	['is:', 'unread, read, starred or answered.', 'is:unread'],
+	['has:attachment', 'Messages with an attachment.', 'has:attachment'],
+	['filename:', 'Name of an attached file.', 'filename:report'],
+	['after:  before:', 'Date as YYYY-MM-DD (UTC). after: includes that day, before: excludes it.', 'after:2026-01-01'],
+	['newer_than:  older_than:', 'Days, months or years back from now: Nd, Nm, Ny.', 'newer_than:7d'],
+	['list:', 'The List-Id of a mailing list.', 'list:github'],
+];
+---
+<Base title="Email search operators in Mail Cat" description="How to search your email in Mail Cat: Gmail-style operators such as from:, label:, is:unread, has:attachment and older_than:, with examples.">
+	<article class="prose doc py-6">
+		<h1>Searching your mail</h1>
+		<p>
+			The same query language works in the search box and in <code>mc messages search</code>. It follows Gmail’s, and it
+			runs on your computer.
+		</p>
+		<h2>Words and combinations</h2>
+		<ul>
+			<li>Several words must all match.</li>
+			<li><code>OR</code> joins two terms. It binds tighter than the implicit “and”: <code>a b OR c</code> means <code>a AND (b OR c)</code>.</li>
+			<li>A leading <code>-</code> excludes a term.</li>
+			<li><code>"Quotes"</code> keep a phrase together, and <code>( )</code> group terms.</li>
+		</ul>
+		<h2>Operators</h2>
+	</article>
+	<dl class="doc divide-y divide-line border-y border-line">
+		{operators.map(([op, what, example]) => (
+			<div class="grid gap-1 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
+				<dt class="font-mono text-sm font-semibold whitespace-pre-wrap text-accent">{op}</dt>
+				<dd>{what}<span class="mt-1 block text-sm text-muted">Example: <code>{example}</code></span></dd>
+			</div>
+		))}
+	</dl>
+	<article class="prose doc py-6">
+		<p>
+			Put quotes around values with spaces: <code>label:"Newsletter/Weekly deals"</code>. Any other
+			<code>word:text</code>, or a value an operator does not know (<code>is:maybe</code>), is searched as plain text. A
+			badly written date is an error.
+		</p>
+		<h2>Examples</h2>
+		<pre><code>{`label:Dev -is:read after:2026-01-01
+from:example.org (invoice OR receipt) has:attachment
+in:inbox older_than:1y
+account:work "weekly report" -from:me@example.com`}</code></pre>
+		<p>With free words, results are ordered by relevance. With filters only, the newest come first.</p>
+		<h2>Known limits</h2>
+		<ul>
+			<li>Words are stemmed as English. In Italian and other languages, plurals and accents must be typed as they appear.</li>
+			<li>Results stop at 50.</li>
+			<li>Search matches words, not meaning.</li>
+			<li>Right after an upgrade that rebuilds the index, results can be partial for a while.</li>
+		</ul>
+	</article>
+</Base>

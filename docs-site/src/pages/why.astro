@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Why Mail Cat? An alternative to Thunderbird and mutt" description="Why I wrote Mail Cat, an open source email client, after using Thunderbird and mutt, and what it does differently." prose>
+	<h1>Why another email client?</h1>
+	<p>
+		Most clients are one big program: if the window is closed nothing happens, and keeping it open means keeping its
+		whole interface in memory. Mail Cat splits the two. A background service owns sync, storage and search, and the
+		window is only a view on top of it.
+	</p>
+	<p>
+		Some numbers, measured on my machine in October 2026 with 5 accounts and about 330 MB of local mail: the background
+		service used around 140 MB of RAM. With the window open and a bunch of messages read, Mail Cat took about half the
+		memory Thunderbird did. Close the window and you are back to the service alone. This is one computer and one
+		mailbox, measured on an early build, not a benchmark.
+	</p>
+
+	<h2>What about Thunderbird?</h2>
+	<p>
+		Thunderbird is a mature, capable client and it works for a lot of people. I wrote Mail Cat because, for me, its
+		search was slow and did not find what I was looking for, and because it is a large, old C++ codebase that is hard
+		to improve or contribute to. Mail Cat is written in Rust with modern tooling, which makes it far easier to change.
+	</p>
+
+	<h2>And mutt?</h2>
+	<p>
+		mutt was my first attempt at a better client, and I still like it. I moved on because, in my experience, it works
+		with one account at a time, and it only runs when you remember to open it, which I never do. For search, notmuch is
+		my guiding light: Mail Cat is not there yet, but it is what I want to match. notmuch works on a local Maildir and
+		needs a separate tool to fetch your mail. Mail Cat tries to put sync, search and a window in one place, with all
+		your accounts side by side.
+	</p>
+
+	<p><a href="/how-it-works/">How Mail Cat works</a> · <a href="/install/">Install Mail Cat</a></p>
+</Base>

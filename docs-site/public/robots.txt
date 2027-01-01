@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mail-cat.crazylinux.it/sitemap.xml

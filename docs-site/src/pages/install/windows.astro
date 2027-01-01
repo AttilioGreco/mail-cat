@@ -1,0 +1,39 @@
+---
+import Base from '../../layouts/Base.astro';
+import { downloads, is030 } from '../../data/downloads';
+const exe = downloads.windows;
+---
+<Base title="Install Mail Cat on Windows" description="How to install the Mail Cat email client on Windows: download the installer, get past the SmartScreen warning, add your account, and fix a missing MSVCP140_1.dll." prose>
+	<p><a href="/install/">All systems</a></p>
+	<h1>Install Mail Cat on Windows</h1>
+	<p>For 64-bit (x64) Windows. The app is in Italian only for now.</p>
+
+	{is030 && (
+		<div class="not-prose rounded-xl bg-warn p-4">
+			<p class="font-semibold">If you see “MSVCP140_1.dll was not found”</p>
+			<p class="mt-2">
+				Version 0.3.0 needs the Microsoft Visual C++ runtime and does not include it. Install
+				<a class="text-accent underline" href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft’s runtime (vc_redist.x64.exe)</a>,
+				then open Mail Cat again. This is fixed in the next release.
+			</p>
+		</div>
+	)}
+
+	<h2>Steps</h2>
+	<ol>
+		<li>Download <a href={exe.url}>{exe.name}</a>.</li>
+		<li>Run it. It installs for your user only and does not ask for administrator rights.</li>
+		<li>
+			The installer is not code-signed. If SmartScreen says “Windows protected your PC”, click <strong>More info</strong>
+			(<em>Ulteriori informazioni</em>), then <strong>Run anyway</strong> (<em>Esegui comunque</em>).
+		</li>
+		<li>Open Mail Cat and add your account.</li>
+	</ol>
+	<p>Closing the window does not stop mail sync: a background service starts when you log in. There is no tray icon. Updates installed from the app do not show the warning again.</p>
+
+	<h2 id="uninstall">Uninstall</h2>
+	<p>
+		Open Settings, Apps, mail-cat, Uninstall. The autostart task is removed for you. Your data is kept in
+		<code>%APPDATA%\mail-cat\</code> and <code>%LOCALAPPDATA%\mail-cat\</code>; delete those folders if you want it gone.
+	</p>
+</Base>

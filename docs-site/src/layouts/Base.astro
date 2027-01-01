@@ -1,0 +1,87 @@
+---
+import '../styles/global.css';
+import { Image } from 'astro:assets';
+import mark from '../assets/mark.png';
+import { repo } from '../data/downloads';
+
+interface Props {
+	title: string;
+	description?: string;
+	/** Plain text page: wrap the slot in the typography styles. */
+	prose?: boolean;
+	noindex?: boolean;
+}
+
+// The two legal pages only pass a title: their files are used for OAuth
+// verification and stay as they are, so their descriptions live here.
+const legal: Record<string, string> = {
+	Privacy: 'Mail Cat privacy policy: what the desktop email client and this website do, and do not do, with your data.',
+	'Terms and Conditions': 'Mail Cat terms and conditions: MIT license, no warranty, liability, support and third-party mail services.',
+};
+
+const { title, description = legal[title], prose = false, noindex = false } = Astro.props;
+const fullTitle = title.includes('Mail Cat') ? title : `${title} | Mail Cat`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL('/og.png', Astro.site);
+const nav = [
+	['/how-it-works/', 'How it works'],
+	['/search/', 'Search'],
+	['/why/', 'Why'],
+	['/install/', 'Install'],
+];
+const current = (href: string) => (Astro.url.pathname.startsWith(href) ? 'page' : undefined);
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		{noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+		<meta property="og:title" content={fullTitle} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Mail Cat" />
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Mail Cat, an open source desktop email client" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="theme-color" content="#fbf7f1" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#15121c" media="(prefers-color-scheme: dark)" />
+		<link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<slot name="head" />
+	</head>
+	<body class="font-sans antialiased">
+		<header class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-5">
+			<a href="/" class="flex items-center gap-2.5 text-xl font-bold tracking-tight">
+				<Image src={mark} width={40} height={40} densities={[2]} loading="eager" alt="" class="rounded-lg" />
+				<span>Mail Cat</span>
+			</a>
+			<nav aria-label="Main" class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted sm:gap-x-5">
+				{nav.map(([href, label]) => (
+					<a href={href} aria-current={current(href)} class="py-1 hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink">{label}</a>
+				))}
+				<a href={repo} class="py-1 hover:text-ink">Source</a>
+			</nav>
+		</header>
+		<main class="mx-auto max-w-6xl px-5 pb-16">
+			{prose
+				? <article class="prose doc py-6"><slot /></article>
+				: <slot />}
+		</main>
+		<footer class="border-t border-line">
+			<div class="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-8 gap-y-3 px-5 py-8 text-sm text-muted">
+				<p>Mail Cat is open source, MIT licensed. No cookies, no analytics, no tracking on this site either.</p>
+				<p class="flex flex-wrap gap-x-5 gap-y-1">
+					<a href="/privacy/" class="hover:text-ink">Privacy</a>
+					<a href="/terms-and-conditions/" class="hover:text-ink">Terms and conditions</a>
+					<a href={`${repo}/issues`} class="hover:text-ink">Report a bug</a>
+				</p>
+			</div>
+		</footer>
+	</body>
+</html>
