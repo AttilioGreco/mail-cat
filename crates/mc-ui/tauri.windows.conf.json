@@ -8,6 +8,7 @@
       "binaries/mc"
     ],
     "windows": {
+      "bundleVCRuntime": true,
       "nsis": {
         "installMode": "currentUser",
         "installerHooks": "windows/hooks.nsh"

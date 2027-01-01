@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Windows: the server starts on a computer without the Visual C++ runtime ("MSVCP140_1.dll was not found"); the installer now includes it.
 - A link in a mail no longer opens the site inside the mail itself.
 - Backspace in an empty recipient field selects the last recipient, and a second one removes it.
 - With several messages or conversations selected, archive, spam, read, star and label act on all of them, not on the open one only.

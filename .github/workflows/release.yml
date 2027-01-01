@@ -96,9 +96,10 @@ jobs:
         id: tauri-cli
         with:
           path: ~/.cargo/bin/cargo-tauri${{ runner.os == 'Windows' && '.exe' || '' }}
-          key: tauri-cli-2-${{ runner.os }}
+          key: tauri-cli-2.12-${{ runner.os }}
+      # 2.12 brought `bundleVCRuntime`; an older one rejects tauri.windows.conf.json.
       - if: steps.tauri-cli.outputs.cache-hit != 'true'
-        run: cargo install tauri-cli --version "^2" --locked
+        run: cargo install tauri-cli --version "^2.12" --locked
 
       - uses: tauri-apps/tauri-action@v1
         env:
@@ -118,6 +119,18 @@ jobs:
           # RPM versions cannot contain '-', which Cargo needs for a pre-release
           # (0.1.3-rc.1): rc builds ship AppImage and deb only.
           args: ${{ (runner.os == 'Linux' && contains(github.ref_name, '-')) && '--bundles appimage,deb' || '' }}
+
+      # mail-cat-server and mc need the Visual C++ runtime. The runner has it, a
+      # fresh Windows does not: without these files the server cannot start there.
+      - name: The installer carries the Visual C++ runtime
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          files=$(7z l target/release/bundle/nsis/*-setup.exe)
+          for dll in msvcp140.dll msvcp140_1.dll vcruntime140.dll vcruntime140_1.dll; do
+            grep -qiF " $dll" <<< "$files" || { echo "::error::$dll is not in the installer"; missing=1; }
+          done
+          [ -z "$missing" ]
 
   # Publishing only after every platform uploaded keeps latest.json from pointing
   # installed apps at a release that lacks their platform.

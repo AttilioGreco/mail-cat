@@ -199,7 +199,7 @@ at Day 13; the git history is the accurate record after that.
   [specced](docs/superpowers/specs/2026-07-09-gmail-native-api-provider-design.md) but not built.
 - IMAP opens a connection per operation — no pooling yet.
 - The GraphQL and HTTP interface modules are empty placeholders; gRPC is the only API.
-- Only Linux packaging exists; macOS and Windows builds are untested.
+- The macOS and Windows installers are built by CI but not tested on those systems before a release.
 
 ## License
 
