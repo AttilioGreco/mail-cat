@@ -1,6 +1,14 @@
 /** `off`: nothing happens; `suggest`: shown on the message; `apply`: put on by itself; `apply_archive`: and out of the Inbox. */
 export type LabelMode = 'off' | 'suggest' | 'apply' | 'apply_archive';
 
+/** Texts of the `auto-label` namespace. */
+export const MODE_NAMES = {
+  off: 'mode.off',
+  suggest: 'mode.suggest',
+  apply: 'mode.apply',
+  apply_archive: 'mode.applyArchive',
+} as const satisfies Record<LabelMode, string>;
+
 export interface TrainingGroup {
   id: string;
   name: string;
@@ -69,9 +77,9 @@ export const APPLY_MODES: LabelMode[] = ['apply', 'apply_archive'];
 
 /** The confidence a label must reach to be applied by itself, as levels people can reason about. */
 export const THRESHOLDS = [
-  { value: 0.97, label: 'Molto alta' },
-  { value: 0.9, label: 'Alta' },
-  { value: 0.75, label: 'Media' },
+  { value: 0.97, label: 'threshold.veryHigh' },
+  { value: 0.9, label: 'threshold.high' },
+  { value: 0.75, label: 'threshold.medium' },
 ] as const;
 
 export interface EmbeddingsStatus {

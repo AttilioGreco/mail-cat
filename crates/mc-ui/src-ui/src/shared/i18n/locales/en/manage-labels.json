@@ -1,0 +1,77 @@
+{
+  "changeFailed": "Could not change the labels",
+  "combobox": {
+    "placeholder": "Search or create a label…",
+    "label": "Label",
+    "create": "Create label “{{name}}”",
+    "some": "some"
+  },
+  "menu": {
+    "label": "Label…",
+    "sender": "Label all mail from this sender…"
+  },
+  "picker": {
+    "title": "Labels",
+    "description_one": "One email. Press Enter or click to add or remove; type a new name to create it (“Dev/GitHub” creates a nested label).",
+    "description_other": "{{count, number}} emails. Press Enter or click to add or remove; type a new name to create it (“Dev/GitHub” creates a nested label).",
+    "unsupported": "This account does not support labels.",
+    "lastLabel": "An email must have at least one label."
+  },
+  "manage": {
+    "queued_one": "{{count, number}} email being processed: the list updates when done",
+    "queued_other": "{{count, number}} emails being processed: the list updates when done",
+    "renameTitle": "Rename or move label",
+    "deleteTitle": "Delete label",
+    "renameHelp": "Type the full path, for example Archive/Old.",
+    "deleteHelp": "“{{label}}”: the emails are kept.",
+    "newPath": "New path",
+    "mailOnly": "Move only the emails with this label, keep the label and its sublabels",
+    "computing": "Working out the changes…",
+    "merge": "Warning: “{{label}}” will be MERGED into the existing label “{{into}}”.",
+    "involved_one": "{{count, number}} email affected.",
+    "involved_other": "{{count, number}} emails affected.",
+    "involvedRehomed_one": "{{count, number}} email affected, {{rehomed}}.",
+    "involvedRehomed_other": "{{count, number}} emails affected, {{rehomed}}.",
+    "rehomed_one": "{{count, number}} will go to Archive because it has no other labels",
+    "rehomed_other": "{{count, number}} will go to Archive because they have no other labels",
+    "account_one": "{{name}}: {{count, number}} email",
+    "account_other": "{{name}}: {{count, number}} emails",
+    "accountMerge_one": "{{name}}: {{count, number}} email (merge)",
+    "accountMerge_other": "{{name}}: {{count, number}} emails (merge)",
+    "mergeAction": "Merge",
+    "renameAction": "Rename"
+  },
+  "how": {
+    "rename": "rename {{label}}",
+    "merge": "merge {{label}}",
+    "createMove": "create and move {{label}}",
+    "delete": "delete {{label}}"
+  },
+  "message": {
+    "change": "Edit labels",
+    "add": "Add label",
+    "addTag": "Add tag",
+    "tagPlaceholder": "+ tag"
+  },
+  "sender": {
+    "queued_one": "{{count, number}} email queued: progress is shown in Settings → Automatic labels",
+    "queued_other": "{{count, number}} emails queued: progress is shown in Settings → Automatic labels",
+    "title": "Label this sender’s mail",
+    "wholeDomain": "The whole domain {{domain}}",
+    "change": "Change",
+    "byDomain": "The whole domain {{domain}}, not just this address",
+    "archive": "Remove from the Inbox",
+    "counting": "Counting emails…",
+    "toLabel_one": "{{count, number}} to label",
+    "toLabel_other": "{{count, number}} to label",
+    "already_one": "{{count, number}} already labelled",
+    "already_other": "{{count, number}} already labelled",
+    "removed_one": "{{count, number}} removed from the Inbox",
+    "removed_other": "{{count, number}} removed from the Inbox",
+    "willCreate": "The label will be created where it is missing.",
+    "inArchive": " ({{count, number}} in Archive)",
+    "runUnknown": "Label",
+    "run_one": "Label {{count, number}} email",
+    "run_other": "Label {{count, number}} emails"
+  }
+}

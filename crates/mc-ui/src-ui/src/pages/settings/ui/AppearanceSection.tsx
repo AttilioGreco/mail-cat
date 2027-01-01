@@ -1,10 +1,20 @@
-import { Monitor, Moon, Sun, Palette } from 'lucide-react';
+import { useState } from 'react';
+import { Languages, Monitor, Moon, Sun, Palette } from 'lucide-react';
 import { useThemeStore } from '@/entities/theme';
 import { Button } from '@/shared/ui/button';
 import { SimpleSelect } from '@/shared/ui/select';
+import { useTranslation } from 'react-i18next';
+import { languageChoice, setLanguage, type LanguageChoice } from '@/shared/i18n';
 
 /** Client-local look & feel. Moved here from the old settings modal. */
 export function AppearanceSection() {
+  const { t } = useTranslation('settings');
+  // Kept here too: choosing what the system already speaks changes no text, but it does change the box.
+  const [language, setChoice] = useState(languageChoice);
+  const chooseLanguage = (choice: LanguageChoice) => {
+    setLanguage(choice);
+    setChoice(choice);
+  };
   const { appTheme, setAppTheme, mailContentMode, setMailContentMode,
     resolvedTheme, colors, desktopTheme, setThemeColor, resetThemeColors } = useThemeStore();
   const palette = colors[resolvedTheme];
@@ -14,31 +24,47 @@ export function AppearanceSection() {
   return (
     <section className="space-y-4">
       <header>
-        <h2 className="text-sm font-semibold text-foreground">Aspetto</h2>
-        <p className="text-xs text-muted">Valide solo su questo client</p>
+        <h2 className="text-sm font-semibold text-foreground">{t('appearance.title')}</h2>
+        <p className="text-xs text-muted">{t('appearance.clientOnly')}</p>
       </header>
 
       <section className="rounded-lg border border-border bg-surface p-3">
         <div className="mb-3 flex items-center gap-2 text-sm font-medium text-foreground">
+          <Languages size={15} />
+          {t('language.title')}
+        </div>
+        <SimpleSelect
+          value={language}
+          onChange={chooseLanguage}
+          items={[
+            { value: 'system', label: t('language.system') },
+            { value: 'it', label: t('language.it') },
+            { value: 'en', label: t('language.en') },
+          ]}
+        />
+      </section>
+
+      <section className="rounded-lg border border-border bg-surface p-3">
+        <div className="mb-3 flex items-center gap-2 text-sm font-medium text-foreground">
           <Palette size={15} />
-          Tema App
+          {t('theme.title')}
         </div>
 
         <div className="grid grid-cols-3 gap-2">
           <ThemeButton
-            label="Sistema"
+            label={t('theme.system')}
             icon={<Monitor size={14} />}
             active={appTheme === 'system'}
             onClick={() => setAppTheme('system')}
           />
           <ThemeButton
-            label="Scuro"
+            label={t('theme.dark')}
             icon={<Moon size={14} />}
             active={appTheme === 'dark'}
             onClick={() => setAppTheme('dark')}
           />
           <ThemeButton
-            label="Chiaro"
+            label={t('theme.light')}
             icon={<Sun size={14} />}
             active={appTheme === 'light'}
             onClick={() => setAppTheme('light')}
@@ -48,18 +74,16 @@ export function AppearanceSection() {
 
       <section className="space-y-3 rounded-lg border border-border bg-surface p-3" aria-labelledby="theme-colors">
         <h3 id="theme-colors" className="text-sm font-medium text-foreground">
-          Colori del tema {isDark ? 'scuro' : 'chiaro'}
+          {isDark ? t('colors.dark') : t('colors.light')}
         </h3>
-        <p className="text-xs text-muted-foreground">
-          Scegli le tinte di pulsanti, selezioni e superfici. L’app adatta la luminosità al tema.
-        </p>
+        <p className="text-xs text-muted-foreground">{t('colors.help')}</p>
         <ColorField
-          label="Colore di accento"
+          label={t('colors.accent')}
           value={palette.accent ?? desktop.accent ?? (isDark ? '#82abed' : '#255db6')}
           onChange={(color) => setThemeColor(resolvedTheme, 'accent', color)}
         />
         <ColorField
-          label="Tinta delle superfici"
+          label={t('colors.surface')}
           value={palette.surface ?? desktop.surface ?? (isDark ? '#18181b' : '#fafafa')}
           onChange={(color) => setThemeColor(resolvedTheme, 'surface', color)}
         />
@@ -70,23 +94,20 @@ export function AppearanceSection() {
           disabled={!palette.accent && !palette.surface}
           onClick={() => resetThemeColors(resolvedTheme)}
         >
-          Ripristina colori predefiniti
+          {t('colors.reset')}
         </Button>
       </section>
 
       <section className="rounded-lg border border-border bg-surface p-3">
-        <div className="mb-2 text-sm font-medium text-foreground">Lettura Email HTML</div>
-        <p className="mb-3 text-xs text-muted">
-          Quando il tema app e scuro, alcune email con sfondo neutro possono risultare poco
-          leggibili.
-        </p>
+        <div className="mb-2 text-sm font-medium text-foreground">{t('mail.title')}</div>
+        <p className="mb-3 text-xs text-muted">{t('mail.help')}</p>
         <SimpleSelect
           value={mailContentMode}
           onChange={setMailContentMode}
           items={[
-            { value: 'light', label: 'Chiaro (consigliato)' },
-            { value: 'auto', label: 'Auto' },
-            { value: 'invert', label: 'Inverti contenuto' },
+            { value: 'light', label: t('mail.light') },
+            { value: 'auto', label: t('mail.auto') },
+            { value: 'invert', label: t('mail.invert') },
           ]}
         />
       </section>

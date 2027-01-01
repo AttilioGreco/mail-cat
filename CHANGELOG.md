@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The app is available in English and Italian, follows the system's language, and can be changed in Settings, Appearance.
 - `mc watch-unread --json` streams Inbox unread counts across accounts.
 - Hovering or clicking a suggested label shows why it is suggested: sender, mailing list, words, similar mail or a label it often goes with.
 - From those reasons you can stop a label being suggested or applied for a sender, a mailing list or together with another label. The label settings list the switched-off rules and turn them back on, as does `mc labels rules`.

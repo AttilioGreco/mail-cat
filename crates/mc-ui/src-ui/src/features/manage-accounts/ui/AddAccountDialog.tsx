@@ -7,6 +7,7 @@ import {
   useOAuthLogin,
   type OAuthProviderId,
 } from '../model/useAccountMutations';
+import { useTranslation } from 'react-i18next';
 
 interface AddAccountDialogProps {
   open: boolean;
@@ -18,6 +19,7 @@ interface AddAccountDialogProps {
 type Mode = 'oauth' | 'imap';
 
 export function AddAccountDialog({ open, onClose, onAdded }: AddAccountDialogProps) {
+  const { t } = useTranslation(['manage-accounts', 'common']);
   const [mode, setMode] = useState<Mode>('oauth');
 
   if (!open) return null;
@@ -29,16 +31,16 @@ export function AddAccountDialog({ open, onClose, onAdded }: AddAccountDialogPro
       <section
         role="dialog"
         aria-modal
-        aria-label="Aggiungi account"
+        aria-label={t('add')}
         className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[560px] max-w-[95vw] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-foreground">Aggiungi account</h2>
+          <h2 className="text-sm font-semibold text-foreground">{t('add')}</h2>
           <button
             type="button"
             onClick={onClose}
             className="rounded-md p-1 text-muted hover:bg-surface-hover hover:text-foreground"
-            title="Chiudi"
+            title={t('common:close')}
           >
             <X size={16} />
           </button>
@@ -46,10 +48,10 @@ export function AddAccountDialog({ open, onClose, onAdded }: AddAccountDialogPro
 
         <div className="flex gap-2 border-b border-border px-4 py-3">
           <ModeButton active={mode === 'oauth'} onClick={() => setMode('oauth')}>
-            Gmail / Outlook
+            {t('dialog.gmailOutlook')}
           </ModeButton>
           <ModeButton active={mode === 'imap'} onClick={() => setMode('imap')}>
-            IMAP manuale
+            {t('dialog.manualImap')}
           </ModeButton>
         </div>
 
@@ -91,6 +93,7 @@ function ModeButton({
 }
 
 function OAuthForm({ onAdded }: { onAdded: () => void }) {
+  const { t } = useTranslation(['manage-accounts', 'common']);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [provider, setProvider] = useState<OAuthProviderId>('google');
@@ -106,33 +109,30 @@ function OAuthForm({ onAdded }: { onAdded: () => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <p className="text-xs text-muted">
-        Il login avviene nel browser. Al termine l'account viene salvato sul server e i token
-        finiscono nel keychain di sistema.
-      </p>
+      <p className="text-xs text-muted">{t('oauth.intro')}</p>
 
-      <Field label="Provider">
+      <Field label={t('oauth.provider')}>
         <SimpleSelect<OAuthProviderId>
           value={provider}
           onChange={setProvider}
           items={[
-            { value: 'google', label: 'Google (Gmail)' },
-            { value: 'microsoft', label: 'Microsoft (Outlook)' },
+            { value: 'google', label: t('oauth.google') },
+            { value: 'microsoft', label: t('oauth.microsoft') },
           ]}
         />
       </Field>
 
-      <Field label="Email">
-        <Input type="email" required value={email} onChange={setEmail} placeholder="me@gmail.com" />
+      <Field label={t('field.email')}>
+        <Input type="email" required value={email} onChange={setEmail} placeholder={t('oauth.emailPlaceholder')} />
       </Field>
 
-      <Field label="Nome visualizzato" hint="opzionale — default: l'email">
-        <Input value={name} onChange={setName} placeholder="Lavoro" />
+      <Field label={t('field.displayName')} hint={t('field.optionalEmail')}>
+        <Input value={name} onChange={setName} placeholder={t('field.work')} />
       </Field>
 
       {event?.kind === 'awaiting_browser' && (
         <Notice icon={<Loader2 size={14} className="animate-spin" />}>
-          In attesa del login nel browser…
+          {t('oauth.waiting')}
           {event.authorize_url && (
             <a
               href={event.authorize_url}
@@ -142,7 +142,7 @@ function OAuthForm({ onAdded }: { onAdded: () => void }) {
               }}
               className="ml-1 inline-flex items-center gap-1 text-accent underline"
             >
-              apri il link <ExternalLink size={11} />
+              {t('oauth.openLink')} <ExternalLink size={11} />
             </a>
           )}
         </Notice>
@@ -150,23 +150,23 @@ function OAuthForm({ onAdded }: { onAdded: () => void }) {
 
       {succeeded && (
         <Notice icon={<CheckCircle2 size={14} className="text-accent" />}>
-          Account {event?.email} aggiunto e attivo.
+          {t('oauth.added', { email: event?.email ?? '' })}
         </Notice>
       )}
 
       {failed && (
         <Notice icon={<AlertCircle size={14} className="text-destructive" />}>
-          {event?.message ?? 'Login fallito'}
+          {event?.message ?? t('oauth.failed')}
         </Notice>
       )}
 
       {succeeded ? (
         <SubmitButton type="button" onClick={onAdded}>
-          Continua
+          {t('common:continue')}
         </SubmitButton>
       ) : (
         <SubmitButton type="submit" disabled={pending || !email.trim()}>
-          {pending ? 'Login in corso…' : 'Accedi con il browser'}
+          {pending ? t('oauth.inProgress') : t('oauth.signIn')}
         </SubmitButton>
       )}
     </form>
@@ -184,6 +184,7 @@ function ImapForm({ onAdded, onClose }: { onAdded: () => void; onClose: () => vo
   const [smtpHost, setSmtpHost] = useState('');
   const [smtpPort, setSmtpPort] = useState('587');
 
+  const { t } = useTranslation(['manage-accounts', 'common']);
   const addAccount = useAddImapAccount();
 
   const submit = (e: React.FormEvent) => {
@@ -212,48 +213,45 @@ function ImapForm({ onAdded, onClose }: { onAdded: () => void; onClose: () => vo
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <p className="text-xs text-muted">
-        La password viene salvata nel keychain di sistema del server, non nel file di
-        configurazione.
-      </p>
+      <p className="text-xs text-muted">{t('imap.intro')}</p>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Email">
-          <Input type="email" required value={email} onChange={setEmail} placeholder="me@example.com" />
+        <Field label={t('field.email')}>
+          <Input type="email" required value={email} onChange={setEmail} placeholder={t('field.emailPlaceholder')} />
         </Field>
-        <Field label="Nome visualizzato" hint="opzionale">
-          <Input value={name} onChange={setName} placeholder="Lavoro" />
+        <Field label={t('field.displayName')} hint={t('field.optional')}>
+          <Input value={name} onChange={setName} placeholder={t('field.work')} />
         </Field>
       </div>
 
       <div className="grid grid-cols-[1fr_100px] gap-3">
-        <Field label="Server IMAP">
-          <Input required value={imapHost} onChange={setImapHost} placeholder="mail.example.com" />
+        <Field label={t('field.imapServer')}>
+          <Input required value={imapHost} onChange={setImapHost} placeholder={t('field.hostPlaceholder')} />
         </Field>
-        <Field label="Porta">
+        <Field label={t('field.port')}>
           <Input type="number" required min={1} max={65535} value={imapPort} onChange={setImapPort} />
         </Field>
       </div>
 
       <label className="flex items-center gap-2 text-xs text-foreground">
         <input type="checkbox" checked={useTls} onChange={(e) => setUseTls(e.target.checked)} />
-        Usa TLS (consigliato)
+        {t('field.tls')}
       </label>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Username" hint="opzionale — default: l'email">
+        <Field label={t('field.username')} hint={t('field.optionalEmail')}>
           <Input value={username} onChange={setUsername} />
         </Field>
-        <Field label="Password">
+        <Field label={t('field.password')}>
           <Input type="password" required value={password} onChange={setPassword} />
         </Field>
       </div>
 
       <div className="grid grid-cols-[1fr_100px] gap-3">
-        <Field label="Server SMTP" hint="opzionale — senza, l'invio è disattivato">
-          <Input value={smtpHost} onChange={setSmtpHost} placeholder="mail.example.com" />
+        <Field label={t('field.smtpServer')} hint={t('field.smtpOptional')}>
+          <Input value={smtpHost} onChange={setSmtpHost} placeholder={t('field.hostPlaceholder')} />
         </Field>
-        <Field label="Porta">
+        <Field label={t('field.port')}>
           <Input type="number" min={1} max={65535} value={smtpPort} onChange={setSmtpPort} />
         </Field>
       </div>
@@ -265,7 +263,7 @@ function ImapForm({ onAdded, onClose }: { onAdded: () => void; onClose: () => vo
       )}
 
       <SubmitButton type="submit" disabled={addAccount.isPending}>
-        {addAccount.isPending ? 'Salvataggio…' : 'Aggiungi account'}
+        {addAccount.isPending ? t('saving') : t('add')}
       </SubmitButton>
     </form>
   );

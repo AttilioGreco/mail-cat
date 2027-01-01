@@ -1,0 +1,81 @@
+{
+  "title": "Account",
+  "subtitle": "Stato, avanzamento download e credenziali",
+  "add": "Aggiungi account",
+  "loading": "Caricamento account…",
+  "unreachable": "Server non raggiungibile",
+  "none": "Nessun account configurato.",
+  "card": {
+    "syncNow": "Sincronizza ora",
+    "restart": "Riavvia account",
+    "password": "Aggiorna password",
+    "remove": "Rimuovi account",
+    "downloaded": "Messaggi scaricati",
+    "toDownload": "{{count, number}} da scaricare",
+    "bodies": "Contenuti (body)",
+    "queued": "{{count, number}} in coda",
+    "taskError": "{{error}}: usa Riavvia account",
+    "confirmRemove": "Rimuovere <email/>? Vengono cancellati tutti i dati locali dell'account (messaggi, indice di ricerca, configurazione e password nel keychain). La casella sul server di posta non viene toccata.",
+    "removing": "Rimozione…",
+    "removeConfirm": "Rimuovi"
+  },
+  "batch": {
+    "seconds": "ultimo lotto +{{added, number}} · {{seconds}}s fa",
+    "minutes": "ultimo lotto +{{added, number}} · {{minutes}} min fa"
+  },
+  "feature": {
+    "contacts": "Contatti",
+    "calendar": "Calendario",
+    "enabled": "attivo",
+    "missing": "permesso mancante: {{scopes}}",
+    "unavailable": "non disponibile",
+    "reauthHint": "Ri-autenticati e concedi il permesso mancante per attivare la funzione."
+  },
+  "organisation": {
+    "label": "Organizzazione",
+    "folders": "Cartelle",
+    "labels": "Etichette",
+    "help": "Cambia solo come vedi la posta (cartelle o etichette sui messaggi); i dati non vengono modificati."
+  },
+  "password": {
+    "new": "Nuova password IMAP/SMTP (salvata nel keychain)",
+    "note": "IMAP la usa subito; per l'invio (SMTP) riavvia l'account."
+  },
+  "saving": "Salvataggio…",
+  "dialog": {
+    "gmailOutlook": "Gmail / Outlook",
+    "manualImap": "IMAP manuale"
+  },
+  "oauth": {
+    "intro": "Il login avviene nel browser. Al termine l'account viene salvato sul server e i token finiscono nel keychain di sistema.",
+    "provider": "Provider",
+    "google": "Google (Gmail)",
+    "microsoft": "Microsoft (Outlook)",
+    "emailPlaceholder": "me@gmail.com",
+    "waiting": "In attesa del login nel browser…",
+    "openLink": "apri il link",
+    "added": "Account {{email}} aggiunto e attivo.",
+    "failed": "Login fallito",
+    "inProgress": "Login in corso…",
+    "signIn": "Accedi con il browser"
+  },
+  "field": {
+    "email": "Email",
+    "displayName": "Nome visualizzato",
+    "optionalEmail": "opzionale — default: l'email",
+    "optional": "opzionale",
+    "work": "Lavoro",
+    "imapServer": "Server IMAP",
+    "smtpServer": "Server SMTP",
+    "emailPlaceholder": "me@example.com",
+    "hostPlaceholder": "mail.example.com",
+    "port": "Porta",
+    "tls": "Usa TLS (consigliato)",
+    "username": "Username",
+    "password": "Password",
+    "smtpOptional": "opzionale — senza, l'invio è disattivato"
+  },
+  "imap": {
+    "intro": "La password viene salvata nel keychain di sistema del server, non nel file di configurazione."
+  }
+}

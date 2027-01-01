@@ -10,6 +10,7 @@ import { buildLabelTree, subscribedOnly, useLabelColors, useMailboxes, type Labe
 import { LabelSettingsDialog, useLabelModes, useSetLabelColor } from '@/features/auto-label';
 import { LabelDialogs, useCreateLabel, useLabelDialogs } from '@/features/manage-labels';
 import { LabelRow } from './LabelRow';
+import { useTranslation } from 'react-i18next';
 
 function flatten(nodes: LabelNode[], depth = 0): { node: LabelNode; depth: number }[] {
   return nodes.flatMap((node) => [{ node, depth }, ...flatten(node.children, depth + 1)]);
@@ -18,6 +19,7 @@ function flatten(nodes: LabelNode[], depth = 0): { node: LabelNode; depth: numbe
 /** Full-page management of the selected account's labels: color, size, auto-label mode,
  *  rename/move and delete. Colors and modes are shared by the account's label group. */
 export function LabelsPage({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation(['labels', 'common']);
   const accountId = useSessionStore((s) => s.selectedAccountId);
   const account = useAccounts().data?.find((a) => a.id === accountId);
   const { data: all = [] } = useMailboxes(accountId);
@@ -53,32 +55,32 @@ export function LabelsPage({ onClose }: { onClose: () => void }) {
           className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
         >
           <ArrowLeft size={14} />
-          Torna alla posta
+          {t('common:backToMail')}
         </button>
-        <h1 className="text-sm font-semibold">Etichette</h1>
+        <h1 className="text-sm font-semibold">{t('title')}</h1>
         {account && <span className="truncate text-xs text-muted">{account.email}</span>}
       </header>
 
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[860px] p-6">
           {account?.mailboxModel !== 'labels' ? (
-            <p className="text-sm text-muted-foreground">Questo account organizza la posta in cartelle, non in etichette.</p>
+            <p className="text-sm text-muted-foreground">{t('foldersAccount')}</p>
           ) : (
             <>
               <form onSubmit={create} className="mb-4 flex gap-2">
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Nome (usa / per annidare, es. Lavoro/Fatture)"
-                  aria-label="Nome della nuova etichetta"
+                  placeholder={t('namePlaceholder')}
+                  aria-label={t('newName')}
                 />
                 <Button type="submit" disabled={!name.trim() || createLabel.isPending}>
                   <Plus size={14} />
-                  Nuova etichetta
+                  {t('new')}
                 </Button>
               </form>
               {rows.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nessuna etichetta.</p>
+                <p className="text-sm text-muted-foreground">{t('none')}</p>
               ) : (
                 <ul>
                   {rows.map(({ node, depth }) => (

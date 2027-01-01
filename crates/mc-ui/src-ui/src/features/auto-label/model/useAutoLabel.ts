@@ -14,6 +14,7 @@ import type {
   ModelProfile,
   TrainingGroup,
 } from './types';
+import { i18n } from '@/shared/i18n';
 
 /** Labels changed behind the views' backs: everything that shows them is re-read. */
 function requery(qc: QueryClient) {
@@ -266,7 +267,7 @@ export function useApplyAll() {
       for (const c of chosen) byScope.set(c.scope, [...(byScope.get(c.scope) ?? []), c.label]);
       for (const [scope, labels] of byScope) {
         const accountId = scopes.find((s) => s.scope === scope)?.accountIds[0];
-        if (!accountId) throw new Error(`Gruppo ${scope} non trovato`);
+        if (!accountId) throw new Error(i18n.t('auto-label:groupNotFound', { scope }));
         await invoke<ApplyAllReport>('apply_all_labels', { labels, accountId, dryRun: false });
       }
     },

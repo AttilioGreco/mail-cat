@@ -13,8 +13,9 @@ import {
   useUnblockRule,
   useUndoAutoLabel,
 } from '../model/useAutoLabel';
+import { useTranslation } from 'react-i18next';
 
-const LEVEL = { high: 'alta', medium: 'media' } as const;
+const LEVEL = { high: 'tags.high', medium: 'tags.medium' } as const;
 
 const iconButton = 'rounded-full p-0.5 transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-1';
 
@@ -29,6 +30,7 @@ function SuggestionName({
   disabled: boolean;
   onBlock: (rule: Pick<BlockedRule, 'kind' | 'value'>) => void;
 }) {
+  const { t } = useTranslation('auto-label');
   const lines = reasons.map(reasonText).filter((line) => line !== null);
   const rules = reasons.map((r) => ruleToBlock(name, r)).filter((rule) => rule !== null);
   const text = <span className="max-w-[10rem] truncate">{name}?</span>;
@@ -37,12 +39,12 @@ function SuggestionName({
     <Popover>
       <PopoverTrigger
         openOnHover
-        aria-label={`Perché ${name}`}
+        aria-label={t('tags.why', { name })}
         className="inline-flex cursor-help focus-visible:outline focus-visible:outline-1"
       >
         {text}
       </PopoverTrigger>
-      <PopoverContent aria-label={`Perché ${name}`} className="w-72 p-2 text-xs">
+      <PopoverContent aria-label={t('tags.why', { name })} className="w-72 p-2 text-xs">
         <ul className="space-y-0.5 break-all">
           {lines.map((line) => (
             <li key={line}>{line}</li>
@@ -74,6 +76,7 @@ function SuggestionName({
  *  labels it put on by itself (marked automatic, undoable). Renders nothing
  *  when it has nothing to say. */
 export function MessageTags({ messageId, accountId }: { messageId: string; accountId: string | null }) {
+  const { t } = useTranslation(['auto-label', 'common']);
   const { data } = useMessageTags(messageId);
   const accept = useAcceptSuggestion();
   const reject = useRejectSuggestion();
@@ -89,26 +92,26 @@ export function MessageTags({ messageId, accountId }: { messageId: string; accou
       { messageId, ...rule },
       {
         onSuccess: () =>
-          toast.success(`Regola spenta per «${name}»`, {
+          toast.success(t('tags.ruleOff', { name }), {
             action: accountId
-              ? { label: 'Annulla', onClick: () => void unblock.mutateAsync({ accountId, ...rule }).catch(fail) }
+              ? { label: t('common:cancel'), onClick: () => void unblock.mutateAsync({ accountId, ...rule }).catch(fail) }
               : undefined,
           }),
         onError: fail,
       },
     );
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Etichette automatiche">
+    <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label={t('tags.label')}>
       {data.auto.map((a) => (
         <span key={a.label} className="inline-flex items-center gap-1">
           <LabelChip name={a.name} />
           <span className="text-[10px] text-muted">
-            automatica{a.archived ? ', archiviata' : ''}
+            {t(a.archived ? 'tags.autoArchived' : 'tags.auto')}
           </span>
           <button
             type="button"
-            title="Annulla etichetta automatica"
-            aria-label={`Annulla ${a.name}`}
+            title={t('tags.undoTitle')}
+            aria-label={t('tags.undo', { name: a.name })}
             disabled={undo.isPending}
             onClick={() => undo.mutate({ messageId, label: a.label }, { onError: fail })}
             className={`${iconButton} text-muted-foreground`}
@@ -128,11 +131,11 @@ export function MessageTags({ messageId, accountId }: { messageId: string; accou
             disabled={block.isPending}
             onBlock={(rule) => switchOff(s.name, { label: s.label, ...rule })}
           />
-          <span className="text-muted">{LEVEL[s.confidence]}</span>
+          <span className="text-muted">{t(LEVEL[s.confidence])}</span>
           <button
             type="button"
-            title="Applica etichetta"
-            aria-label={`Applica ${s.name}`}
+            title={t('tags.apply')}
+            aria-label={t('tags.applyName', { name: s.name })}
             disabled={accept.isPending}
             onClick={() => accept.mutate({ messageId, label: s.label }, { onError: fail })}
             className={`${iconButton} hover:text-accent`}
@@ -141,8 +144,8 @@ export function MessageTags({ messageId, accountId }: { messageId: string; accou
           </button>
           <button
             type="button"
-            title="Non è questa"
-            aria-label={`Rifiuta ${s.name}`}
+            title={t('tags.wrong')}
+            aria-label={t('tags.reject', { name: s.name })}
             disabled={reject.isPending}
             onClick={() => reject.mutate({ messageId, label: s.label }, { onError: fail })}
             className={`${iconButton} hover:text-destructive`}

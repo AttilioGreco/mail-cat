@@ -2,6 +2,7 @@ import { Tag, UserRound } from 'lucide-react';
 import { useAccounts } from '@/entities/account';
 import { useLabelDialogs, type LabelTarget } from '../model/dialogStore';
 import { labelMode } from './LabelPickerDialog';
+import { useTranslation } from 'react-i18next';
 
 const ITEM =
   'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-surface-hover';
@@ -16,6 +17,7 @@ interface LabelMenuItemsProps {
 
 /** The label entries of a message's context menu. */
 export function LabelMenuItems({ accountId, messages, senderEmail, onDone }: LabelMenuItemsProps) {
+  const { t } = useTranslation(['manage-labels', 'common']);
   const account = useAccounts().data?.find((a) => a.id === accountId);
   const { openPicker, openSender } = useLabelDialogs();
   const mode = labelMode(account);
@@ -32,7 +34,7 @@ export function LabelMenuItems({ accountId, messages, senderEmail, onDone }: Lab
         }}
       >
         <Tag size={14} className="shrink-0" />
-        Etichetta…
+        {t('menu.label')}
       </button>
       {mode === 'labels' && senderEmail && (
         <button
@@ -44,7 +46,7 @@ export function LabelMenuItems({ accountId, messages, senderEmail, onDone }: Lab
           }}
         >
           <UserRound size={14} className="shrink-0" />
-          Etichetta tutte le mail di questo mittente…
+          {t('menu.sender')}
         </button>
       )}
     </>

@@ -5,6 +5,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from '@/shared/ui/combobox';
+import { useTranslation } from 'react-i18next';
 
 export interface LabelOption {
   id: string;
@@ -28,6 +29,7 @@ const NEW = '\0new:';
  *  always open and inline: the caller puts it in a dialog. Picking an entry reports it
  *  and leaves the toggling to the caller. */
 export function LabelCombobox({ options, onPick, onCreate }: LabelComboboxProps) {
+  const { t } = useTranslation(['manage-labels', 'common']);
   const [query, setQuery] = useState('');
   const typed = query.trim();
   const needle = typed.toLowerCase();
@@ -66,13 +68,13 @@ export function LabelCombobox({ options, onPick, onCreate }: LabelComboboxProps)
         if (option) onPick(option);
       }}
     >
-      <ComboboxInput autoFocus showTrigger={false} placeholder="Cerca o crea un’etichetta…" aria-label="Etichetta" />
+      <ComboboxInput autoFocus showTrigger={false} placeholder={t('combobox.placeholder')} aria-label={t('combobox.label')} />
       <ComboboxList className="mt-1 max-h-64 rounded-md border">
           {(id: string) => {
             if (id.startsWith(NEW)) {
               return (
                 <ComboboxItem key={id} value={id}>
-                  Crea etichetta «{id.slice(NEW.length)}»
+                  {t('combobox.create', { name: id.slice(NEW.length) })}
                 </ComboboxItem>
               );
             }
@@ -81,7 +83,7 @@ export function LabelCombobox({ options, onPick, onCreate }: LabelComboboxProps)
             return (
               <ComboboxItem key={id} value={id}>
                 <span className="truncate">{option.path}</span>
-                {option.state === 'some' && <span className="shrink-0 text-[10px] text-muted-foreground">alcuni</span>}
+                {option.state === 'some' && <span className="shrink-0 text-[10px] text-muted-foreground">{t('combobox.some')}</span>}
               </ComboboxItem>
             );
           }}

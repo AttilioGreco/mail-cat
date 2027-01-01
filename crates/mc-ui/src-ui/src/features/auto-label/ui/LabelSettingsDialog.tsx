@@ -13,15 +13,9 @@ import {
   useSetLabelSettings,
   useUnblockRule,
 } from '../model/useAutoLabel';
-import { APPLY_MODES, THRESHOLDS, type ApplyPreview, type LabelMode } from '../model/types';
+import { APPLY_MODES, MODE_NAMES, THRESHOLDS, type ApplyPreview, type LabelMode } from '../model/types';
 import { formatNumber } from '@/shared/i18n';
-
-const MODES: { value: LabelMode; label: string }[] = [
-  { value: 'off', label: 'Disattivata' },
-  { value: 'suggest', label: 'Suggerisci' },
-  { value: 'apply', label: 'Applica automaticamente' },
-  { value: 'apply_archive', label: 'Applica e archivia' },
-];
+import { useTranslation } from 'react-i18next';
 
 interface LabelSettingsDialogProps {
   open: boolean;
@@ -34,6 +28,7 @@ interface LabelSettingsDialogProps {
 /** Per-label behaviour: nothing, suggest, apply, apply and archive. Choosing
  *  an applying mode previews what it would do to existing mail first. */
 export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSettingsDialogProps) {
+  const { t } = useTranslation(['auto-label', 'common']);
   const { data: status, isLoading } = useLabelStatus(accountId, label, open);
   const [draft, setDraft] = useState<{ mode: LabelMode; threshold: number; manual?: number; knnPercent?: number | null } | null>(null);
   const [preview, setPreview] = useState<ApplyPreview | null>(null);
@@ -55,12 +50,13 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
   const suggestedWeight = report?.suggestKnnPercent;
   const advice = mode === 'apply_archive' ? report?.archiveAdvice : report?.applyAdvice;
   const selectedAdvice = threshold === advice?.threshold && weight === (advice?.knnPercent ?? 40);
-  const thresholds = THRESHOLDS.map((t) => ({
-    value: String(t.value),
-    label: `${t.label} (${formatNumber(t.value)})`,
+  const modes = (Object.keys(MODE_NAMES) as LabelMode[]).map((value) => ({ value, label: t(MODE_NAMES[value]) }));
+  const thresholds = THRESHOLDS.map((level) => ({
+    value: String(level.value),
+    label: t('threshold.option', { label: t(level.label), value: formatNumber(level.value) }),
   }));
-  if (!thresholds.some((t) => t.value === String(threshold))) {
-    thresholds.unshift({ value: String(threshold), label: `Personalizzata (${formatNumber(threshold)})` });
+  if (!thresholds.some((option) => option.value === String(threshold))) {
+    thresholds.unshift({ value: String(threshold), label: t('threshold.custom', { value: formatNumber(threshold) }) });
   }
 
   const close = () => {
@@ -83,29 +79,29 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Etichetta automatica</DialogTitle>
+          <DialogTitle>{t('dialog.title')}</DialogTitle>
           <DialogDescription className="truncate">{label}</DialogDescription>
         </DialogHeader>
 
         {isLoading || !status ? (
-          <p className="text-xs text-muted">Caricamento…</p>
+          <p className="text-xs text-muted">{t('common:loading')}</p>
         ) : preview ? (
           <PreviewBody preview={preview} mode={mode} />
         ) : (
           <div className="space-y-3">
-            <Field label="Comportamento">
+            <Field label={t('dialog.behaviour')}>
               <Select
                 value={mode}
                 onValueChange={(v: string | null) =>
                   v && setDraft({ mode: v as LabelMode, threshold: draft?.manual ?? threshold })
                 }
-                items={MODES}
+                items={modes}
               >
                 <SelectTrigger size="sm" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {MODES.map((m) => (
+                  {modes.map((m) => (
                     <SelectItem key={m.value} value={m.value} disabled={m.value !== 'off' && needsExamples}>
                       {m.label}
                     </SelectItem>
@@ -115,7 +111,7 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
             </Field>
             {mode === 'suggest' && !needsExamples && (
               <div className="space-y-2 text-xs text-muted-foreground" aria-live="polite">
-                <p>Con i vettori disponibili, parole {100 - weight}% e messaggi simili {weight}%.</p>
+                <p>{t('dialog.weights', { words: 100 - weight, similar: weight })}</p>
                 {!evaluated ? (
                   <Button
                     type="button"
@@ -124,7 +120,7 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                     disabled={evaluation.isPending}
                     onClick={() => evaluation.mutate(accountId, { onError: fail })}
                   >
-                    {evaluation.isPending ? 'Analisi dello storico…' : 'Calibra dallo storico'}
+                    {t(evaluation.isPending ? 'dialog.analysing' : 'dialog.calibrate')}
                   </Button>
                 ) : suggestedWeight != null ? (
                   <Button
@@ -134,22 +130,24 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                     disabled={weight === suggestedWeight}
                     onClick={() => setDraft({ mode, threshold, knnPercent: suggestedWeight })}
                   >
-                    {weight === suggestedWeight ? 'Pesi consigliati selezionati' : 'Usa pesi consigliati'}
-                    {' '}({100 - suggestedWeight}% / {suggestedWeight}%)
+                    {t(weight === suggestedWeight ? 'dialog.weightsSelected' : 'dialog.useWeights', {
+                      words: 100 - suggestedWeight,
+                      similar: suggestedWeight,
+                    })}
                   </Button>
                 ) : (
-                  <p>Lo storico non conferma un miglioramento rispetto ai pesi predefiniti.</p>
+                  <p>{t('dialog.noBetterWeights')}</p>
                 )}
                 {weight !== 40 && (
                   <Button type="button" size="sm" variant="outline"
                     onClick={() => setDraft({ mode, threshold, knnPercent: 40 })}>
-                    Ripristina 60% / 40%
+                    {t('dialog.resetWeights')}
                   </Button>
                 )}
               </div>
             )}
             {APPLY_MODES.includes(mode) && (
-              <Field label="Sicurezza richiesta per applicarla">
+              <Field label={t('dialog.confidence')}>
                 <Select
                   value={String(threshold)}
                   onValueChange={(v: string | null) => v && setDraft({ mode, threshold: Number(v) })}
@@ -159,15 +157,15 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {thresholds.map((t) => (
-                      <SelectItem key={t.value} value={String(t.value)}>
-                        {t.label}
+                    {thresholds.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Con i vettori disponibili, parole {100 - weight}% e messaggi simili {weight}%.
+                  {t('dialog.weights', { words: 100 - weight, similar: weight })}
                 </p>
                 {!needsExamples && (
                   <div className="space-y-1 pt-1 text-xs text-muted-foreground" aria-live="polite">
@@ -179,14 +177,19 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                         disabled={evaluation.isPending}
                         onClick={() => evaluation.mutate(accountId, { onError: fail })}
                       >
-                        {evaluation.isPending ? 'Analisi dello storico…' : 'Calibra dallo storico'}
+                        {t(evaluation.isPending ? 'dialog.analysing' : 'dialog.calibrate')}
                       </Button>
                     ) : advice ? (
                       <>
                         <p>
-                          Soglia {formatNumber(advice.threshold)} con peso dei messaggi simili al {advice.knnPercent ?? 40}%.
-                          {' '}Nella verifica più recente, {advice.correct} previsioni su {advice.flagged} coincidevano
-                          con le etichette presenti. Con le sole parole, {advice.bayesCorrect} su {advice.bayesFlagged}.
+                          {t('advice.summary', {
+                            threshold: formatNumber(advice.threshold),
+                            weight: advice.knnPercent ?? 40,
+                            correct: advice.correct,
+                            flagged: advice.flagged,
+                            bayesCorrect: advice.bayesCorrect,
+                            bayesFlagged: advice.bayesFlagged,
+                          })}
                         </p>
                         <Button
                           type="button"
@@ -195,15 +198,11 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                           disabled={selectedAdvice}
                           onClick={() => setDraft({ mode, threshold: advice.threshold, manual: threshold, knnPercent: advice.knnPercent })}
                         >
-                          {selectedAdvice ? 'Calibrazione selezionata' : 'Usa calibrazione'}
-                          {' '}({formatNumber(advice.threshold)})
+                          {t(selectedAdvice ? 'advice.selected' : 'advice.use', { value: formatNumber(advice.threshold) })}
                         </Button>
                       </>
                     ) : (
-                      <p>
-                        Nessuna soglia verificata per questa modalità. I dati sono insufficienti o la precisione
-                        è troppo bassa. Ti consigliamo “Suggerisci”.
-                      </p>
+                      <p>{t('advice.none')}</p>
                     )}
                   </div>
                 )}
@@ -211,15 +210,12 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
             )}
             {needsExamples && (
               <p className="text-xs text-muted">
-                Servono altri esempi: {status.positives} di {status.minPositives} messaggi con questa etichetta.
+                {t('dialog.needsExamples', { positives: status.positives, minimum: status.minPositives })}
               </p>
             )}
             {status.paused && (
               <div className="flex items-center justify-between gap-2 text-xs">
-                <p role="status">
-                  In pausa: hai tolto questa etichetta da 2 delle ultime 5 mail in cui Mail Cat l’aveva messa da solo.
-                  Per ora viene solo suggerita.
-                </p>
+                <p role="status">{t('dialog.paused')}</p>
                 <Button
                   type="button"
                   size="sm"
@@ -232,12 +228,12 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                     )
                   }
                 >
-                  Riattiva
+                  {t('dialog.resume')}
                 </Button>
               </div>
             )}
             {switchedOff.length > 0 && (
-              <Field label="Regole spente">
+              <Field label={t('dialog.switchedOff')}>
                 <ul className="space-y-1 text-xs">
                   {switchedOff.map((rule) => (
                     <li key={`${rule.kind}:${rule.value}`} className="flex items-center justify-between gap-2">
@@ -246,11 +242,11 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
                         type="button"
                         size="sm"
                         variant="outline"
-                        aria-label={`Riattiva ${ruleText(rule)}`}
+                        aria-label={t('dialog.turnOnRule', { rule: ruleText(rule) })}
                         disabled={unblock.isPending}
                         onClick={() => unblock.mutate({ accountId, ...rule }, { onError: fail })}
                       >
-                        Riattiva
+                        {t('dialog.turnOn')}
                       </Button>
                     </li>
                   ))}
@@ -264,40 +260,40 @@ export function LabelSettingsDialog({ open, onClose, accountId, label }: LabelSe
           {preview ? (
             <>
               <Button variant="outline" onClick={() => setPreview(null)}>
-                Indietro
+                {t('dialog.back')}
               </Button>
               <Button
                 variant="outline"
                 disabled={save.isPending}
                 onClick={() => save.mutate(params, { onSuccess: close, onError: fail })}
               >
-                Solo ai nuovi
+                {t('dialog.newOnly')}
               </Button>
               <Button
                 disabled={confirm.isPending}
                 onClick={() =>
                   confirm.mutate(params, {
                     onSuccess: (p) => {
-                      toast.success(`Etichettatura di ${p.toLabel} messaggi avviata`);
+                      toast.success(t('dialog.started', { count: p.toLabel }));
                       close();
                     },
                     onError: fail,
                   })
                 }
               >
-                Applica anche agli esistenti
+                {t('dialog.applyExisting')}
               </Button>
             </>
           ) : (
             <>
               <Button variant="outline" onClick={close}>
-                Annulla
+                {t('common:cancel')}
               </Button>
               <Button
                 disabled={!status || save.isPending || evaluation.isPending || previewApply.isPending || (mode !== 'off' && needsExamples)}
                 onClick={submit}
               >
-                {APPLY_MODES.includes(mode) ? 'Continua' : 'Salva'}
+                {APPLY_MODES.includes(mode) ? t('common:continue') : t('common:save')}
               </Button>
             </>
           )}
@@ -317,22 +313,24 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function PreviewBody({ preview, mode }: { preview: ApplyPreview; mode: LabelMode }) {
+  const { t } = useTranslation(['auto-label', 'common']);
   return (
     <div className="space-y-2 text-xs">
       <p className="text-foreground">
-        {preview.toLabel} messaggi esistenti verrebbero etichettati
-        {mode === 'apply_archive' && `, ${preview.toArchive} archiviati`}.
+        {mode === 'apply_archive'
+          ? t('preview.labelledAndArchived', { count: preview.toLabel, archived: t('preview.archived', { count: preview.toArchive }) })
+          : t('preview.labelled', { count: preview.toLabel })}
       </p>
       {preview.sample.length > 0 && (
         <ul className="space-y-1 rounded-md border border-border p-2">
           {preview.sample.map((s) => (
             <li key={s.messageId} className="truncate text-muted-foreground">
-              <span className="text-foreground">{s.subject || '(senza oggetto)'}</span> — {s.from}
+              <span className="text-foreground">{s.subject || t('common:noSubject')}</span> — {s.from}
             </li>
           ))}
         </ul>
       )}
-      <p className="text-muted">Le modifiche arrivano al server a piccoli gruppi e si possono annullare dal messaggio.</p>
+      <p className="text-muted">{t('preview.note')}</p>
     </div>
   );
 }

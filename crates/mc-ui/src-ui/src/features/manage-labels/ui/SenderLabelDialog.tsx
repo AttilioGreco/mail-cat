@@ -8,6 +8,7 @@ import { LabelChip } from '@/shared/ui/label-chip';
 import { useAccounts } from '@/entities/account';
 import { useMailboxes, subscribedOnly } from '@/entities/mailbox';
 import { LabelCombobox, type LabelOption } from './LabelCombobox';
+import { useTranslation } from 'react-i18next';
 
 interface MatchReport {
   toLabel: number;
@@ -26,6 +27,7 @@ interface SenderLabelDialogProps {
 
 /** Label all the mail of one sender (or its domain), after showing how much that is. */
 export function SenderLabelDialog({ accountId, email, onClose }: SenderLabelDialogProps) {
+  const { t } = useTranslation(['manage-labels', 'common']);
   const qc = useQueryClient();
   const accounts = useAccounts().data ?? [];
   const { data: mailboxes = [] } = useMailboxes(accountId);
@@ -49,7 +51,7 @@ export function SenderLabelDialog({ accountId, email, onClose }: SenderLabelDial
   const run = useMutation({
     mutationFn: () => invoke<MatchReport>('assign_matching_mail', { ...args, dryRun: false }),
     onSuccess: (r) => {
-      toast.success(`${r.toLabel} messaggi in coda: l’avanzamento è in Impostazioni → Etichette`);
+      toast.success(t('sender.queued', { count: r.toLabel }));
       for (const key of ['messages', 'conversations', 'thread', 'search', 'mailboxes', 'background-stats'])
         qc.invalidateQueries({ queryKey: [key] });
       onClose();
@@ -71,8 +73,8 @@ export function SenderLabelDialog({ accountId, email, onClose }: SenderLabelDial
         }}
       >
         <DialogHeader>
-          <DialogTitle>Etichetta le mail di questo mittente</DialogTitle>
-          <DialogDescription>{byDomain ? `Tutto il dominio ${domain}` : email}</DialogDescription>
+          <DialogTitle>{t('sender.title')}</DialogTitle>
+          <DialogDescription>{byDomain ? t('sender.wholeDomain', { domain }) : email}</DialogDescription>
         </DialogHeader>
 
         {label === null ? (
@@ -81,7 +83,7 @@ export function SenderLabelDialog({ accountId, email, onClose }: SenderLabelDial
           <div className="flex items-center gap-2 text-xs">
             <LabelChip name={label} />
             <button type="button" className="text-muted underline" onClick={() => setLabel(null)}>
-              Cambia
+              {t('sender.change')}
             </button>
           </div>
         )}
@@ -89,32 +91,35 @@ export function SenderLabelDialog({ accountId, email, onClose }: SenderLabelDial
         <div className="space-y-1.5 text-xs text-foreground">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={byDomain} onChange={(e) => setByDomain(e.target.checked)} />
-            Tutto il dominio {domain}, non solo questo indirizzo
+            {t('sender.byDomain', { domain })}
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={archive} onChange={(e) => setArchive(e.target.checked)} />
-            Togli dalla Posta in arrivo
+            {t('sender.archive')}
           </label>
         </div>
 
         {label !== null && (
           <div aria-live="polite" className="space-y-2 text-xs">
-            {preview.isPending && <p className="text-muted">Conto i messaggi…</p>}
+            {preview.isPending && <p className="text-muted">{t('sender.counting')}</p>}
             {preview.error && <p className="text-destructive">{String(preview.error)}</p>}
             {report && (
               <>
                 <p className="text-foreground">
-                  {report.toLabel} da etichettare
-                  {report.already > 0 && `, ${report.already} già etichettati`}
-                  {archive && `, ${report.toArchive} tolti dalla Posta in arrivo`}.
-                  {report.creates && ' L’etichetta verrà creata dove manca.'}
+                  {/* A list of counts, each a text of its own. */}
+                  {[
+                    t('sender.toLabel', { count: report.toLabel }),
+                    report.already > 0 ? t('sender.already', { count: report.already }) : null,
+                    archive ? t('sender.removed', { count: report.toArchive }) : null,
+                  ].filter(Boolean).join(', ')}.
+                  {report.creates && ` ${t('sender.willCreate')}`}
                 </p>
                 {report.accounts.length > 1 && (
                   <ul className="space-y-0.5 text-muted">
                     {report.accounts.map((a) => (
                       <li key={a.accountId}>
                         {accountName(a.accountId)}: {a.messages}
-                        {archive && ` (${a.archived} in archivio)`}
+                        {archive && t('sender.inArchive', { count: a.archived })}
                       </li>
                     ))}
                   </ul>
@@ -123,7 +128,7 @@ export function SenderLabelDialog({ accountId, email, onClose }: SenderLabelDial
                   <ul className="space-y-0.5 rounded-lg border border-border p-2 text-muted">
                     {report.sample.map((s) => (
                       <li key={s.messageId} className="truncate">
-                        {s.subject || '(senza oggetto)'} — {s.from}
+                        {s.subject || t('common:noSubject')} — {s.from}
                       </li>
                     ))}
                   </ul>
@@ -136,10 +141,10 @@ export function SenderLabelDialog({ accountId, email, onClose }: SenderLabelDial
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Annulla
+            {t('common:cancel')}
           </Button>
           <Button disabled={!report || report.toLabel === 0 || run.isPending} onClick={() => run.mutate()}>
-            {report ? `Etichetta ${report.toLabel} messaggi` : 'Etichetta'}
+            {report ? t('sender.run', { count: report.toLabel }) : t('sender.runUnknown')}
           </Button>
         </DialogFooter>
       </DialogContent>

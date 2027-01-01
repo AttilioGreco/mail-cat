@@ -6,19 +6,21 @@ import { TrainingGroupsSection } from '@/features/auto-label';
 import { ServerSection } from '@/features/manage-server';
 import { ShortcutsSection } from '@/features/keyboard-shortcuts';
 import { AppearanceSection } from './AppearanceSection';
+import { useTranslation } from 'react-i18next';
 
 type Tab = 'accounts' | 'labels' | 'shortcuts' | 'appearance' | 'server';
 
-const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-  { id: 'accounts', label: 'Account', icon: <Users size={14} /> },
-  { id: 'labels', label: 'Etichette automatiche', icon: <Sparkles size={14} /> },
-  { id: 'shortcuts', label: 'Scorciatoie', icon: <Keyboard size={14} /> },
-  { id: 'appearance', label: 'Aspetto', icon: <Palette size={14} /> },
-  { id: 'server', label: 'Server', icon: <Server size={14} /> },
-];
+const TABS = [
+  { id: 'accounts', label: 'tab.accounts', icon: <Users size={14} /> },
+  { id: 'labels', label: 'tab.labels', icon: <Sparkles size={14} /> },
+  { id: 'shortcuts', label: 'tab.shortcuts', icon: <Keyboard size={14} /> },
+  { id: 'appearance', label: 'tab.appearance', icon: <Palette size={14} /> },
+  { id: 'server', label: 'tab.server', icon: <Server size={14} /> },
+] as const satisfies readonly { id: Tab; label: string; icon: React.ReactNode }[];
 
 /** Full-screen settings shell: section list on the left, content on the right. */
 export function SettingsPage({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation(['settings', 'common']);
   const [tab, setTab] = useState<Tab>('accounts');
 
   return (
@@ -31,25 +33,25 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
             className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
           >
             <ArrowLeft size={14} />
-            Torna alla posta
+            {t('common:backToMail')}
           </button>
         </div>
 
         <nav className="flex flex-1 flex-col gap-0.5 p-2">
-          {TABS.map((t) => (
+          {TABS.map((entry) => (
             <button
-              key={t.id}
+              key={entry.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(entry.id)}
               className={[
                 'flex items-center gap-2 rounded-md px-2.5 py-2 text-xs transition-colors',
-                tab === t.id
+                tab === entry.id
                   ? 'bg-surface-active text-foreground'
                   : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground',
               ].join(' ')}
             >
-              {t.icon}
-              {t.label}
+              {entry.icon}
+              {t(entry.label)}
             </button>
           ))}
         </nav>
