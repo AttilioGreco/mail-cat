@@ -51,8 +51,9 @@ pub(super) fn supervise<F, Fut>(
                 tracing::error!(
                     "{what} of '{account}' panicked {panics} times in a row: giving up on it until the account is restarted"
                 );
-                on_failed(format!(
-                    "{what} stopped after {panics} crashes; restart the account"
+                on_failed(mc_shared::tr!(
+                    "{what} si è fermato dopo {panics} errori",
+                    "{what} stopped after {panics} crashes"
                 ));
                 return;
             }

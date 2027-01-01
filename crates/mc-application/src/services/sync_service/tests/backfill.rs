@@ -233,7 +233,7 @@ async fn backfill_downloads_a_message_once_for_all_its_copies() {
         let gate: Arc<dyn LoginGate> = Arc::new(mc_domain::LoginSecret::Password("x".into()));
         async move { service.run_backfill(account_id, None, gate, shutdown).await }
     });
-    while progress.recv().await.unwrap().message != "All message bodies downloaded" {}
+    while progress.recv().await.unwrap().message != "Contenuto di tutte le mail scaricato" {}
     shutdown.cancel();
     worker.await.unwrap();
 
@@ -334,7 +334,7 @@ async fn ingesting_wakes_an_idle_backfill_worker() {
         async move { service.run_backfill(account_id, None, gate, shutdown).await }
     });
     // Idle: the queue was empty.
-    while progress.recv().await.unwrap().message != "All message bodies downloaded" {}
+    while progress.recv().await.unwrap().message != "Contenuto di tutte le mail scaricato" {}
 
     let registry_provider = service.provider_registry.get_provider(&account_id).unwrap();
     service
@@ -411,7 +411,7 @@ async fn backfill_names_the_attachments_of_stored_mail_once() {
         let gate: Arc<dyn LoginGate> = Arc::new(mc_domain::LoginSecret::Password("x".into()));
         async move { service.run_backfill(account_id, None, gate, shutdown).await }
     });
-    while progress.recv().await.unwrap().message != "All message bodies downloaded" {}
+    while progress.recv().await.unwrap().message != "Contenuto di tutte le mail scaricato" {}
     shutdown.cancel();
     worker.await.unwrap();
 

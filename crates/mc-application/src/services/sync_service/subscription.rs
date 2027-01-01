@@ -1,6 +1,7 @@
 //! Which mailboxes the user sees and syncs. The server's own subscription
 //! decides until the user does (`Mailbox::subscription_explicit`).
 
+use mc_shared::tr;
 use std::sync::Arc;
 
 use tracing::{info, warn};
@@ -188,7 +189,7 @@ impl<PR: ProviderRegistry, ES: EventStore, P: SyncStore> SyncService<PR, ES, P> 
                 },
                 processed: dropped,
                 total: total.max(dropped),
-                message: format!("Removing {}...", mailbox.display_path),
+                message: tr!("Rimozione di {}…", "Removing {}…", mailbox.display_path),
             });
         }
         if dropped > 0 {
@@ -197,7 +198,7 @@ impl<PR: ProviderRegistry, ES: EventStore, P: SyncStore> SyncService<PR, ES, P> 
                 state: SyncState::Completed,
                 processed: dropped,
                 total: dropped,
-                message: format!("Removed {}", mailbox.display_path),
+                message: tr!("{} rimossa", "{} removed", mailbox.display_path),
             });
         }
         Ok(())

@@ -79,7 +79,10 @@ impl OAuthChallengeManager {
                 Err(_) => {
                     let _ = tx
                         .send(OAuthLoginProgress::Failed {
-                            message: "timed out waiting for browser login (5 min)".into(),
+                            message: mc_shared::tr!(
+                                "nessun accesso dal browser entro 5 minuti",
+                                "no sign-in from the browser within 5 minutes"
+                            ),
                         })
                         .await;
                     return;
@@ -97,7 +100,10 @@ impl OAuthChallengeManager {
             if let Err(e) = append_oauth_account(&config_path, &name, &email, provider) {
                 let _ = tx
                     .send(OAuthLoginProgress::Failed {
-                        message: format!("writing account to config: {e}"),
+                        message: mc_shared::tr!(
+                            "impossibile salvare l'account nella configurazione: {e}",
+                            "could not save the account in the configuration: {e}"
+                        ),
                     })
                     .await;
                 return;

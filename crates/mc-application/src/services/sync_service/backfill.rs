@@ -1,6 +1,7 @@
 //! The background body backfill: downloads the text of messages whose
 //! envelopes sync stored, within the account's daily download cap.
 
+use mc_shared::tr;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -181,7 +182,10 @@ impl<PR: ProviderRegistry, ES: mc_domain::EventStore, P: SyncStore> SyncService<
                     state: SyncState::FetchingMessageBody,
                     processed: drained,
                     total: drained + remaining,
-                    message: "Daily download limit reached, resuming as it frees up".to_string(),
+                    message: tr!(
+                        "Limite giornaliero di download raggiunto: riprende appena possibile",
+                        "Daily download limit reached, resuming as it frees up"
+                    ),
                 });
                 tokio::select! {
                     _ = shutdown.cancelled() => return,
@@ -221,7 +225,10 @@ impl<PR: ProviderRegistry, ES: mc_domain::EventStore, P: SyncStore> SyncService<
                     state: SyncState::FetchingMessageBody,
                     processed: 0,
                     total: 0,
-                    message: "All message bodies downloaded".to_string(),
+                    message: tr!(
+                        "Contenuto di tutte le mail scaricato",
+                        "Content of all emails downloaded"
+                    ),
                 });
 
                 // The poll is a safety net; ingest and sync end wake us.
@@ -312,7 +319,10 @@ impl<PR: ProviderRegistry, ES: mc_domain::EventStore, P: SyncStore> SyncService<
                 state: SyncState::FetchingMessageBody,
                 processed: drained,
                 total: drained + remaining,
-                message: "Downloading message bodies".to_string(),
+                message: tr!(
+                    "Download del contenuto delle mail",
+                    "Downloading the content of emails"
+                ),
             });
 
             // A failed fetch costs no bytes; without this it would retry at once.

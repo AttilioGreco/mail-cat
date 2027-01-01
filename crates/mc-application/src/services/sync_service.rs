@@ -13,6 +13,7 @@ mod mailbox;
 mod pending;
 mod subscription;
 
+use mc_shared::tr;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -362,7 +363,7 @@ impl<PR: ProviderRegistry, ES: EventStore, P: SyncStore> SyncService<PR, ES, P> 
                 state: SyncState::ListingMailboxes,
                 processed: 0,
                 total: 0,
-                message: "Listing mailboxes...".to_string(),
+                message: tr!("Lettura delle cartelle…", "Listing folders…"),
             },
         );
 
@@ -487,7 +488,11 @@ impl<PR: ProviderRegistry, ES: EventStore, P: SyncStore> SyncService<PR, ES, P> 
                     },
                     processed: mailboxes_synced,
                     total: total_mailboxes,
-                    message: format!("Syncing {}...", remote.display_path),
+                    message: tr!(
+                        "Sincronizzazione di {}…",
+                        "Syncing {}…",
+                        remote.display_path
+                    ),
                 },
             );
 
