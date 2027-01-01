@@ -168,6 +168,14 @@ does not offer in-app updates: a new version comes with `nix flake update`. Pass
 tokens go to the Secret Service, so you need a keyring such as gnome-keyring (the NixOS
 module turns it on). `nix develop` gives a shell with everything `just` needs.
 
+To run a working tree in place of the home-manager version, without a release, use
+`just local-install` (again after each change) and `just local-remove` to go back. Accounts
+with OAuth need the client IDs that only the release has built in: put them in
+`~/.config/mail-cat/oauth.env`, mode 600, as `MAILCAT_GOOGLE_CLIENT_ID=…`,
+`MAILCAT_GOOGLE_CLIENT_SECRET=…` and `MAILCAT_MICROSOFT_CLIENT_ID=…`. Going back restores the
+mail archive as it was before the first install, and keeps the newer one in
+`~/.local/share/mail-cat.local`.
+
 ## Development
 
 | Command | What it does |

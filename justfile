@@ -207,6 +207,14 @@ install-profiling:
 
 # ── Install ───────────────────────────────────────────────────────────────────
 
+# prova questa copia di lavoro al posto della release di home-manager (NixOS), senza rilasciare
+local-install:
+    ./scripts/local-install.sh install
+
+# torna alla release, con l'archivio com'era prima del primo local-install
+local-remove:
+    ./scripts/local-install.sh remove
+
 # installa server + UI + CLI in ~/.local (no root) — per i pacchetti usa `just package`
 install: build-release
     @echo "→ binari..."
