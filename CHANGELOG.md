@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, notifications come from Mail Cat instead of PowerShell.
+
 ## [0.4.0-rc.2] - 2027-01-01
 
 ### Added

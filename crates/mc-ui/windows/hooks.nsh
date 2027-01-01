@@ -12,3 +12,15 @@
   nsExec::Exec '"$INSTDIR\mail-cat-server.exe" service uninstall'
   nsExec::Exec 'taskkill /F /T /IM mail-cat-server.exe'
 !macroend
+
+; The name Windows shows on the notifications of the server, which has no window or
+; shortcut of its own. The id is APP_ID in crates/mc-server/src/notifications.rs.
+!macro NSIS_HOOK_POSTINSTALL
+  WriteRegStr HKCU "Software\Classes\AppUserModelId\com.mailcat.app" "DisplayName" "Mail Cat"
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ${If} $UpdateMode <> 1
+    DeleteRegKey HKCU "Software\Classes\AppUserModelId\com.mailcat.app"
+  ${EndIf}
+!macroend

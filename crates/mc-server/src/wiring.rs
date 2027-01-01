@@ -536,7 +536,7 @@ impl AppContext {
                             // synchronous fallback action callback.
                             let rt = tokio::runtime::Handle::current();
                             tokio::task::spawn_blocking(move || {
-                                let handle = match notify_rust::Notification::new()
+                                let handle = match crate::notifications::notification()
                                     .summary(&tr!("Nuova mail da {from}", "New email from {from}"))
                                     .body(&subject)
                                     .icon(&app_icon_path())
@@ -597,7 +597,7 @@ impl AppContext {
                         }
                         mc_domain::DomainEvent::AccountSyncFailed { account_id, error } => {
                             tokio::task::spawn_blocking(move || {
-                                if let Err(e) = notify_rust::Notification::new()
+                                if let Err(e) = crate::notifications::notification()
                                     .summary(&tr!(
                                         "Errore di sincronizzazione – {}",
                                         "Sync error – {}",
@@ -635,7 +635,7 @@ impl AppContext {
                                 continue;
                             };
                             tokio::task::spawn_blocking(move || {
-                                if let Err(e) = notify_rust::Notification::new()
+                                if let Err(e) = crate::notifications::notification()
                                     .summary(&tr!(
                                         "Password rifiutata per {email}",
                                         "Password refused for {email}"
@@ -805,7 +805,7 @@ fn spawn_reauth_notification(
     trigger: Arc<dyn OAuthLoginTrigger>,
 ) {
     tokio::task::spawn_blocking(move || {
-        let handle = match notify_rust::Notification::new()
+        let handle = match crate::notifications::notification()
             .summary(&tr!(
                 "{email} richiede una nuova autenticazione",
                 "{email} needs you to sign in again"
@@ -842,7 +842,7 @@ fn spawn_reauth_notification(
                             }
                         }
                         mc_application::OAuthLoginProgress::Succeeded { .. } => {
-                            let _ = notify_rust::Notification::new()
+                            let _ = crate::notifications::notification()
                                 .summary(&tr!("{email} ri-autenticato", "{email} signed in again"))
                                 .body(&tr!(
                                     "Account riattivato con successo.",
@@ -853,7 +853,7 @@ fn spawn_reauth_notification(
                         }
                         mc_application::OAuthLoginProgress::Failed { message } => {
                             tracing::warn!("Re-auth failed for {}: {message}", email);
-                            let _ = notify_rust::Notification::new()
+                            let _ = crate::notifications::notification()
                                 .summary(&tr!(
                                     "Ri-autenticazione fallita per {email}",
                                     "Could not sign in again as {email}"

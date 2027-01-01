@@ -256,7 +256,7 @@ async fn show(
     let (shown, result) = tokio::sync::oneshot::channel();
     tokio::task::spawn_blocking(move || {
         let language = language::current();
-        let mut notification = notify_rust::Notification::new();
+        let mut notification = crate::notifications::notification();
         notification
             .summary(&due.event.summary)
             .body(&body(&due, now, language))

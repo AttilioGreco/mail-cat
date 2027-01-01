@@ -59,6 +59,21 @@ pub async fn run_action(
     }
 }
 
+/// The bundle identifier, which the Windows installer registers as the app's
+/// identity (`crates/mc-ui/windows/hooks.nsh`).
+#[cfg(any(windows, test))]
+const APP_ID: &str = "com.mailcat.app";
+
+/// An empty notification that comes from Mail Cat. Every notification starts here:
+/// without an app id, Windows says it comes from PowerShell.
+#[cfg_attr(not(windows), allow(unused_mut))]
+pub fn notification() -> notify_rust::Notification {
+    let mut notification = notify_rust::Notification::new();
+    #[cfg(windows)]
+    notification.app_id(APP_ID);
+    notification
+}
+
 /// The server starts with the user's systemd manager, before the compositor
 /// exports DISPLAY/WAYLAND_DISPLAY, so a child inheriting our environment
 /// cannot reach the desktop. systemd-run starts it as a transient unit with
@@ -350,6 +365,15 @@ async fn add_notification_matches(conn: &zbus::Connection) -> zbus::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Windows drops a notification whose app id is not the registered one.
+    #[test]
+    fn the_app_id_is_the_one_the_installer_registers() {
+        let conf = include_str!("../../mc-ui/tauri.conf.json");
+        assert!(conf.contains(&format!("\"identifier\": \"{APP_ID}\"")));
+        let hooks = include_str!("../../mc-ui/windows/hooks.nsh");
+        assert!(hooks.contains(&format!("AppUserModelId\\{APP_ID}")));
+    }
 
     fn target(message_id: MessageId) -> Notified {
         Notified::Message(NotifiedMessage {
