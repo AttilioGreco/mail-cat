@@ -1,11 +1,12 @@
 //! Links in a mail open outside the app, and only after the user has seen where
 //! they go: the webview is stopped here and the frontend asks.
 //!
-//! This is the one place that sees them. Mail is drawn in an iframe without
-//! scripts, and WebKit does not deliver its clicks to the page around it.
-//!
-//! ponytail: WebView2 (Windows) reports the main frame only, so links in HTML
-//! mail are not caught there; add a click listener if Windows gets packaged.
+//! Mail is drawn in an iframe without scripts, and WebKit does not deliver its
+//! clicks to the page around it, so this is where Linux and macOS see them. The
+//! CSP must let frames go to these addresses there (`tauri.linux.conf.json`,
+//! `tauri.macos.conf.json`): what it blocks never gets here. WebView2 reports
+//! only the main frame; on Windows the frontend catches the clicks
+//! (`mail-frame.tsx`) and the CSP stays closed.
 
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Emitter, Runtime, Url};
@@ -56,6 +57,19 @@ pub fn plugin<R: Runtime>() -> TauriPlugin<R> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Without this the CSP stops a clicked link before the plugin hears of it.
+    #[test]
+    fn the_csp_lets_webkit_ask_about_links() {
+        for config in [
+            include_str!("../tauri.linux.conf.json"),
+            include_str!("../tauri.macos.conf.json"),
+        ] {
+            let config: serde_json::Value = serde_json::from_str(config).unwrap();
+            let csp = config["app"]["security"]["csp"].as_str().unwrap();
+            assert!(csp.contains("frame-src 'self' http: https: mailto: tel:"));
+        }
+    }
 
     fn of(url: &str) -> Navigation {
         classify(&Url::parse(url).unwrap())

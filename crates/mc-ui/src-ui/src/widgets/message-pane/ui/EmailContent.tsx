@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { useThemeStore } from '@/entities/theme';
 import { Highlight } from '@/shared/ui/highlight';
+import { MailFrame } from '@/shared/ui/mail-frame';
 import { splitLinks } from '../lib/splitLinks';
 import { markWords } from '../lib/markWords';
 
@@ -30,19 +31,9 @@ const BASE_CSS = `
   td,th{padding:4px 8px}
 `;
 
-function buildSrcDoc(cleanHtml: string, mode: 'auto' | 'light' | 'invert'): string {
-  const modeCss =
-    mode === 'invert'
-      ? `
-        body { background: #ffffff; color: #111827; }
-        html { filter: invert(1) hue-rotate(180deg); }
-        img, video { filter: invert(1) hue-rotate(180deg); }
-      `
-      : `body { background: #ffffff; color: #111827; }`;
-
-  // Without a base of its own the frame takes the app's, and a link such as
-  // "#top" or "page.html" would load Mail Cat inside the mail.
-  return `<!doctype html><html><head><meta charset="utf-8"><base href="about:srcdoc"><style>${BASE_CSS}${modeCss}</style></head><body>${cleanHtml}</body></html>`;
+function modeCss(mode: 'auto' | 'light' | 'invert'): string {
+  const page = 'body { background: #ffffff; color: #111827; }';
+  return mode === 'invert' ? `${page} html, img, video { filter: invert(1) hue-rotate(180deg); }` : page;
 }
 
 export function EmailContent({ htmlBody, textBody, words = [], className }: EmailContentProps) {
@@ -58,10 +49,8 @@ export function EmailContent({ htmlBody, textBody, words = [], className }: Emai
     if (h && h > 0) setHeight(h);
   }, []);
 
-  const onLoad = useCallback(() => {
+  const onLoad = useCallback((doc: Document) => {
     measure();
-    const doc = iframeRef.current?.contentDocument;
-    if (!doc) return;
     // Re-measure as images and late layout land.
     observerRef.current?.disconnect();
     const ro = new ResizeObserver(measure);
@@ -85,10 +74,10 @@ export function EmailContent({ htmlBody, textBody, words = [], className }: Emai
     });
 
     return (
-      <iframe
+      <MailFrame
         ref={iframeRef}
-        srcDoc={buildSrcDoc(clean, mailContentMode)}
-        sandbox="allow-same-origin"
+        html={clean}
+        css={BASE_CSS + modeCss(mailContentMode)}
         onLoad={onLoad}
         style={{ height: `${height}px` }}
         className={className ?? 'w-full border-0 bg-white'}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import { MailFrame } from '@/shared/ui/mail-frame';
 import { sanitize } from '../lib/sanitize';
 import { ComposeButton } from './ComposeButton';
 
@@ -49,8 +50,10 @@ export function QuotedText({ signatureHtml, quotedHtml, onDrop, status }: Quoted
   );
 }
 
-/** Someone else's HTML, on the white it was written for and with no way to act on the app. */
+const ORIGINAL_CSS =
+  'body{margin:16px;font:14px/1.6 sans-serif;color:#111827;background:#fff;overflow-wrap:anywhere}blockquote{margin:0}img{max-width:100%;height:auto}';
+
+/** On the white it was written for. */
 function Original({ html }: { html: string }) {
-  const page = `<style>body{margin:16px;font:14px/1.6 sans-serif;color:#111827;background:#fff;overflow-wrap:anywhere}blockquote{margin:0}img{max-width:100%;height:auto}</style>${sanitize(html)}`;
-  return <iframe title="Testo del messaggio originale" sandbox="" srcDoc={page} className="mt-3 h-52 w-full rounded-lg border-0 bg-white" />;
+  return <MailFrame title="Testo del messaggio originale" html={sanitize(html)} css={ORIGINAL_CSS} className="mt-3 h-52 w-full rounded-lg border-0 bg-white" />;
 }
