@@ -17,6 +17,9 @@
 ; shortcut of its own. The id is APP_ID in crates/mc-server/src/notifications.rs.
 !macro NSIS_HOOK_POSTINSTALL
   WriteRegStr HKCU "Software\Classes\AppUserModelId\com.mailcat.app" "DisplayName" "Mail Cat"
+  ; SHCNE_ASSOCCHANGED: Explorer keeps showing the old icon of an updated program
+  ; until something tells it to read the icons again.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL

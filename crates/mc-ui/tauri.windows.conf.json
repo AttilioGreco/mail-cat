@@ -11,6 +11,7 @@
       "bundleVCRuntime": true,
       "nsis": {
         "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
         "installerHooks": "windows/hooks.nsh",
         "languages": ["English", "Italian"]
       }

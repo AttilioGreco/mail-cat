@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On Windows, notifications come from Mail Cat instead of PowerShell.
+- The Windows installer has the icon of the app, and asks Windows to refresh the icon of an updated one.
 
 ## [0.4.0-rc.2] - 2027-01-01
 
