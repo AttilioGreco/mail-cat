@@ -31,10 +31,19 @@ Names, types and sizes are stored and searchable (`filename:`). Still to do:
 - Discovery grouping into categories in the app.
 - MCP server over the same gRPC operations, for assistants.
 
+## Interface
+
+- Italian and English: see [the plan](i18n.md).
+
 ## Search
 
+- Italian: subject, body and sender name are stemmed as English, so "fattura" does
+  not find "fatture", and accents count ("perche" does not find "perché").
+- A synthetic set of mail and queries with expected answers, to measure results.
 - Semantic search: hybrid Tantivy + vectors (documents are embedded with the
-  "passage:" prefix, queries need "query:").
+  "passage:" prefix, queries need "query:"). On 10 made-up mails the light model
+  put the right one first 6 times out of 10: a complement to words, not a substitute.
+- Results stop at 50, without saying so.
 - `from:` on a domain is a phrase over tokens, so look-alike domains such as
   `evil-facile.it` also match; make domain matching exact.
 - Reindex the messages of a deleted mailbox (they keep the stale label until
